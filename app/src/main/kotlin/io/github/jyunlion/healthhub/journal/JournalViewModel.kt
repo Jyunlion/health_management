@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -65,7 +66,7 @@ data class TodayState(
 
 data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val weights: List<Weight>, val synced: SyncedDay?)
 
-data class HistoryState(val days: List<HistoryDay>, val hasMore: Boolean)
+data class HistoryState(val days: List<HistoryDay>, val hasMore: Boolean, val filter: EntryKind? = null)
 
 data class EditorState(val original: Entry, val draft: Entry, val problems: Set<EntryProblem> = emptySet())
 
@@ -87,6 +88,7 @@ class JournalViewModel(
 ) : ViewModel() {
     private val date = MutableStateFlow(currentDate())
     private val historyDays = MutableStateFlow(HISTORY_PAGE)
+    private val historyFilter = MutableStateFlow<EntryKind?>(null)
     private var lastLogged: Entry? = null
 
     private val _editor = MutableStateFlow<EditorState?>(null)
@@ -103,25 +105,8 @@ class JournalViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
-    val history: StateFlow<HistoryState?> = historyDays
-        .flatMapLatest { days ->
-            combine(
-                repository.recentDays(days + 1),
-                weightRepository.recentDays(days + 1),
-                syncedRepository.recentDays(days + 1),
-            ) { entries, weights, synced ->
-                val entriesByDate = entries.groupBy(Entry::date)
-                val weightsByDate = weights.groupBy(Weight::date)
-                val syncedByDate = synced.associateBy(SyncedDay::date)
-                val dates = (entriesByDate.keys + weightsByDate.keys + syncedByDate.keys).sortedDescending()
-                HistoryState(
-                    days = dates.take(days).map {
-                        HistoryDay(it, entriesByDate[it].orEmpty(), weightsByDate[it].orEmpty(), syncedByDate[it])
-                    },
-                    hasMore = dates.size > days,
-                )
-            }
-        }
+    val history: StateFlow<HistoryState?> = combine(historyFilter, historyDays, ::Pair)
+        .flatMapLatest { (filter, days) -> if (filter == null) allHistory(days) else historyOf(filter, days) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
     fun refreshDate() {
@@ -130,6 +115,11 @@ class JournalViewModel(
 
     fun showMoreHistory() {
         historyDays.update { it + HISTORY_PAGE }
+    }
+
+    fun filterHistory(kind: EntryKind?) {
+        historyDays.value = HISTORY_PAGE
+        historyFilter.value = kind
     }
 
     fun log(kind: EntryKind) {
@@ -219,6 +209,34 @@ class JournalViewModel(
             }
         }
     }
+
+    private fun allHistory(days: Int): Flow<HistoryState> = combine(
+        repository.recentDays(days + 1),
+        weightRepository.recentDays(days + 1),
+        syncedRepository.recentDays(days + 1),
+    ) { entries, weights, synced ->
+        val entriesByDate = entries.groupBy(Entry::date)
+        val weightsByDate = weights.groupBy(Weight::date)
+        val syncedByDate = synced.associateBy(SyncedDay::date)
+        val dates = (entriesByDate.keys + weightsByDate.keys + syncedByDate.keys).sortedDescending()
+        HistoryState(
+            days = dates.take(days).map {
+                HistoryDay(it, entriesByDate[it].orEmpty(), weightsByDate[it].orEmpty(), syncedByDate[it])
+            },
+            hasMore = dates.size > days,
+        )
+    }
+
+    private fun historyOf(kind: EntryKind, days: Int): Flow<HistoryState> =
+        repository.recentDaysOf(kind, days + 1).map { entries ->
+            val byDate = entries.groupBy(Entry::date)
+            val dates = byDate.keys.sortedDescending()
+            HistoryState(
+                days = dates.take(days).map { HistoryDay(it, byDate.getValue(it), emptyList(), null) },
+                hasMore = dates.size > days,
+                filter = kind,
+            )
+        }
 
     private fun syncedSummary(day: LocalDate): Flow<SyncedSummary?> = combine(
         syncedRepository.day(day),

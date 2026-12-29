@@ -15,6 +15,8 @@
 
     <string name="today_empty">今天還沒有紀錄</string>
     <string name="history_empty">還沒有任何紀錄</string>
+    <string name="history_all">全部</string>
+    <string name="history_empty_kind">還沒有「%1$s」的紀錄</string>
     <string name="history_more">看更早的紀錄</string>
     <string name="strip_description">今天的時間帶，%1$d 筆紀錄</string>
 

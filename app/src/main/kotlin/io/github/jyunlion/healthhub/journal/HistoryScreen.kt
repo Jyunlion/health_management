@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.weight.Weight
 import java.time.LocalDate
 
@@ -29,6 +31,7 @@ fun HistoryScreen(
     today: LocalDate?,
     onOpen: (Entry) -> Unit,
     onOpenWeight: (Weight) -> Unit,
+    onFilter: (EntryKind?) -> Unit,
     onMore: () -> Unit,
     onTrends: () -> Unit,
     modifier: Modifier = Modifier,
@@ -53,10 +56,14 @@ fun HistoryScreen(
                 TextButton(onClick = onTrends) { Text(stringResource(R.string.trend_open)) }
             }
         }
+        if (state != null && (state.filter != null || state.days.isNotEmpty())) {
+            item { KindFilter(state.filter, onFilter) }
+        }
         if (state != null && state.days.isEmpty()) {
             item {
                 Text(
-                    text = stringResource(R.string.history_empty),
+                    text = state.filter?.let { stringResource(R.string.history_empty_kind, stringResource(it.label)) }
+                        ?: stringResource(R.string.history_empty),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(20.dp),
@@ -85,6 +92,22 @@ fun HistoryScreen(
                     Text(stringResource(R.string.history_more))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun KindFilter(selected: EntryKind?, onFilter: (EntryKind?) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
+        (listOf(null) + EntryKind.entries).forEach { kind ->
+            FilterChip(
+                selected = kind == selected,
+                onClick = { onFilter(kind) },
+                label = { Text(stringResource(kind?.label ?: R.string.history_all)) },
+            )
         }
     }
 }
