@@ -13,8 +13,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.jyunlion.healthhub.core.journal.Energy
+import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
+import io.github.jyunlion.healthhub.core.journal.EntryKind
+import io.github.jyunlion.healthhub.core.journal.EntryRules
+import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.synced.Dataset
@@ -26,10 +32,12 @@ import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import io.github.jyunlion.healthhub.weight.FakeWeightRepository
 import io.github.jyunlion.healthhub.weight.WeightViewModel
+import io.github.jyunlion.healthhub.weight.weightAt
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.Rule
@@ -51,7 +59,7 @@ class JournalAppTest {
         val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") })
         val weightModel = WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })
         val trends = TrendViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
-        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends) {} } }
+        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends, HomeDisplay(ApplicationProvider.getApplicationContext())) {} } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -196,5 +204,26 @@ class JournalAppTest {
         tap("全部")
         compose.waitForIdle()
         compose.onAllNodesWithText("肚子餓").assertCountEquals(2)
+    }
+
+    @Test
+    fun `hidden numbers stay off home but remain in history`() {
+        HomeDisplay(ApplicationProvider.getApplicationContext()).apply {
+            showWeight(false)
+            showEnergy(false)
+        }
+        runBlocking {
+            weights.save(weightAt(now, 60.5))
+            val meal = EntryRules.quickEntry("meal", EntryKind.MEAL, now, ZoneId.of("Asia/Taipei"))
+            repository.save(meal.copy(detail = EntryDetail.Meal(MealSlot.LUNCH, "便當", Energy(700, EnergyBasis.ESTIMATE))))
+        }
+        launch()
+        compose.onNodeWithText("便當").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("已隱藏").assertExists()
+        compose.onNodeWithText("60.5", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("700", substring = true).assertDoesNotExist()
+        tap("歷史")
+        compose.onNodeWithText("午餐、約 700 大卡").assertIsDisplayed()
+        compose.onNodeWithText("60.5 公斤", substring = true).assertIsDisplayed()
     }
 }

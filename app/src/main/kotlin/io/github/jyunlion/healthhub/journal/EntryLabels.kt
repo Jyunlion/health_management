@@ -106,11 +106,11 @@ fun Entry.title(): String = when (val detail = detail) {
 }
 
 @Composable
-fun Entry.summary(): String {
+fun Entry.summary(showsEnergy: Boolean = true): String {
     val parts = when (val detail = detail) {
         is EntryDetail.Meal -> listOfNotNull(
             if (detail.name.isBlank()) null else stringResource(detail.slot.label),
-            detail.energy?.let { energy: Energy -> energyText(energy.kcal, energy.basis == EnergyBasis.ESTIMATE) },
+            detail.energy?.takeIf { showsEnergy }?.let { energy: Energy -> energyText(energy.kcal, energy.basis == EnergyBasis.ESTIMATE) },
         )
         is EntryDetail.Hunger -> listOfNotNull(detail.level?.let { stringResource(R.string.level_summary, it) })
         is EntryDetail.Craving -> levelAndTags(detail.level, detail.triggers.sorted().map { it.label })

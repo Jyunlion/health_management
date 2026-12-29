@@ -12,6 +12,7 @@ import io.github.jyunlion.healthhub.garmin.UrlConnectionGarminHttp
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectSync
 import io.github.jyunlion.healthhub.healthconnect.StoredHealthConnectLink
 import io.github.jyunlion.healthhub.healthconnect.SystemHealthConnectReader
+import io.github.jyunlion.healthhub.journal.HomeDisplay
 import io.github.jyunlion.healthhub.journal.JournalDatabase
 import io.github.jyunlion.healthhub.journal.JournalRepository
 import io.github.jyunlion.healthhub.journal.RoomJournalRepository
@@ -49,6 +50,8 @@ class HealthHubApp : Application() {
 
     val appLock: AppLock by lazy { AppLock(StoredLockSetting(this)) }
 
+    val homeDisplay: HomeDisplay by lazy { HomeDisplay(this) }
+
     val garminSync: GarminSync by lazy {
         GarminSync(
             client = GarminClient(UrlConnectionGarminHttp()),
@@ -69,6 +72,7 @@ class HealthHubApp : Application() {
     suspend fun forgetEverything() {
         garminSync.disconnect(deleteData = true)
         healthConnectSync.disconnect(deleteData = true)
+        homeDisplay.reset()
         appLock.setEnabled(false)
     }
 

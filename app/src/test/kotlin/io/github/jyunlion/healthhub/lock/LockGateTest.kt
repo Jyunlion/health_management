@@ -13,6 +13,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.MainActivity
+import io.github.jyunlion.healthhub.journal.HomeDisplay
 import io.github.jyunlion.healthhub.journal.FakeJournalRepository
 import io.github.jyunlion.healthhub.journal.JournalApp
 import io.github.jyunlion.healthhub.journal.JournalViewModel
@@ -45,7 +46,7 @@ class LockGateTest {
         val trends = TrendViewModel(entries, synced, weights)
         val weightModel = WeightViewModel(weights)
         compose.setContent {
-            HealthHubTheme { LockGate(lock, authenticator) { JournalApp(journal, weightModel, trends) {} } }
+            HealthHubTheme { LockGate(lock, authenticator) { JournalApp(journal, weightModel, trends, HomeDisplay(ApplicationProvider.getApplicationContext())) {} } }
         }
     }
 

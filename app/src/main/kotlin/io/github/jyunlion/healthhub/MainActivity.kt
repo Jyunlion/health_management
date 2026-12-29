@@ -91,6 +91,8 @@ class MainActivity : ComponentActivity() {
 
     private val pickBackup = registerForActivityResult(OpenDocument()) { backup.restoreFrom(it) }
 
+    private val home by lazy { (application as HealthHubApp).homeDisplay }
+
     private val lock by lazy { (application as HealthHubApp).appLock }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -117,8 +119,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             HealthHubTheme {
                 LockGate(lock, authenticator) {
-                    JournalApp(journal, weights, trends) { modifier ->
-                        SettingsScreen(garmin, healthConnect, lock, authenticator, backup, ::chooseBackup, modifier)
+                    JournalApp(journal, weights, trends, home) { modifier ->
+                        SettingsScreen(
+                            garmin = garmin,
+                            healthConnect = healthConnect,
+                            home = home,
+                            lock = lock,
+                            authenticator = authenticator,
+                            backup = backup,
+                            onPickBackup = ::chooseBackup,
+                            modifier = modifier,
+                        )
                     }
                 }
             }
