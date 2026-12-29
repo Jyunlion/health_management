@@ -3,10 +3,12 @@ package io.github.jyunlion.healthhub.journal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +25,7 @@ import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.weight.Weight
+import io.github.jyunlion.healthhub.ui.PageTitle
 import java.time.LocalDate
 
 @Composable
@@ -34,6 +37,7 @@ fun HistoryScreen(
     onFilter: (HistoryFilter?) -> Unit,
     onMore: () -> Unit,
     onTrends: () -> Unit,
+    onPatterns: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -53,7 +57,10 @@ fun HistoryScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.semantics { heading() },
                 )
-                TextButton(onClick = onTrends) { Text(stringResource(R.string.trend_open)) }
+                Row {
+                    TextButton(onClick = onPatterns) { Text(stringResource(R.string.pattern_title)) }
+                    TextButton(onClick = onTrends) { Text(stringResource(R.string.trend_title)) }
+                }
             }
         }
         if (state != null && (state.filter != null || state.days.isNotEmpty())) {
@@ -80,14 +87,7 @@ fun HistoryScreen(
                         .semantics { heading() },
                 )
             }
-            if (synced != null) {
-                item(key = "synced-$date") {
-                    val lines = Modifier.padding(horizontal = 20.dp)
-                    if (state.filter == HistoryFilter.Weight) SyncedWeightLine(synced, lines) else SyncedDayLines(synced, lines)
-                }
-            }
-            items(weights, key = Weight::id) { ManualWeightLine(it, onOpenWeight) }
-            items(entries, key = Entry::id) { EntryLine(it, onOpen) }
+            historyDay(HistoryDay(date, entries, weights, synced), state.filter == HistoryFilter.Weight, onOpen, onOpenWeight)
         }
         if (state?.hasMore == true) {
             item {
@@ -96,6 +96,49 @@ fun HistoryScreen(
                 }
             }
         }
+    }
+}
+
+private fun LazyListScope.historyDay(
+    day: HistoryDay,
+    onlyWeight: Boolean,
+    onOpen: (Entry) -> Unit,
+    onOpenWeight: (Weight) -> Unit,
+) {
+    if (day.synced != null) {
+        item(key = "synced-${day.date}") {
+            val lines = Modifier.padding(horizontal = 20.dp)
+            if (onlyWeight) SyncedWeightLine(day.synced, lines) else SyncedDayLines(day.synced, lines)
+        }
+    }
+    items(day.weights, key = Weight::id) { ManualWeightLine(it, onOpenWeight) }
+    items(day.entries, key = Entry::id) { EntryLine(it, onOpen) }
+}
+
+@Composable
+fun DayScreen(
+    date: LocalDate,
+    day: HistoryDay?,
+    today: LocalDate?,
+    onOpen: (Entry) -> Unit,
+    onOpenWeight: (Weight) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
+        item { PageTitle(date.dateText(today ?: date), onBack) }
+        if (day == null || day.date != date) return@LazyColumn
+        if (day.entries.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.day_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(20.dp),
+                )
+            }
+        }
+        historyDay(day, false, onOpen, onOpenWeight)
     }
 }
 

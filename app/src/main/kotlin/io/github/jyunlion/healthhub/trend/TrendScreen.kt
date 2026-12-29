@@ -1,6 +1,7 @@
 package io.github.jyunlion.healthhub.trend
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -8,12 +9,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,28 +25,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.MealAmounts
+import io.github.jyunlion.healthhub.core.trend.TrendChange
 import io.github.jyunlion.healthhub.core.trend.TrendMetric
 import io.github.jyunlion.healthhub.core.trend.TrendPeriod
 import io.github.jyunlion.healthhub.core.trend.TrendPoint
 import io.github.jyunlion.healthhub.journal.color
 import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.journal.label
+import io.github.jyunlion.healthhub.ui.PageTitle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 private const val MINUTES_PER_HOUR = 60
+private const val TENTHS = 10
 private val shortDate = DateTimeFormatter.ofPattern("M/d")
 
 private val TrendMetric.kind: EntryKind?
@@ -105,35 +109,27 @@ private fun TrendPoint.dateText(today: LocalDate): String =
     }
 
 @Composable
-fun TrendScreen(viewModel: TrendViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun TrendScreen(
+    viewModel: TrendViewModel,
+    onBack: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_chevron),
-                        contentDescription = stringResource(R.string.action_back),
-                        modifier = Modifier.rotate(180f),
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.trend_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() },
-                )
-            }
+            PageTitle(stringResource(R.string.trend_title), onBack)
             Chips(TrendMetric.entries, choice.metric, { it.label }, viewModel::choose)
             Chips(TrendPeriod.entries, choice.period, { it.label }, viewModel::choose)
         }
         val shown = state
         if (shown != null && shown.trend.metric == choice.metric && shown.trend.period == choice.period) {
             item { Summary(shown, choice.today) }
-            if (shown.trend.daysWithData > 0) {
+            if (shown.trend.points.any { it.value != null }) {
                 items(shown.trend.points.reversed(), key = { it.dates.start.toString() }) { point ->
-                    PointLine(shown.trend.metric, point, choice.today)
+                    PointLine(shown, point, choice.today, onOpenDay)
                 }
             }
         }
@@ -163,6 +159,10 @@ private fun Summary(state: TrendState, today: LocalDate) {
     var selected by remember(trend) { mutableStateOf<Int?>(null) }
     Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
         val total = trend.summary
+        if (total == null && trend.points.any { it.value != null }) {
+            Text(stringResource(R.string.trend_only_today), style = MaterialTheme.typography.bodyLarge)
+            return@Column
+        }
         if (total == null) {
             Text(stringResource(R.string.trend_empty), style = MaterialTheme.typography.bodyLarge)
             return@Column
@@ -185,9 +185,18 @@ private fun Summary(state: TrendState, today: LocalDate) {
         ).joinToString("。")
         Text(summary, style = MaterialTheme.typography.titleMedium)
         Muted(coverage)
+        state.complete?.let { complete ->
+            val average = complete.summary
+            if (average != null && complete.daysWithData < trend.daysWithData) {
+                Muted(stringResource(R.string.trend_complete_days, complete.daysWithData, metric.valueText(average)))
+            }
+        }
+        trend.change?.let { Muted(it.text(today), Modifier.padding(top = 8.dp)) }
         val point = selected?.let(trend.points::getOrNull)
         Text(
-            text = point?.let { "${it.dateText(today)}　${it.valueText(metric)}" }
+            text = point?.let {
+                listOfNotNull("${it.dateText(today)}　${it.valueText(metric)}", it.note(state, today)).joinToString("\n")
+            }
                 ?: stringResource(R.string.trend_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = if (point == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
@@ -220,17 +229,63 @@ private fun TrendPoint.valueText(metric: TrendMetric): String =
     value?.let { metric.valueText(it) } ?: stringResource(R.string.no_data)
 
 @Composable
-private fun PointLine(metric: TrendMetric, point: TrendPoint, today: LocalDate) {
+private fun TrendPoint.note(state: TrendState, today: LocalDate): String? {
+    val metric = state.trend.metric
+    val missing = state.amounts?.missing.orEmpty().filterKeys { it in dates }.values.sum()
+    return listOfNotNull(
+        when {
+            dates.start != dates.endInclusive && !metric.isTotal && daysWithData > 0 ->
+                stringResource(R.string.trend_week_average, daysWithData)
+            dates.start == today && metric.growsAllDay && value != null -> stringResource(R.string.trend_today)
+            else -> null
+        },
+        if (missing > 0) stringResource(R.string.trend_missing, missing) else null,
+    ).joinToString("、").ifEmpty { null }
+}
+
+@Composable
+private fun TrendChange.text(today: LocalDate): String {
+    val tenths = (last * TENTHS).roundToInt() - (first * TENTHS).roundToInt()
+    val difference = if (tenths == 0) {
+        stringResource(R.string.weight_unchanged)
+    } else {
+        stringResource(R.string.weight_change, tenths / TENTHS.toDouble())
+    }
+    return stringResource(
+        R.string.trend_change,
+        from.dateText(today),
+        stringResource(R.string.weight_value, first),
+        to.dateText(today),
+        stringResource(R.string.weight_value, last),
+        difference,
+    )
+}
+
+@Composable
+private fun PointLine(state: TrendState, point: TrendPoint, today: LocalDate, onOpenDay: (LocalDate) -> Unit) {
+    val day = point.dates.start.takeIf { it == point.dates.endInclusive }
+    val note = point.note(state, today)
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) {}
+            .then(
+                if (day != null) {
+                    Modifier.clickable(role = Role.Button) { onOpenDay(day) }
+                } else {
+                    Modifier.semantics(mergeDescendants = true) {}
+                },
+            )
+            .heightIn(min = 48.dp)
             .padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
-        Text(point.dateText(today), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(point.dateText(today), style = MaterialTheme.typography.bodyLarge)
+            if (note != null) Muted(note)
+        }
         Text(
-            text = point.valueText(metric),
+            text = point.valueText(state.trend.metric),
             style = MaterialTheme.typography.bodyLarge,
             color = if (point.value == null) {
                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -238,6 +293,14 @@ private fun PointLine(metric: TrendMetric, point: TrendPoint, today: LocalDate) 
                 MaterialTheme.colorScheme.onSurface
             },
         )
+        if (day != null) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

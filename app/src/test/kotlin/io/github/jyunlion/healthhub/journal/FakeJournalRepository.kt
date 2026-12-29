@@ -36,8 +36,8 @@ class FakeJournalRepository : JournalRepository {
         all.values.filter { it.date >= from && (it.detail as? EntryDetail.Meal)?.name.orEmpty().isNotBlank() }
     }
 
-    override fun mealsBetween(dates: ClosedRange<LocalDate>): Flow<List<Entry>> = stored.map { all ->
-        all.values.filter { it.date in dates && it.detail is EntryDetail.Meal }
+    override fun entriesBetween(dates: ClosedRange<LocalDate>): Flow<List<Entry>> = stored.map { all ->
+        all.values.filter { it.date in dates }
     }
 
     override fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>> = stored.map { all ->

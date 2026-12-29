@@ -17,7 +17,7 @@ interface JournalRepository {
 
     fun namedMealsSince(from: LocalDate): Flow<List<Entry>>
 
-    fun mealsBetween(dates: ClosedRange<LocalDate>): Flow<List<Entry>>
+    fun entriesBetween(dates: ClosedRange<LocalDate>): Flow<List<Entry>>
 
     fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>>
 

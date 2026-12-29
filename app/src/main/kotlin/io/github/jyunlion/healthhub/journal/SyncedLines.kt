@@ -154,7 +154,7 @@ private fun notes(vararg parts: String?): String? = parts.filterNotNull().joinTo
 @Composable
 private fun SleepLine(sleep: Sourced<Sleep>?, missing: String?, withSource: Boolean, modifier: Modifier) {
     val value = sleep?.value?.asleep?.text() ?: missing ?: return
-    val note = sleep?.let { notes(it.value.rangeText(), it.value.scoreText(), it.sourceNote(withSource)) }
+    val note = sleep?.let { notes(it.value.rangeText(), it.value.awakeText(), it.value.scoreText(), it.sourceNote(withSource)) }
     FactLine(stringResource(R.string.sleep_label), value, note, modifier)
 }
 
@@ -165,6 +165,10 @@ private fun Sleep.rangeText(): String? {
     val end = endedAt ?: return null
     return stringResource(R.string.sleep_range, start.timeText(zone), end.timeText(zone))
 }
+
+@Composable
+private fun Sleep.awakeText(): String? =
+    awake?.takeIf { it.toMinutes() > 0 }?.let { stringResource(R.string.sleep_awake, it.text()) }
 
 @Composable
 private fun Sleep.scoreText(): String? = score?.let { stringResource(R.string.sleep_score, it) }
@@ -260,7 +264,7 @@ private fun Workout.text(): String = listOfNotNull(
 ).joinToString("　")
 
 @Composable
-private fun Duration.text(): String {
+internal fun Duration.text(): String {
     val minutes = toMinutes()
     return if (minutes >= 60) {
         stringResource(R.string.duration_hours, minutes / 60, minutes % 60)

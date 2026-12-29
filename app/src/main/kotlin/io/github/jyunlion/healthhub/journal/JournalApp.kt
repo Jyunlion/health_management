@@ -1,6 +1,5 @@
 package io.github.jyunlion.healthhub.journal
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,7 +37,7 @@ import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.estimate.EstimateDialog
 import io.github.jyunlion.healthhub.estimate.EstimateStep
 import io.github.jyunlion.healthhub.estimate.EstimateViewModel
-import io.github.jyunlion.healthhub.trend.TrendScreen
+import io.github.jyunlion.healthhub.pattern.PatternViewModel
 import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.weight.WeightEditor
 import io.github.jyunlion.healthhub.weight.WeightMessage
@@ -58,6 +57,7 @@ fun JournalApp(
     viewModel: JournalViewModel,
     weights: WeightViewModel,
     trends: TrendViewModel,
+    patterns: PatternViewModel,
     home: HomeDisplay,
     estimates: EstimateViewModel,
     onTakePhoto: () -> Unit,
@@ -65,9 +65,7 @@ fun JournalApp(
     settings: @Composable (Modifier) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.LOG) }
-    var showingTrends by rememberSaveable { mutableStateOf(false) }
     val today by viewModel.today.collectAsStateWithLifecycle()
-    val history by viewModel.history.collectAsStateWithLifecycle()
     val numbers by home.numbers.collectAsStateWithLifecycle()
     val meals by viewModel.frequentMeals.collectAsStateWithLifecycle()
     val savedMeals by viewModel.savedMeals.collectAsStateWithLifecycle()
@@ -123,24 +121,7 @@ fun JournalApp(
                 onAddWeight = weights::add,
                 modifier = Modifier.padding(padding),
             )
-            Tab.HISTORY -> if (showingTrends) {
-                BackHandler { showingTrends = false }
-                TrendScreen(trends, { showingTrends = false }, Modifier.padding(padding))
-            } else {
-                HistoryScreen(
-                    state = history,
-                    today = today?.date,
-                    onOpen = viewModel::edit,
-                    onOpenWeight = weights::edit,
-                    onFilter = viewModel::filterHistory,
-                    onMore = viewModel::showMoreHistory,
-                    onTrends = {
-                        trends.refreshDate()
-                        showingTrends = true
-                    },
-                    modifier = Modifier.padding(padding),
-                )
-            }
+            Tab.HISTORY -> HistoryPages(viewModel, weights, trends, patterns, Modifier.padding(padding))
             Tab.SETTINGS -> settings(Modifier.padding(padding))
         }
     }

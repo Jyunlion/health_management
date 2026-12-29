@@ -135,11 +135,11 @@ class RoomJournalRepositoryTest {
     }
 
     @Test
-    fun `meals between dates leave out other kinds and days`() = runTest {
+    fun `entries between dates leave out other days`() = runTest {
         repository.save(entry("in", EntryDetail.Meal(MealSlot.LUNCH)))
         repository.save(entry("other", EntryDetail.Hunger()))
         repository.save(entry("before", EntryDetail.Meal(MealSlot.LUNCH), noon.minusSeconds(86_400)))
         val day = LocalDate.of(2026, 3, 10)
-        assertEquals(listOf("in"), repository.mealsBetween(day..day).first().map { it.id })
+        assertEquals(setOf("in", "other"), repository.entriesBetween(day..day).first().map { it.id }.toSet())
     }
 }

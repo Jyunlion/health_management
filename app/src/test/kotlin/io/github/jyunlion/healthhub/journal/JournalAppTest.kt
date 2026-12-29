@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
@@ -33,6 +35,7 @@ import io.github.jyunlion.healthhub.estimate.FakeEstimator
 import io.github.jyunlion.healthhub.estimate.estimatesWith
 import io.github.jyunlion.healthhub.estimate.sampleEstimate
 import io.github.jyunlion.healthhub.garmin.FakeApiKeyStore
+import io.github.jyunlion.healthhub.pattern.PatternViewModel
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.DatasetStatus
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
@@ -73,7 +76,8 @@ class JournalAppTest {
         val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") })
         val weightModel = WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })
         val trends = TrendViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
-        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends, home, estimates, {}, {}) {} } }
+        val patterns = PatternViewModel(repository, synced, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
+        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends, patterns, home, estimates, {}, {}) {} } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -183,12 +187,12 @@ class JournalAppTest {
     fun `long term changes show averages, gaps and sources`() {
         val today = LocalDate.of(2026, 3, 10)
         synced.days.value = mapOf(
-            today to sampleDay(today),
+            today.minusDays(3) to sampleDay(today.minusDays(3)),
             today.minusDays(2) to sampleDay(today.minusDays(2)).copy(steps = Sourced(Source.HEALTH_CONNECT, 4_123)),
         )
         launch()
         tap("歷史")
-        tap("看長期變化")
+        tap("長期變化")
         compose.onNodeWithText("這段期間沒有資料").assertIsDisplayed()
         tap("睡眠")
         compose.onNodeWithText("平均 7 小時 12 分").assertIsDisplayed()
@@ -200,7 +204,7 @@ class JournalAppTest {
         tap("嘴饞")
         compose.onNodeWithText("這段期間沒有資料").assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
-        compose.onNodeWithText("看長期變化").assertIsDisplayed()
+        compose.onNodeWithText("長期變化").assertIsDisplayed()
     }
 
     @Test
@@ -212,7 +216,7 @@ class JournalAppTest {
         }
         launch()
         tap("歷史")
-        tap("看長期變化")
+        tap("長期變化")
         tap("不舒服")
         compose.onNodeWithText("30 天中有 1 天有記錄", substring = true).assertIsDisplayed()
         compose.onNode(hasText("3 月 9 日（一）") and hasText("沒有資料")).performScrollTo().assertIsDisplayed()
@@ -506,11 +510,11 @@ class JournalAppTest {
             EntryDetail.Meal(MealSlot.SNACK),
         )
         runBlocking {
-            meals.forEachIndexed { index, meal -> repository.save(EntryRules.entryNow("$index", meal, now, zone)) }
+            meals.forEachIndexed { index, meal -> repository.save(EntryRules.entryNow("$index", meal, now.minusSeconds(86_400), zone)) }
         }
         launch()
         tap("歷史")
-        tap("看長期變化")
+        tap("長期變化")
         tap("熱量")
         compose.onNodeWithText("平均每天 1,200 大卡").assertIsDisplayed()
         compose.onNodeWithText("記錄的 3 餐中有 2 餐填了數字", substring = true).assertIsDisplayed()
@@ -528,5 +532,57 @@ class JournalAppTest {
         compose.waitForIdle()
         compose.onNodeWithContentDescription("嘴饞").assertDoesNotExist()
         compose.onNodeWithContentDescription("吃了東西").assertExists()
+    }
+
+    @Test
+    fun `discomfort is put next to earlier meals and leads to the day`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        val day = 86_400L
+        runBlocking {
+            (1..6).forEach { n ->
+                val name = if (n <= 3) "奶茶" else "湯"
+                val at = now.minusSeconds(n * day)
+                repository.save(EntryRules.entryNow("meal$n", EntryDetail.Meal(MealSlot.LUNCH, name), at, zone))
+                if (n <= 2) {
+                    repository.save(EntryRules.entryNow("bad$n", EntryDetail.Discomfort(3), at.plusSeconds(7_200), zone))
+                }
+            }
+        }
+        launch()
+        tap("歷史")
+        tap("不舒服的前後")
+        compose.onNodeWithText("最近 13 週記了 2 次").assertIsDisplayed()
+        compose.onNode(hasText("有吃") and hasText("3 天中有 2 天不舒服")).assertExists()
+        compose.onNodeWithText("奶茶").assertExists()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("吃了 奶茶 12:00"))
+        compose.onNode(hasText("3 月 9 日（一） 14:00") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("奶茶") and hasClickAction()).assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNode(hasText("3 月 9 日（一） 14:00")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an unfinished or partly filled day is marked in long term changes`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        fun save(id: String, daysAgo: Long, kcal: Int?) = runBlocking {
+            val meal = EntryDetail.Meal(MealSlot.LUNCH, energy = kcal?.let { Energy(it, EnergyBasis.LABEL) })
+            repository.save(EntryRules.entryNow(id, meal, now.minusSeconds(daysAgo * 86_400), zone))
+        }
+        save("today", 0, 100)
+        save("partly", 1, 400)
+        save("unknown", 1, null)
+        save("whole", 2, 1_000)
+        launch()
+        tap("歷史")
+        tap("長期變化")
+        tap("熱量")
+        compose.onNodeWithText("平均每天 700 大卡").assertIsDisplayed()
+        compose.onNodeWithText("其中 1 天每餐都有填，平均每天 1,000 大卡").assertIsDisplayed()
+        compose.onNode(hasText("今天還沒結束，不算進平均") and hasClickAction()).performScrollTo().assertExists()
+        compose.onNode(hasText("1 餐沒填") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("約 400 大卡", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("400 大卡", substring = true).assertIsDisplayed()
     }
 }

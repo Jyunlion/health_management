@@ -134,8 +134,8 @@ class MealsTest {
         )
         val entries = listOf(meal("便當", 0, kcal = 700), labelled, meal("茶", 1))
         val today = labelled.date
-        assertEquals(MealAmounts(mapOf(today to 820.0), 3, 2, includesEstimate = true), energyAmounts(entries))
-        assertEquals(MealAmounts(mapOf(today to 8.0), 3, 1, includesEstimate = false), proteinAmounts(entries))
+        assertEquals(MealAmounts(mapOf(today to 820.0), 3, 2, true, mapOf(today.minusDays(1) to 1)), energyAmounts(entries))
+        assertEquals(MealAmounts(mapOf(today to 8.0), 3, 1, false, mapOf(today to 1, today.minusDays(1) to 1)), proteinAmounts(entries))
     }
 
     @Test
