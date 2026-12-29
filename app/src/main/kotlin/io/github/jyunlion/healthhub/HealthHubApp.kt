@@ -6,6 +6,9 @@ import io.github.jyunlion.healthhub.garmin.EncryptedApiKeyStore
 import io.github.jyunlion.healthhub.garmin.GarminClient
 import io.github.jyunlion.healthhub.garmin.GarminSync
 import io.github.jyunlion.healthhub.garmin.UrlConnectionGarminHttp
+import io.github.jyunlion.healthhub.healthconnect.HealthConnectSync
+import io.github.jyunlion.healthhub.healthconnect.StoredHealthConnectLink
+import io.github.jyunlion.healthhub.healthconnect.SystemHealthConnectReader
 import io.github.jyunlion.healthhub.journal.JournalDatabase
 import io.github.jyunlion.healthhub.journal.JournalRepository
 import io.github.jyunlion.healthhub.journal.RoomJournalRepository
@@ -30,5 +33,9 @@ class HealthHubApp : Application() {
             keys = EncryptedApiKeyStore(noBackupFilesDir.resolve("garmin-key")),
             repository = syncedRepository,
         )
+    }
+
+    val healthConnectSync: HealthConnectSync by lazy {
+        HealthConnectSync(SystemHealthConnectReader(this), StoredHealthConnectLink(this), syncedRepository)
     }
 }

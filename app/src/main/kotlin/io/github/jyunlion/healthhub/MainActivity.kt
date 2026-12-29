@@ -10,6 +10,7 @@ import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
+import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
 import io.github.jyunlion.healthhub.journal.JournalApp
 import io.github.jyunlion.healthhub.journal.JournalViewModel
 import io.github.jyunlion.healthhub.settings.SettingsScreen
@@ -34,6 +35,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val healthConnect: HealthConnectViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as HealthHubApp
+                HealthConnectViewModel(app.healthConnectSync, app.syncedRepository)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -42,7 +52,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             HealthHubTheme {
-                JournalApp(journal) { modifier -> SettingsScreen(garmin, modifier) }
+                JournalApp(journal) { modifier -> SettingsScreen(garmin, healthConnect, modifier) }
             }
         }
     }
@@ -51,5 +61,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         journal.refreshDate()
         garmin.syncIfStale()
+        healthConnect.syncIfStale()
     }
 }

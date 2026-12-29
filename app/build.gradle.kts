@@ -85,6 +85,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.room.runtime)
+    implementation(libs.health.connect)
     implementation(libs.coroutines.android)
     ksp(libs.room.compiler)
 

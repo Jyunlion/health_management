@@ -125,4 +125,18 @@
     <string name="error_server">Garmin 目前無法提供資料，請晚點再試</string>
     <string name="error_unexpected_response">讀不懂 Garmin 傳來的內容，原有資料沒有變動</string>
     <string name="error_not_stored">手機沒有存成功，請確認剩餘空間後再試一次</string>
+
+    <string name="action_for_source">%1$s：%2$s</string>
+    <string name="health_connect_intro">讀取手機裡其他 APP 存進 Health Connect 的睡眠、步數、運動和體重。沒有用 Garmin 也看得到。</string>
+    <string name="health_connect_connect">選擇要讀取的資料</string>
+    <string name="health_connect_allow">調整讀取權限</string>
+    <string name="health_connect_not_allowed">還沒允許讀取這項資料</string>
+    <string name="health_connect_failed">Health Connect 暫時讀不到，原有資料沒有變動</string>
+    <string name="health_connect_unsupported">這支手機不支援 Health Connect</string>
+    <string name="health_connect_needs_update">要先安裝或更新 Health Connect 才能連結</string>
+    <string name="health_connect_update">到 Play 商店更新</string>
+    <string name="health_connect_disconnect_title">解除 Health Connect 連結？</string>
+    <string name="health_connect_disconnect_text">之後不再讀取新資料。已經同步的資料要留著嗎？</string>
+    <string name="health_connect_rationale_title">為什麼需要讀取健康資料</string>
+    <string name="health_connect_rationale">健康紀錄會讀取你允許的睡眠、步數、靜止心率、運動、距離和體重，用來顯示在首頁和歷史。\n\n資料只存在這支手機，以及你自己的 Google 備份；不會傳給開發者或其他服務，也不會寫入 Health Connect。\n\n你可以隨時在 Health Connect 或本 APP 的「設定」停止讀取。</string>
 </resources>
