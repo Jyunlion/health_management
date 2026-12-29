@@ -31,7 +31,7 @@ fun HistoryScreen(
     today: LocalDate?,
     onOpen: (Entry) -> Unit,
     onOpenWeight: (Weight) -> Unit,
-    onFilter: (EntryKind?) -> Unit,
+    onFilter: (HistoryFilter?) -> Unit,
     onMore: () -> Unit,
     onTrends: () -> Unit,
     modifier: Modifier = Modifier,
@@ -62,7 +62,7 @@ fun HistoryScreen(
         if (state != null && state.days.isEmpty()) {
             item {
                 Text(
-                    text = state.filter?.let { stringResource(R.string.history_empty_kind, stringResource(it.label)) }
+                    text = state.filter?.let { stringResource(R.string.history_empty_kind, it.text()) }
                         ?: stringResource(R.string.history_empty),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -81,7 +81,10 @@ fun HistoryScreen(
                 )
             }
             if (synced != null) {
-                item(key = "synced-$date") { SyncedDayLines(synced, Modifier.padding(horizontal = 20.dp)) }
+                item(key = "synced-$date") {
+                    val lines = Modifier.padding(horizontal = 20.dp)
+                    if (state.filter == HistoryFilter.Weight) SyncedWeightLine(synced, lines) else SyncedDayLines(synced, lines)
+                }
             }
             items(weights, key = Weight::id) { ManualWeightLine(it, onOpenWeight) }
             items(entries, key = Entry::id) { EntryLine(it, onOpen) }
@@ -97,17 +100,23 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun KindFilter(selected: EntryKind?, onFilter: (EntryKind?) -> Unit) {
+private fun KindFilter(selected: HistoryFilter?, onFilter: (HistoryFilter?) -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
-        (listOf(null) + EntryKind.entries).forEach { kind ->
+        (listOf(null) + EntryKind.entries.map(HistoryFilter::Kind) + HistoryFilter.Weight).forEach { filter ->
             FilterChip(
-                selected = kind == selected,
-                onClick = { onFilter(kind) },
-                label = { Text(stringResource(kind?.label ?: R.string.history_all)) },
+                selected = filter == selected,
+                onClick = { onFilter(filter) },
+                label = { Text(filter?.text() ?: stringResource(R.string.history_all)) },
             )
         }
     }
+}
+
+@Composable
+private fun HistoryFilter.text(): String = when (this) {
+    is HistoryFilter.Kind -> stringResource(kind.label)
+    HistoryFilter.Weight -> stringResource(R.string.weight_label)
 }

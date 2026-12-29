@@ -71,6 +71,9 @@
     <string name="nutrient_fat_value">脂肪 %1$d</string>
     <string name="nutrients_grams">%1$s 克</string>
     <string name="problem_nutrient">請輸入 0 到 %1$d 克之間的數字</string>
+    <string name="field_portion">份量（會換算下面的數字）</string>
+    <string name="portion_half">半份</string>
+    <string name="portion_value">%1$s 份</string>
     <string name="field_energy_basis">熱量來源</string>
     <string name="field_level">程度</string>
     <string name="field_triggers">當時的情況</string>

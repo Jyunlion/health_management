@@ -56,10 +56,12 @@ import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Nutrients
+import io.github.jyunlion.healthhub.core.journal.PORTIONS
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
 import io.github.jyunlion.healthhub.core.journal.searchMeals
+import io.github.jyunlion.healthhub.core.journal.withPortion
 import io.github.jyunlion.healthhub.estimate.MealEstimate
 import java.math.BigDecimal
 import java.time.Instant
@@ -240,7 +242,8 @@ private fun MealFields(
     val suggestions = if (meal.name.isBlank()) {
         meals
     } else {
-        searchMeals(savedMeals, meal.name).map { it.toDetail(meal.slot) }.filter { it != meal }.take(MAX_SUGGESTIONS)
+        searchMeals(savedMeals, meal.name).map { it.toDetail(meal.slot) }
+            .filter { it.withPortion(meal.portion) != meal }.take(MAX_SUGGESTIONS)
     }
     if (suggestions.isNotEmpty()) {
         Column {
@@ -257,6 +260,15 @@ private fun MealFields(
     }
     if (onEstimate != null) {
         OutlinedButton(onClick = { onEstimate(meal.name) }) { Text(stringResource(R.string.estimate_from_editor)) }
+    }
+    if (meal.energy != null || !meal.nutrients.isEmpty) {
+        ChipField(
+            label = R.string.field_portion,
+            options = PORTIONS,
+            text = { portionText(it) },
+            isSelected = { it == meal.portion },
+            onSelect = { onChange(meal.withPortion(it)) },
+        )
     }
     val energyInvalid = EntryProblem.ENERGY_OUT_OF_RANGE in problems
     OutlinedTextField(

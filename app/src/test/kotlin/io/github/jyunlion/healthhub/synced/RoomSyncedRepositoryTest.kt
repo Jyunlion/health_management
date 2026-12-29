@@ -45,6 +45,13 @@ class RoomSyncedRepositoryTest {
     }
 
     @Test
+    fun `recent weight days skip days without a weight`() = runTest {
+        store(SyncBatch.Activities(day..day, listOf(DailyActivity(day, 8_123, 55))))
+        store(SyncBatch.Weights(day.minusDays(9)..day, listOf(sampleWeight(day.minusDays(9)))))
+        assertEquals(listOf(day.minusDays(9)), repository.recentWeightDays(1).first().map(SyncedDay::date))
+    }
+
+    @Test
     fun `missing values stay missing`() = runTest {
         val activity = DailyActivity(day, null, 52)
         store(SyncBatch.Activities(day..day, listOf(activity)))

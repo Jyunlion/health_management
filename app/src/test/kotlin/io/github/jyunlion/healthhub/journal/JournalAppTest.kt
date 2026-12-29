@@ -424,4 +424,36 @@ class JournalAppTest {
             repository.stored.value.values.single { it.id != "old" }.detail,
         )
     }
+
+    @Test
+    fun `half a portion is recorded without changing the saved meal`() {
+        runBlocking {
+            val eaten = EntryDetail.Meal(MealSlot.LUNCH, "便當", Energy(700, EnergyBasis.LABEL))
+            repository.save(EntryRules.entryNow("old", eaten, now.minusSeconds(86_400), ZoneId.of("Asia/Taipei")))
+        }
+        launch()
+        tap("便當")
+        tap("補充")
+        compose.onNode(hasText("半份") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("午餐、350 大卡、半份").assertExists()
+        assertEquals(700, repository.meals.value.getValue("便當").energy?.kcal)
+    }
+
+    @Test
+    fun `history can show only weights`() {
+        val today = LocalDate.of(2026, 3, 10)
+        synced.days.value = mapOf(today.minusDays(1) to sampleDay(today.minusDays(1)))
+        runBlocking { weights.save(weightAt(now, 61.0)) }
+        launch()
+        tap("嘴饞")
+        tap("歷史")
+        compose.onNode(hasText("體重") and isSelectable()).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("61.0 公斤", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("60.5 公斤", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("睡眠").assertDoesNotExist()
+        compose.onAllNodesWithText("嘴饞").assertCountEquals(1)
+    }
 }

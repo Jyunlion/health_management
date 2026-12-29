@@ -30,6 +30,7 @@ sealed interface EntryDetail {
         val name: String = "",
         val energy: Energy? = null,
         val nutrients: Nutrients = Nutrients(),
+        val portion: Double = 1.0,
     ) : EntryDetail {
         override val kind = EntryKind.MEAL
     }

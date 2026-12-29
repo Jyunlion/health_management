@@ -76,7 +76,12 @@ data class TodayState(
 
 data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val weights: List<Weight>, val synced: SyncedDay?)
 
-data class HistoryState(val days: List<HistoryDay>, val hasMore: Boolean, val filter: EntryKind? = null)
+sealed interface HistoryFilter {
+    data class Kind(val kind: EntryKind) : HistoryFilter
+    data object Weight : HistoryFilter
+}
+
+data class HistoryState(val days: List<HistoryDay>, val hasMore: Boolean, val filter: HistoryFilter? = null)
 
 data class EditorState(
     val original: Entry,
@@ -107,7 +112,7 @@ class JournalViewModel(
     private val date = MutableStateFlow(currentDate())
     private val slot = MutableStateFlow(currentSlot())
     private val historyDays = MutableStateFlow(HISTORY_PAGE)
-    private val historyFilter = MutableStateFlow<EntryKind?>(null)
+    private val historyFilter = MutableStateFlow<HistoryFilter?>(null)
     private var lastLogged: Entry? = null
 
     private val _editor = MutableStateFlow<EditorState?>(null)
@@ -125,7 +130,13 @@ class JournalViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
     val history: StateFlow<HistoryState?> = combine(historyFilter, historyDays, ::Pair)
-        .flatMapLatest { (filter, days) -> if (filter == null) allHistory(days) else historyOf(filter, days) }
+        .flatMapLatest { (filter, days) -> 
+            when (filter) {
+                null -> allHistory(days)
+                is HistoryFilter.Kind -> historyOf(filter, days)
+                HistoryFilter.Weight -> weightHistory(days)
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
     val frequentMeals: StateFlow<List<EntryDetail.Meal>> = date
@@ -146,9 +157,9 @@ class JournalViewModel(
         historyDays.update { it + HISTORY_PAGE }
     }
 
-    fun filterHistory(kind: EntryKind?) {
+    fun filterHistory(filter: HistoryFilter?) {
         historyDays.value = HISTORY_PAGE
-        historyFilter.value = kind
+        historyFilter.value = filter
     }
 
     fun log(kind: EntryKind) {
@@ -187,6 +198,7 @@ class JournalViewModel(
             name = meal.name.ifBlank { estimate.name },
             energy = Energy(estimate.kcal, EnergyBasis.AI),
             nutrients = estimate.nutrients,
+            portion = 1.0,
         )
         _message.value = null
         _editor.value = editor.copy(draft = editor.draft.copy(detail = estimated), estimate = estimate)
@@ -295,16 +307,32 @@ class JournalViewModel(
         )
     }
 
-    private fun historyOf(kind: EntryKind, days: Int): Flow<HistoryState> =
-        repository.recentDaysOf(kind, days + 1).map { entries ->
+    private fun historyOf(filter: HistoryFilter.Kind, days: Int): Flow<HistoryState> =
+        repository.recentDaysOf(filter.kind, days + 1).map { entries ->
             val byDate = entries.groupBy(Entry::date)
             val dates = byDate.keys.sortedDescending()
             HistoryState(
                 days = dates.take(days).map { HistoryDay(it, byDate.getValue(it), emptyList(), null) },
                 hasMore = dates.size > days,
-                filter = kind,
+                filter = filter,
             )
         }
+
+    private fun weightHistory(days: Int): Flow<HistoryState> = combine(
+        weightRepository.recentDays(days + 1),
+        syncedRepository.recentWeightDays(days + 1),
+    ) { weights, synced ->
+        val weightsByDate = weights.groupBy(Weight::date)
+        val syncedByDate = synced.associateBy(SyncedDay::date)
+        val dates = (weightsByDate.keys + syncedByDate.keys).sortedDescending()
+        HistoryState(
+            days = dates.take(days).map {
+                HistoryDay(it, emptyList(), weightsByDate[it].orEmpty(), syncedByDate[it])
+            },
+            hasMore = dates.size > days,
+            filter = HistoryFilter.Weight,
+        )
+    }
 
     private fun syncedSummary(day: LocalDate): Flow<SyncedSummary?> = combine(
         syncedRepository.day(day),

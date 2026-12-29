@@ -49,6 +49,8 @@ interface SyncedRepository {
 
     fun recentDays(days: Int): Flow<List<SyncedDay>>
 
+    fun recentWeightDays(days: Int): Flow<List<SyncedDay>>
+
     fun between(dates: ClosedRange<LocalDate>): Flow<List<SyncedDay>>
 
     fun latestWeight(): Flow<Sourced<WeightReading>?>

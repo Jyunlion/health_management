@@ -16,6 +16,7 @@ import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
 import io.github.jyunlion.healthhub.ui.LocalKindColors
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -105,6 +106,15 @@ fun energyText(kcal: Int, estimated: Boolean): String = stringResource(
 )
 
 @Composable
+fun portionText(portion: Double): String = if (portion == HALF) {
+    stringResource(R.string.portion_half)
+} else {
+    stringResource(R.string.portion_value, BigDecimal.valueOf(portion).stripTrailingZeros().toPlainString())
+}
+
+private const val HALF = 0.5
+
+@Composable
 fun Entry.title(): String = when (val detail = detail) {
     is EntryDetail.Meal -> detail.name.ifBlank { stringResource(detail.slot.label) }
     else -> stringResource(detail.kind.label)
@@ -127,6 +137,7 @@ fun Entry.summary(showsEnergy: Boolean = true): String {
         is EntryDetail.Meal -> listOfNotNull(
             if (detail.name.isBlank()) null else stringResource(detail.slot.label),
             detail.energy?.takeIf { showsEnergy }?.let { energy: Energy -> energyText(energy.kcal, energy.isEstimate) },
+            detail.portion.takeIf { it != 1.0 }?.let { portionText(it) },
         )
         is EntryDetail.Hunger -> listOfNotNull(detail.level?.let { stringResource(R.string.level_summary, it) })
         is EntryDetail.Craving -> levelAndTags(detail.level, detail.triggers.sorted().map { it.label })

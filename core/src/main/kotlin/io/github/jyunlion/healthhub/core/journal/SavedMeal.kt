@@ -17,7 +17,10 @@ data class SavedMeal(
 fun savedMealAfter(saved: SavedMeal?, entry: Entry): SavedMeal? {
     val meal = entry.detail as? EntryDetail.Meal ?: return null
     if (meal.name.isBlank()) return null
-    val eaten = SavedMeal(meal.name.trim(), meal.energy, meal.nutrients, entry.occurredAt)
+    val asSaved = saved?.toDetail(meal.slot)?.withPortion(meal.portion)
+    val isSameMeal = asSaved != null && asSaved.energy == meal.energy && asSaved.nutrients == meal.nutrients
+    val single = if (isSameMeal) saved.toDetail(meal.slot) else meal.withPortion(1.0)
+    val eaten = SavedMeal(meal.name.trim(), single.energy, single.nutrients, entry.occurredAt)
     return when {
         saved == null -> eaten
         !eaten.hasNumbers -> saved.copy(lastEatenAt = maxOf(saved.lastEatenAt, eaten.lastEatenAt))

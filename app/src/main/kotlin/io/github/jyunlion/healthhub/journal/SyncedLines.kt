@@ -116,6 +116,18 @@ fun SyncedLines(summary: SyncedSummary, modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun SyncedWeightLine(day: SyncedDay, modifier: Modifier = Modifier) {
+    day.weight?.let {
+        FactLine(
+            label = stringResource(R.string.weight_label),
+            value = stringResource(R.string.weight_value, it.value.kilograms),
+            note = it.sourceNote(true),
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
 fun SyncedDayLines(day: SyncedDay, modifier: Modifier = Modifier) {
     val line = Modifier.padding(vertical = 4.dp)
     Column(modifier) {
@@ -129,14 +141,7 @@ fun SyncedDayLines(day: SyncedDay, modifier: Modifier = Modifier) {
                 modifier = line,
             )
         }
-        day.weight?.let {
-            FactLine(
-                label = stringResource(R.string.weight_label),
-                value = stringResource(R.string.weight_value, it.value.kilograms),
-                note = it.sourceNote(true),
-                modifier = line,
-            )
-        }
+        SyncedWeightLine(day, line)
         WorkoutLine(day.workouts, null, true, line)
     }
 }

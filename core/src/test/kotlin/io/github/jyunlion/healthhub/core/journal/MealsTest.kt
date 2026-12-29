@@ -85,6 +85,21 @@ class MealsTest {
     }
 
     @Test
+    fun `a portion scales the numbers and the library keeps one portion`() {
+        val whole = EntryDetail.Meal(MealSlot.LUNCH, "便當", Energy(333, EnergyBasis.LABEL), Nutrients(protein = 20.5))
+        val half = whole.withPortion(0.5)
+        assertEquals(167, half.energy?.kcal)
+        assertEquals(Nutrients(protein = 10.3), half.nutrients)
+        assertEquals(EntryDetail.Meal(MealSlot.LUNCH, portion = 2.0), EntryDetail.Meal(MealSlot.LUNCH).withPortion(2.0))
+        val saved = savedMealAfter(null, EntryRules.entryNow("a", whole, now, zone))
+        val afterHalf = savedMealAfter(saved, EntryRules.entryNow("b", half, now.plusSeconds(60), zone))
+        assertEquals(333, afterHalf?.energy?.kcal)
+        assertEquals(20.5, afterHalf?.nutrients?.protein)
+        val firstEatenHalf = EntryDetail.Meal(MealSlot.LUNCH, "麵", Energy(300, EnergyBasis.ESTIMATE), portion = 0.5)
+        assertEquals(600, savedMealAfter(null, EntryRules.entryNow("c", firstEatenHalf, now, zone))?.energy?.kcal)
+    }
+
+    @Test
     fun `nutrients add up only what is known`() {
         fun withNutrients(nutrients: Nutrients) =
             EntryRules.entryNow("id", EntryDetail.Meal(MealSlot.LUNCH, nutrients = nutrients), now, zone)
