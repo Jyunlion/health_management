@@ -145,4 +145,15 @@
     <string name="weight_add">記錄體重</string>
     <string name="field_weight">體重（公斤）</string>
     <string name="problem_weight">請輸入 %1$d 到 %2$d 之間的數字，例如 60.5</string>
+
+    <string name="privacy_title">隱私</string>
+    <string name="lock_setting">開啟 APP 時需要解鎖</string>
+    <string name="lock_setting_detail">離開超過 1 分鐘後，要用指紋或手機密碼解鎖。開啟後也不能截圖。</string>
+    <string name="lock_needs_screen_lock">要先在手機設定螢幕鎖，才能使用這項功能。</string>
+    <string name="lock_open_settings">開啟手機安全性設定</string>
+    <string name="lock_prompt">解鎖健康紀錄</string>
+    <string name="lock_title">健康紀錄已鎖定</string>
+    <string name="lock_unlock">解鎖</string>
+    <string name="lock_no_screen_lock">手機的螢幕鎖已經關閉，沒辦法驗證身分。建議先重新設定螢幕鎖。</string>
+    <string name="lock_continue">直接進入</string>
 </resources>

@@ -45,7 +45,8 @@ class JournalAppTest {
 
     private fun launch() {
         val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") })
-        compose.setContent { HealthHubTheme { JournalApp(model, WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })) {} } }
+        val weightModel = WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })
+        compose.setContent { HealthHubTheme { JournalApp(model, weightModel) {} } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
