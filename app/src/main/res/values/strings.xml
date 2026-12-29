@@ -81,6 +81,7 @@
     <string name="energy_missing">%1$d 餐沒填熱量</string>
 
     <string name="message_logged">記下了「%1$s」</string>
+    <string name="message_logged_meals">記下了 %1$d 樣餐點</string>
     <string name="message_saved">已儲存</string>
     <string name="message_saved_on">已存到 %1$s</string>
     <string name="message_meal_saved">餐點庫已存好「%1$s」</string>
@@ -115,6 +116,8 @@
     <string name="meals_edit_title">修改餐點</string>
     <string name="meals_add">新增到餐點庫</string>
     <string name="meals_edit_detail">請填一份的數字。這裡的修改只影響之後帶出的資料，已經記下的紀錄不會變。</string>
+    <string name="meals_log_chosen">記下這 %1$d 樣</string>
+    <string name="meals_choose_named">一起記「%1$s」</string>
     <string name="meals_log_named">只記下「%1$s」</string>
     <string name="meals_estimate_named">用 AI 估算「%1$s」</string>
     <string name="meals_saved">存過的餐點</string>

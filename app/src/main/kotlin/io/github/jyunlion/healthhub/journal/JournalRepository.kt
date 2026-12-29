@@ -31,5 +31,9 @@ interface JournalRepository {
 
     suspend fun save(entry: Entry)
 
+    suspend fun saveAll(entries: List<Entry>)
+
     suspend fun delete(id: String)
+
+    suspend fun deleteAll(ids: List<String>)
 }

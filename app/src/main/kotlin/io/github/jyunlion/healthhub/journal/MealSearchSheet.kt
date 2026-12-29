@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -21,6 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +45,7 @@ import io.github.jyunlion.healthhub.core.journal.searchMeals
 fun MealSearchSheet(
     meals: List<SavedMeal>,
     onLog: (SavedMeal) -> Unit,
+    onLogSeveral: (List<SavedMeal>) -> Unit,
     onLogNamed: (String) -> Unit,
     onEstimate: ((String) -> Unit)?,
     onAdd: (String) -> Unit,
@@ -46,6 +53,8 @@ fun MealSearchSheet(
     onDismiss: () -> Unit,
 ) {
     val keyword = rememberTextFieldState()
+    var chosenNames by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val chosen = chosenNames.mapNotNull(meals::named)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
@@ -71,6 +80,12 @@ fun MealSearchSheet(
                         label = { Text(stringResource(R.string.meals_keyword)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (chosen.isNotEmpty()) {
+                        Text(chosen.joinToString("、", transform = SavedMeal::name))
+                        Button(onClick = { onLogSeveral(chosen) }) {
+                            Text(stringResource(R.string.meals_log_chosen, chosen.size))
+                        }
+                    }
                     if (found.isEmpty()) {
                         Text(
                             text = stringResource(
@@ -81,7 +96,15 @@ fun MealSearchSheet(
                     }
                 }
             }
-            items(found, key = SavedMeal::name) { meal -> SavedMealLine(meal, onLog, onEdit) }
+            items(found, key = SavedMeal::name) { meal ->
+                SavedMealLine(
+                    meal = meal,
+                    isChosen = meal.name in chosenNames,
+                    onChoose = { chosenNames = if (it) chosenNames + meal.name else chosenNames - meal.name },
+                    onLog = onLog,
+                    onEdit = onEdit,
+                )
+            }
             item { NewMealButtons(typed, meals.named(typed) != null, onLogNamed, onEstimate, onAdd) }
         }
     }
@@ -117,15 +140,29 @@ private fun NewMealButtons(
 }
 
 @Composable
-private fun SavedMealLine(meal: SavedMeal, onLog: (SavedMeal) -> Unit, onEdit: (SavedMeal) -> Unit) {
+private fun SavedMealLine(
+    meal: SavedMeal,
+    isChosen: Boolean,
+    onChoose: (Boolean) -> Unit,
+    onLog: (SavedMeal) -> Unit,
+    onEdit: (SavedMeal) -> Unit,
+) {
+    val choose = stringResource(R.string.meals_choose_named, meal.name)
     val edit = stringResource(R.string.meals_edit_named, meal.name)
     Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            checked = isChosen,
+            onCheckedChange = onChoose,
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .semantics { contentDescription = choose },
+        )
         Surface(onClick = { onLog(meal) }, color = Color.Transparent, modifier = Modifier.weight(1f)) {
             Column(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .heightIn(min = 56.dp)
-                    .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             ) {
                 Text(meal.name, style = MaterialTheme.typography.bodyLarge)
                 Text(

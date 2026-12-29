@@ -69,4 +69,8 @@ class FakeJournalRepository : JournalRepository {
         if (failing) throw SQLiteException("disk full")
         stored.update { it - id }
     }
+
+    override suspend fun saveAll(entries: List<Entry>) = entries.forEach { save(it) }
+
+    override suspend fun deleteAll(ids: List<String>) = ids.forEach { delete(it) }
 }

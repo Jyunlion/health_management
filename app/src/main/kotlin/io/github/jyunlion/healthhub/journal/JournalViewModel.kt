@@ -110,6 +110,7 @@ data class MealEditorState(
 
 sealed interface JournalMessage {
     data class Logged(val entry: Entry) : JournalMessage
+    data class LoggedMeals(val entries: List<Entry>) : JournalMessage
     data class Deleted(val entry: Entry) : JournalMessage
     data class Saved(val entry: Entry, val isToday: Boolean) : JournalMessage
     data class MealSaved(val meal: SavedMeal) : JournalMessage
@@ -214,6 +215,14 @@ class JournalViewModel(
     }
 
     fun logSaved(meal: SavedMeal) = logAgain(meal.toDetail(currentSlot()))
+
+    fun logSaved(meals: List<SavedMeal>) {
+        val at = now()
+        val entries = meals.map { EntryRules.entryNow(newId(), it.toDetail(currentSlot()), at, zone()) }
+        lastLogged = null
+        refreshDate()
+        write(JournalMessage.LoggedMeals(entries)) { repository.saveAll(entries) }
+    }
 
     fun logNamed(name: String) = logAgain(EntryDetail.Meal(currentSlot(), name.trim().take(EntryRules.MAX_NAME_LENGTH)))
 
@@ -347,6 +356,7 @@ class JournalViewModel(
                 lastLogged = null
                 write(null) { repository.delete(message.entry.id) }
             }
+            is JournalMessage.LoggedMeals -> write(null) { repository.deleteAll(message.entries.map(Entry::id)) }
             is JournalMessage.Deleted -> write(null) { repository.save(message.entry) }
             is JournalMessage.MealForgotten -> write(null) { repository.keepMeal(message.meal) }
             is JournalMessage.Discarded -> {
