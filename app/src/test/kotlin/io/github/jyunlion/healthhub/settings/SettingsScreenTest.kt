@@ -258,6 +258,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("晚上提醒補記").performScrollTo().performClick()
         compose.onNodeWithText("時間：21:00").performScrollTo().assertIsDisplayed()
         assertEquals(Instant.parse("2026-03-10T13:00:00Z").toEpochMilli(), alarms.scheduledAlarms.single().triggerAtMs)
+        assertEquals(10 * 60 * 1000L, alarms.scheduledAlarms.single().windowLengthMs)
         compose.onNodeWithText("晚上提醒補記").performScrollTo().performClick()
         assertEquals(0, alarms.scheduledAlarms.size)
         assertEquals(null, reminder.time.value)

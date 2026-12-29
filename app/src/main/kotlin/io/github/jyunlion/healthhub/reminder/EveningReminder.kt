@@ -34,7 +34,7 @@ class EveningReminder(private val context: Context, private val now: () -> Zoned
             alarms.cancel(alarm())
         } else {
             val at = nextReminder(now(), time).toInstant().toEpochMilli()
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm())
+            alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MILLIS, alarm())
         }
     }
 
@@ -49,5 +49,6 @@ class EveningReminder(private val context: Context, private val now: () -> Zoned
         val DEFAULT_TIME: LocalTime = LocalTime.of(21, 0)
         private const val MINUTE = "minute"
         private const val MINUTES_PER_HOUR = 60
+        private const val WINDOW_MILLIS = 10 * 60 * 1000L
     }
 }

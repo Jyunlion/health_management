@@ -299,7 +299,7 @@
 
     <string name="reminder_title">提醒</string>
     <string name="reminder_setting">晚上提醒補記</string>
-    <string name="reminder_detail">到了時間，如果當天還沒記過吃的，會通知一次。通知不會顯示紀錄內容，時間可能晚幾分鐘。</string>
+    <string name="reminder_detail">到了時間，如果當天還沒記過吃的，會通知一次。通知不會顯示紀錄內容，時間可能晚幾分鐘，手機久放沒用時會更晚。</string>
     <string name="reminder_time">時間：%1$s</string>
     <string name="reminder_blocked">手機目前不允許這個 APP 通知，所以收不到提醒。</string>
     <string name="reminder_open_settings">開啟通知設定</string>
