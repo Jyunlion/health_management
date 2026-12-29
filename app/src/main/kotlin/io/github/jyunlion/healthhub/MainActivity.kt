@@ -15,14 +15,21 @@ import io.github.jyunlion.healthhub.journal.JournalApp
 import io.github.jyunlion.healthhub.journal.JournalViewModel
 import io.github.jyunlion.healthhub.settings.SettingsScreen
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
+import io.github.jyunlion.healthhub.weight.WeightViewModel
 
 class MainActivity : ComponentActivity() {
     private val journal: JournalViewModel by viewModels {
         viewModelFactory {
             initializer {
                 val app = application as HealthHubApp
-                JournalViewModel(app.journalRepository, app.syncedRepository)
+                JournalViewModel(app.journalRepository, app.syncedRepository, app.weightRepository)
             }
+        }
+    }
+
+    private val weights: WeightViewModel by viewModels {
+        viewModelFactory {
+            initializer { WeightViewModel((application as HealthHubApp).weightRepository) }
         }
     }
 
@@ -52,7 +59,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             HealthHubTheme {
-                JournalApp(journal) { modifier -> SettingsScreen(garmin, healthConnect, modifier) }
+                JournalApp(journal, weights) { modifier -> SettingsScreen(garmin, healthConnect, modifier) }
             }
         }
     }

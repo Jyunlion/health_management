@@ -139,4 +139,10 @@
     <string name="health_connect_disconnect_text">之後不再讀取新資料。已經同步的資料要留著嗎？</string>
     <string name="health_connect_rationale_title">為什麼需要讀取健康資料</string>
     <string name="health_connect_rationale">健康紀錄會讀取你允許的睡眠、步數、靜止心率、運動、距離和體重，用來顯示在首頁和歷史。\n\n資料只存在這支手機，以及你自己的 Google 備份；不會傳給開發者或其他服務，也不會寫入 Health Connect。\n\n你可以隨時在 Health Connect 或本 APP 的「設定」停止讀取。</string>
+
+    <string name="source_manual">自己記錄</string>
+    <string name="weight_none">還沒記錄</string>
+    <string name="weight_add">記錄體重</string>
+    <string name="field_weight">體重（公斤）</string>
+    <string name="problem_weight">請輸入 %1$d 到 %2$d 之間的數字，例如 60.5</string>
 </resources>

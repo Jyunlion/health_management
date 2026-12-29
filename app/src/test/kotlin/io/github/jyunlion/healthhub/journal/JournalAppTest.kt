@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.synced.Source
@@ -20,6 +21,8 @@ import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
 import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.sampleDay
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
+import io.github.jyunlion.healthhub.weight.FakeWeightRepository
+import io.github.jyunlion.healthhub.weight.WeightViewModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -37,11 +40,12 @@ class JournalAppTest {
 
     private val repository = FakeJournalRepository()
     private val synced = FakeSyncedRepository()
+    private val weights = FakeWeightRepository()
     private val now = Instant.parse("2026-03-10T04:00:00Z")
 
     private fun launch() {
-        val model = JournalViewModel(repository, synced, { now }, { ZoneId.of("Asia/Taipei") })
-        compose.setContent { HealthHubTheme { JournalApp(model) {} } }
+        val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") })
+        compose.setContent { HealthHubTheme { JournalApp(model, WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })) {} } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -93,8 +97,7 @@ class JournalAppTest {
         launch()
         compose.onNodeWithText("7 小時 12 分").assertIsDisplayed()
         compose.onNodeWithText("8,123 步").assertIsDisplayed()
-        compose.onNodeWithText("60.5 公斤").assertIsDisplayed()
-        compose.onNodeWithText("3 月 9 日（一）測量", substring = true).assertIsDisplayed()
+        compose.onNode(hasText("60.5 公斤") and hasText("3 月 9 日（一）測量、Garmin Connect")).assertIsDisplayed()
         compose.onNodeWithText("沒有資料").assertIsDisplayed()
         compose.onNodeWithText("來源：Garmin", substring = true).assertIsDisplayed()
         compose.onNodeWithText("有資料沒更新成功", substring = true).assertIsDisplayed()
@@ -120,5 +123,31 @@ class JournalAppTest {
         compose.onNode(hasText("7,900 步") and hasText("Health Connect")).assertIsDisplayed()
         compose.onNodeWithText("來源：Garmin Connect", substring = true).assertIsDisplayed()
         compose.onNodeWithText("來源：Health Connect", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `record a weight, correct it in history, delete and restore it`() {
+        launch()
+        tap("記錄體重")
+        compose.onNodeWithText("體重（公斤）").performTextInput("6")
+        tap("儲存")
+        compose.onNodeWithText("請輸入 20 到 400 之間的數字，例如 60.5").assertIsDisplayed()
+        compose.onNodeWithText("體重（公斤）").performTextReplacement("60,5")
+        tap("儲存")
+        compose.waitForIdle()
+        compose.onNode(hasText("60.5 公斤") and hasText("自己記錄")).assertIsDisplayed()
+
+        tap("歷史")
+        tap("60.5 公斤")
+        compose.onNodeWithText("體重（公斤）").performTextReplacement("61")
+        tap("儲存")
+        compose.waitForIdle()
+        tap("61.0 公斤")
+        tap("刪除")
+        compose.waitForIdle()
+        assertEquals(0, weights.stored.value.size)
+        tap("復原")
+        compose.waitForIdle()
+        assertEquals(61.0, weights.stored.value.values.single().kilograms, 0.0)
     }
 }

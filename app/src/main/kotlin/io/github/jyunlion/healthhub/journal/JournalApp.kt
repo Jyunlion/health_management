@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -33,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.weight.WeightEditor
+import io.github.jyunlion.healthhub.weight.WeightMessage
+import io.github.jyunlion.healthhub.weight.WeightViewModel
 import kotlinx.coroutines.delay
 
 private const val MESSAGE_MILLIS = 8_000L
@@ -44,12 +48,14 @@ private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val i
 }
 
 @Composable
-fun JournalApp(viewModel: JournalViewModel, settings: @Composable (Modifier) -> Unit) {
+fun JournalApp(viewModel: JournalViewModel, weights: WeightViewModel, settings: @Composable (Modifier) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.LOG) }
     val today by viewModel.today.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val weightDraft by weights.draft.collectAsStateWithLifecycle()
+    val weightMessage by weights.message.collectAsStateWithLifecycle()
 
     Scaffold(
         bottomBar = {
@@ -65,13 +71,12 @@ fun JournalApp(viewModel: JournalViewModel, settings: @Composable (Modifier) -> 
             }
         },
         snackbarHost = {
-            message?.let { shown ->
-                MessageBar(
-                    message = shown,
-                    onUndo = viewModel::undo,
-                    onDetail = viewModel::edit,
-                    onTimeout = { viewModel.clearMessage(shown) },
-                )
+            val shown = message
+            val shownWeight = weightMessage
+            if (shownWeight != null) {
+                WeightMessageBar(shownWeight, weights::undo) { weights.clearMessage(shownWeight) }
+            } else if (shown != null) {
+                JournalMessageBar(shown, viewModel::undo, viewModel::edit) { viewModel.clearMessage(shown) }
             }
         },
     ) { padding: PaddingValues ->
@@ -80,12 +85,14 @@ fun JournalApp(viewModel: JournalViewModel, settings: @Composable (Modifier) -> 
                 state = today,
                 onLog = viewModel::log,
                 onOpen = viewModel::edit,
+                onAddWeight = weights::add,
                 modifier = Modifier.padding(padding),
             )
             Tab.HISTORY -> HistoryScreen(
                 state = history,
                 today = today?.date,
                 onOpen = viewModel::edit,
+                onOpenWeight = weights::edit,
                 onMore = viewModel::showMoreHistory,
                 modifier = Modifier.padding(padding),
             )
@@ -103,17 +110,67 @@ fun JournalApp(viewModel: JournalViewModel, settings: @Composable (Modifier) -> 
             onDismiss = viewModel::dismissEdit,
         )
     }
+    weightDraft?.let { draft ->
+        WeightEditor(
+            draft = draft,
+            saveFailed = weightMessage == WeightMessage.Failed,
+            onChange = weights::change,
+            onSave = weights::save,
+            onDelete = weights::deleteEdited,
+            onDismiss = weights::dismiss,
+        )
+    }
 }
 
 @Composable
-private fun MessageBar(
+private fun JournalMessageBar(
     message: JournalMessage,
     onUndo: () -> Unit,
     onDetail: (Entry) -> Unit,
     onTimeout: () -> Unit,
 ) {
+    val text = when (message) {
+        is JournalMessage.Logged ->
+            stringResource(R.string.message_logged, stringResource(message.entry.detail.kind.label))
+        is JournalMessage.Deleted -> stringResource(R.string.message_deleted, message.entry.title())
+        is JournalMessage.Discarded -> stringResource(R.string.message_discarded)
+        JournalMessage.Failed -> stringResource(R.string.message_failed)
+    }
+    MessageBar(message, text, onTimeout) {
+        when (message) {
+            is JournalMessage.Logged -> {
+                MessageAction(R.string.action_undo, onUndo)
+                MessageAction(R.string.action_detail) { onDetail(message.entry) }
+            }
+            is JournalMessage.Deleted -> MessageAction(R.string.action_undo, onUndo)
+            is JournalMessage.Discarded -> MessageAction(R.string.action_resume, onUndo)
+            JournalMessage.Failed -> Unit
+        }
+    }
+}
+
+@Composable
+private fun WeightMessageBar(message: WeightMessage, onUndo: () -> Unit, onTimeout: () -> Unit) {
+    val name = stringResource(R.string.weight_label)
+    val text = when (message) {
+        is WeightMessage.Added -> stringResource(R.string.message_logged, name)
+        is WeightMessage.Deleted -> stringResource(R.string.message_deleted, name)
+        is WeightMessage.Discarded -> stringResource(R.string.message_discarded)
+        WeightMessage.Failed -> stringResource(R.string.message_failed)
+    }
+    MessageBar(message, text, onTimeout) {
+        when (message) {
+            is WeightMessage.Added, is WeightMessage.Deleted -> MessageAction(R.string.action_undo, onUndo)
+            is WeightMessage.Discarded -> MessageAction(R.string.action_resume, onUndo)
+            WeightMessage.Failed -> Unit
+        }
+    }
+}
+
+@Composable
+private fun MessageBar(key: Any, text: String, onTimeout: () -> Unit, actions: @Composable RowScope.() -> Unit) {
     val accessibility = LocalAccessibilityManager.current
-    LaunchedEffect(message) {
+    LaunchedEffect(key) {
         delay(
             accessibility?.calculateRecommendedTimeoutMillis(
                 originalTimeoutMillis = MESSAGE_MILLIS,
@@ -122,13 +179,6 @@ private fun MessageBar(
             ) ?: MESSAGE_MILLIS,
         )
         onTimeout()
-    }
-    val text = when (message) {
-        is JournalMessage.Logged ->
-            stringResource(R.string.message_logged, stringResource(message.entry.detail.kind.label))
-        is JournalMessage.Deleted -> stringResource(R.string.message_deleted, message.entry.title())
-        is JournalMessage.Discarded -> stringResource(R.string.message_discarded)
-        JournalMessage.Failed -> stringResource(R.string.message_failed)
     }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -150,15 +200,7 @@ private fun MessageBar(
                     .weight(1f)
                     .padding(vertical = 12.dp),
             )
-            when (message) {
-                is JournalMessage.Logged -> {
-                    MessageAction(R.string.action_undo, onUndo)
-                    MessageAction(R.string.action_detail) { onDetail(message.entry) }
-                }
-                is JournalMessage.Deleted -> MessageAction(R.string.action_undo, onUndo)
-                is JournalMessage.Discarded -> MessageAction(R.string.action_resume, onUndo)
-                JournalMessage.Failed -> Unit
-            }
+            actions()
         }
     }
 }

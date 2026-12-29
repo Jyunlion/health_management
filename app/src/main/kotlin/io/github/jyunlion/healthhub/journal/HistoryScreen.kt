@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.weight.Weight
 import java.time.LocalDate
 
 @Composable
@@ -23,6 +24,7 @@ fun HistoryScreen(
     state: HistoryState?,
     today: LocalDate?,
     onOpen: (Entry) -> Unit,
+    onOpenWeight: (Weight) -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -49,7 +51,7 @@ fun HistoryScreen(
                 )
             }
         }
-        state?.days?.forEach { (date, entries, synced) ->
+        state?.days?.forEach { (date, entries, weights, synced) ->
             item(key = date.toString()) {
                 Text(
                     text = date.dateText(today ?: date),
@@ -62,6 +64,7 @@ fun HistoryScreen(
             if (synced != null) {
                 item(key = "synced-$date") { SyncedDayLines(synced, Modifier.padding(horizontal = 20.dp)) }
             }
+            items(weights, key = Weight::id) { ManualWeightLine(it, onOpenWeight) }
             items(entries, key = Entry::id) { EntryLine(it, onOpen) }
         }
         if (state?.hasMore == true) {

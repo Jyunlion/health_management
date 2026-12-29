@@ -54,6 +54,7 @@ import io.github.jyunlion.healthhub.core.journal.Trigger
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 private const val ENERGY_DIGITS = 6
@@ -100,7 +101,9 @@ fun EntryForm(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
-        TimeField(draft, EntryProblem.TIME_IN_FUTURE in state.problems, onChange)
+        TimeField(draft.occurredAt, draft.zone, EntryProblem.TIME_IN_FUTURE in state.problems) {
+            onChange(draft.copy(occurredAt = it))
+        }
         when (val detail = draft.detail) {
             is EntryDetail.Meal -> MealFields(detail, state.problems) { onChange(draft.copy(detail = it)) }
             is EntryDetail.Hunger -> LevelField(detail.level) {
@@ -260,20 +263,20 @@ private fun FieldLabel(@StringRes label: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeField(draft: Entry, inFuture: Boolean, onChange: (Entry) -> Unit) {
+fun TimeField(at: Instant, zone: ZoneId, inFuture: Boolean, onChange: (Instant) -> Unit) {
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
-    val local = draft.occurredAt.atZone(draft.zone)
+    val local = at.atZone(zone)
 
     fun update(date: LocalDate, time: LocalTime) {
-        onChange(draft.copy(occurredAt = date.atTime(time).atZone(draft.zone).toInstant()))
+        onChange(date.atTime(time).atZone(zone).toInstant())
     }
 
     Column {
         FieldLabel(R.string.field_time)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { pickingDate = true }) { Text(draft.date.dateText()) }
-            OutlinedButton(onClick = { pickingTime = true }) { Text(draft.occurredAt.timeText(draft.zone)) }
+            OutlinedButton(onClick = { pickingDate = true }) { Text(local.toLocalDate().dateText()) }
+            OutlinedButton(onClick = { pickingTime = true }) { Text(at.timeText(zone)) }
         }
         if (inFuture) {
             Text(
@@ -286,7 +289,7 @@ private fun TimeField(draft: Entry, inFuture: Boolean, onChange: (Entry) -> Unit
 
     if (pickingDate) {
         val picker = rememberDatePickerState(
-            initialSelectedDateMillis = draft.date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            initialSelectedDateMillis = local.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
         )
         DatePickerDialog(
             onDismissRequest = { pickingDate = false },
