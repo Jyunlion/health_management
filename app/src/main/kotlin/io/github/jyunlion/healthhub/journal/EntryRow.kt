@@ -10,6 +10,7 @@ import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
 import java.time.Instant
@@ -31,6 +32,9 @@ data class EntryRow(
     val note: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "protein_g") val proteinGrams: Double? = null,
+    @ColumnInfo(name = "carbs_g") val carbsGrams: Double? = null,
+    @ColumnInfo(name = "fat_g") val fatGrams: Double? = null,
 )
 
 fun Entry.toRow(): EntryRow {
@@ -56,6 +60,9 @@ fun Entry.toRow(): EntryRow {
             mealName = detail.name,
             energyKcal = detail.energy?.kcal,
             energyBasis = detail.energy?.basis?.name,
+            proteinGrams = detail.nutrients.protein,
+            carbsGrams = detail.nutrients.carbs,
+            fatGrams = detail.nutrients.fat,
         )
         is EntryDetail.Hunger -> base.copy(level = detail.level)
         is EntryDetail.Craving -> base.copy(level = detail.level, tags = joinTags(detail.triggers))
@@ -72,6 +79,7 @@ fun EntryRow.toEntry(): Entry = Entry(
             slot = MealSlot.valueOf(checkNotNull(mealSlot)),
             name = mealName.orEmpty(),
             energy = energyKcal?.let { Energy(it, EnergyBasis.valueOf(checkNotNull(energyBasis))) },
+            nutrients = Nutrients(proteinGrams, carbsGrams, fatGrams),
         )
         EntryKind.HUNGER -> EntryDetail.Hunger(level)
         EntryKind.CRAVING -> EntryDetail.Craving(level, splitTags(tags, Trigger::valueOf))

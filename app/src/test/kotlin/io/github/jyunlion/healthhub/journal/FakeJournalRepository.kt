@@ -2,6 +2,7 @@ package io.github.jyunlion.healthhub.journal
 
 import android.database.sqlite.SQLiteException
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,10 @@ class FakeJournalRepository : JournalRepository {
     private fun recent(entries: Collection<Entry>, days: Int): List<Entry> {
         val dates = entries.map(Entry::date).distinct().sortedDescending().take(days)
         return entries.filter { it.date in dates }.sortedByDescending(Entry::occurredAt)
+    }
+
+    override fun namedMealsSince(from: LocalDate): Flow<List<Entry>> = stored.map { all ->
+        all.values.filter { it.date >= from && (it.detail as? EntryDetail.Meal)?.name.orEmpty().isNotBlank() }
     }
 
     override fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>> = stored.map { all ->

@@ -42,6 +42,18 @@
     <string name="field_slot">餐別</string>
     <string name="field_name">吃了什麼</string>
     <string name="field_energy">熱量（大卡）</string>
+    <string name="meals_again">再記一次</string>
+    <string name="meals_recent">最近吃過</string>
+    <string name="nutrients_label">營養素（克）</string>
+    <string name="nutrients_add">加上蛋白質、碳水、脂肪</string>
+    <string name="nutrients_of_meals">%1$d 餐的營養素：%2$s</string>
+    <string name="nutrient_protein">蛋白質</string>
+    <string name="nutrient_carbs">碳水</string>
+    <string name="nutrient_fat">脂肪</string>
+    <string name="nutrient_protein_value">蛋白質 %1$d 克</string>
+    <string name="nutrient_carbs_value">碳水 %1$d 克</string>
+    <string name="nutrient_fat_value">脂肪 %1$d 克</string>
+    <string name="problem_nutrient">請輸入 0 到 %1$d 克之間的數字</string>
     <string name="field_energy_basis">熱量來源</string>
     <string name="field_level">程度</string>
     <string name="field_triggers">當時的情況</string>
@@ -55,6 +67,7 @@
     <string name="slot_snack">點心</string>
     <string name="slot_dinner">晚餐</string>
     <string name="basis_estimate">自己估計</string>
+    <string name="basis_ai">AI 估計</string>
     <string name="basis_label">包裝標示</string>
 
     <string name="trigger_saw_food">看到食物</string>

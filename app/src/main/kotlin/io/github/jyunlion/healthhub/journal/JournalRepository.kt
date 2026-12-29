@@ -14,6 +14,8 @@ interface JournalRepository {
 
     fun recentDaysOf(kind: EntryKind, days: Int): Flow<List<Entry>>
 
+    fun namedMealsSince(from: LocalDate): Flow<List<Entry>>
+
     fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>>
 
     suspend fun save(entry: Entry)

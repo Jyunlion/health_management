@@ -12,6 +12,7 @@ import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
 import io.github.jyunlion.healthhub.ui.LocalKindColors
@@ -20,6 +21,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val timeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.TAIWAN)
 private val dateFormat = DateTimeFormatter.ofPattern("M 月 d 日（EEEEE）", Locale.TAIWAN)
@@ -70,6 +72,7 @@ val EnergyBasis.label: Int
     get() = when (this) {
         EnergyBasis.ESTIMATE -> R.string.basis_estimate
         EnergyBasis.LABEL -> R.string.basis_label
+        EnergyBasis.AI -> R.string.basis_ai
     }
 
 @get:StringRes
@@ -106,11 +109,22 @@ fun Entry.title(): String = when (val detail = detail) {
 }
 
 @Composable
+fun Entry.loggedName(): String =
+    (detail as? EntryDetail.Meal)?.name?.takeIf(String::isNotBlank) ?: stringResource(detail.kind.label)
+
+@Composable
+fun Nutrients.text(): String = listOfNotNull(
+    protein?.let { stringResource(R.string.nutrient_protein_value, it.roundToInt()) },
+    carbs?.let { stringResource(R.string.nutrient_carbs_value, it.roundToInt()) },
+    fat?.let { stringResource(R.string.nutrient_fat_value, it.roundToInt()) },
+).joinToString("、")
+
+@Composable
 fun Entry.summary(showsEnergy: Boolean = true): String {
     val parts = when (val detail = detail) {
         is EntryDetail.Meal -> listOfNotNull(
             if (detail.name.isBlank()) null else stringResource(detail.slot.label),
-            detail.energy?.takeIf { showsEnergy }?.let { energy: Energy -> energyText(energy.kcal, energy.basis == EnergyBasis.ESTIMATE) },
+            detail.energy?.takeIf { showsEnergy }?.let { energy: Energy -> energyText(energy.kcal, energy.isEstimate) },
         )
         is EntryDetail.Hunger -> listOfNotNull(detail.level?.let { stringResource(R.string.level_summary, it) })
         is EntryDetail.Craving -> levelAndTags(detail.level, detail.triggers.sorted().map { it.label })

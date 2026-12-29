@@ -21,6 +21,7 @@ import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.synced.Dataset
@@ -78,7 +79,7 @@ class JournalAppTest {
         compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("便當").assertIsDisplayed()
+        compose.onNode(hasText("便當") and hasText("午餐、約 700 大卡")).assertIsDisplayed()
         assertEquals("便當", (repository.stored.value.values.single().detail as EntryDetail.Meal).name)
 
         tap("歷史")
@@ -218,12 +219,50 @@ class JournalAppTest {
             repository.save(meal.copy(detail = EntryDetail.Meal(MealSlot.LUNCH, "便當", Energy(700, EnergyBasis.ESTIMATE))))
         }
         launch()
-        compose.onNodeWithText("便當").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("便當") and hasText("午餐")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("已隱藏").assertExists()
         compose.onNodeWithText("60.5", substring = true).assertDoesNotExist()
         compose.onNodeWithText("700", substring = true).assertDoesNotExist()
         tap("歷史")
         compose.onNodeWithText("午餐、約 700 大卡").assertIsDisplayed()
         compose.onNodeWithText("60.5 公斤", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a meal eaten before is logged again with its numbers in one tap`() {
+        val eaten = EntryDetail.Meal(
+            MealSlot.DINNER,
+            "便當",
+            Energy(700, EnergyBasis.LABEL),
+            Nutrients(protein = 30.0, carbs = 90.0),
+        )
+        runBlocking {
+            repository.save(EntryRules.entryNow("old", eaten, now.minusSeconds(86_400), ZoneId.of("Asia/Taipei")))
+        }
+        launch()
+        tap("便當")
+        compose.waitForIdle()
+        compose.onNodeWithText("記下了「便當」").assertIsDisplayed()
+        val again = repository.stored.value.values.single { it.id != "old" }
+        assertEquals(eaten.copy(slot = MealSlot.LUNCH), again.detail)
+        compose.onNodeWithText("1 餐的營養素：蛋白質 30 克、碳水 90 克", substring = true).assertExists()
+    }
+
+    @Test
+    fun `nutrients can be typed with decimals`() {
+        launch()
+        tap("吃了東西")
+        tap("補充")
+        tap("加上蛋白質、碳水、脂肪")
+        compose.onNodeWithText("蛋白質").performScrollTo().performTextInput("12.5")
+        compose.onNodeWithText("脂肪").performTextInput("2000")
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("請輸入 0 到 1000 克之間的數字").assertExists()
+        compose.onNodeWithText("脂肪").performTextReplacement("")
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        val meal = repository.stored.value.values.single().detail as EntryDetail.Meal
+        assertEquals(Nutrients(protein = 12.5), meal.nutrients)
     }
 }

@@ -40,6 +40,9 @@ interface EntryDao {
     )
     fun recentDaysOf(kind: String, days: Int): Flow<List<EntryRow>>
 
+    @Query("SELECT * FROM entries WHERE kind = 'MEAL' AND meal_name != '' AND local_date >= :from")
+    fun namedMealsSince(from: String): Flow<List<EntryRow>>
+
     @Query(
         "SELECT local_date, kind, COUNT(*) AS count FROM entries WHERE local_date BETWEEN :from AND :to " +
             "GROUP BY local_date, kind",
@@ -55,8 +58,8 @@ interface EntryDao {
 
 @Database(
     entities = [EntryRow::class, WeightRow::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun entries(): EntryDao
@@ -73,6 +76,9 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
 
     override fun recentDaysOf(kind: EntryKind, days: Int): Flow<List<Entry>> =
         dao.recentDaysOf(kind.name, days).map { rows -> rows.map(EntryRow::toEntry) }
+
+    override fun namedMealsSince(from: LocalDate): Flow<List<Entry>> =
+        dao.namedMealsSince(from.toString()).map { rows -> rows.map(EntryRow::toEntry) }
 
     override fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>> =
         dao.countsBetween(dates.start.toString(), dates.endInclusive.toString()).map { rows ->

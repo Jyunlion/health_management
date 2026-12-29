@@ -8,13 +8,19 @@ enum class EntryKind { MEAL, HUNGER, CRAVING, DISCOMFORT }
 
 enum class MealSlot { BREAKFAST, LUNCH, SNACK, DINNER }
 
-enum class EnergyBasis { ESTIMATE, LABEL }
+enum class EnergyBasis { ESTIMATE, LABEL, AI }
 
 enum class Trigger { SAW_FOOD, BORED, STRESSED, TIRED, SOCIAL, HABIT }
 
 enum class Symptom { REFLUX, BLOATING, STOMACH_PAIN, NAUSEA, OTHER }
 
-data class Energy(val kcal: Int, val basis: EnergyBasis)
+data class Energy(val kcal: Int, val basis: EnergyBasis) {
+    val isEstimate: Boolean get() = basis != EnergyBasis.LABEL
+}
+
+data class Nutrients(val protein: Double? = null, val carbs: Double? = null, val fat: Double? = null) {
+    val isEmpty: Boolean get() = protein == null && carbs == null && fat == null
+}
 
 sealed interface EntryDetail {
     val kind: EntryKind
@@ -23,6 +29,7 @@ sealed interface EntryDetail {
         val slot: MealSlot,
         val name: String = "",
         val energy: Energy? = null,
+        val nutrients: Nutrients = Nutrients(),
     ) : EntryDetail {
         override val kind = EntryKind.MEAL
     }
