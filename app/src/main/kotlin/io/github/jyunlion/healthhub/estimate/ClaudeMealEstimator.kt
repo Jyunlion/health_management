@@ -54,7 +54,11 @@ class UrlConnectionClaudeHttp(private val baseUrl: String = "https://api.anthrop
 
 class ClaudeMealEstimator(private val http: ClaudeHttp) : MealEstimator {
     override suspend fun check(apiKey: String): EstimateError? = try {
-        http.send("GET", "/v1/models/$MODEL", apiKey, null).error()
+        if (apiKey.isNotEmpty() && apiKey.all { it in '!'..'~' }) {
+            http.send("GET", "/v1/models/$MODEL", apiKey, null).error()
+        } else {
+            EstimateError.KEY_REJECTED
+        }
     } catch (_: IOException) {
         EstimateError.OFFLINE
     }
