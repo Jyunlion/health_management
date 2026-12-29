@@ -9,6 +9,7 @@ flowchart LR
   VM --> Repo[Repository] --> DB[(Room / SQLite)]
   Garmin[Garmin Personal API] --> Sync[同步] --> Repo
   HC[Health Connect] --> Sync
+  VM -->|按下估算時| Claude[Claude API]
   DB --> Backup[Android Auto Backup]
 ```
 
@@ -17,6 +18,7 @@ flowchart LR
 |------|------|-----------|
 | Android 架構建議 | [developer.android.com](https://developer.android.com/topic/architecture/recommendations) | UI 層與資料層分開、單向資料流、Repository、建構子注入、fake 優先於 mock |
 | Auto Backup | [developer.android.com](https://developer.android.com/identity/data/autobackup?hl=en) | 上限 25 MB；只在裝置端加密可用時備份 |
+| Claude API | [資料保存](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention) | 結構化輸出；資料最多保存 30 天，違反政策者可能更久；預設不用於訓練 |
 | Garmin Personal API | [FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) | 金鑰換取 access token；只供本人非商業使用；處理速率限制 |
 | Health Connect 讀取 | [developer.android.com](https://developer.android.com/guide/health-and-fitness/health-connect/develop/read-data?authuser=2) | 超過 30 天與背景讀取需要額外權限 |
 | 開發者驗證 | [FAQ](https://developer.android.com/developer-verification/guides/faq) | 自用以 ADB 安裝不需驗證 |
@@ -34,7 +36,9 @@ docs/    專案文件
 |---------|------|
 | `journal` | 手動紀錄、首頁與歷史畫面 |
 | `synced` | 外部來源同步來的睡眠、活動、運動、體重，不分來源 |
-| `garmin` | Garmin 連線、金鑰、回應解析與同步流程 |
+| `remote` | 共用的 HTTPS 請求與金鑰加密儲存 |
+| `estimate` | 以照片或文字請 Claude 估算一餐的營養，以及照片縮圖 |
+| `garmin` | Garmin 連線、回應解析與同步流程 |
 | `healthconnect` | Health Connect 權限、讀取與同步流程 |
 | `weight` | 手動體重 |
 | `lock` | APP 鎖 |
@@ -62,7 +66,7 @@ docs/    專案文件
 - `entries.local_date` 由發生時間與時區算出，寫入時一併更新，供依日期查詢。
 
 ## 設定、錯誤與日誌
-- Garmin 金鑰以 Android Keystore 加密，不進備份、匯出檔或日誌。
+- Garmin 與 Claude 金鑰各以 Android Keystore 加密，不進備份、匯出檔或日誌。
 - 日誌不得包含紀錄內容、健康數值或權杖。
 
 ## 外部來源同步
@@ -76,6 +80,13 @@ docs/    專案文件
 - 開啟 APP 時，距上次嘗試超過 1 小時才自動同步；離線失敗則下次開啟就重試；金鑰被拒後不自動重試。
 - 回應缺少日期、編號等必要欄位時視為錯誤，不當成「沒有資料」。
 - Garmin access token 只留在記憶體；過期時以金鑰重新換取一次。
+
+## AI 估算
+- 只在使用者按下估算時送出那一餐的照片或文字，不附其他紀錄；沒有金鑰時不顯示入口。
+- 照片縮到長邊 1,024 像素並重新編碼，因此不含拍攝地點等資訊；處理後即刪除，不存進資料庫。
+- 以 JSON schema 限制回答格式，並檢查結束原因與數值範圍；不合理的數值視為沒有資料。熱量取到 10 大卡、營養素取到整數克。
+- 結果只填進編輯畫面，儲存後才成為紀錄，來源標為 `AI`；手動改熱量後改標為自己估計。
+- 模型寫在 `ClaudeMealEstimator`。換模型時要重新確認估算誤差、資料保存條款與費用，並同步設定畫面的說明。
 
 ## APP 鎖
 - 使用系統的 `BiometricPrompt`，接受指紋或手機密碼。冷啟動或離開超過 1 分鐘（以開機後經過時間計算）時鎖定。
@@ -93,7 +104,7 @@ docs/    專案文件
 - 匯出以 `VACUUM INTO` 取得一致的快照；暫存檔只放在 APP 私有目錄，用完即刪。
 - 還原先在暫存目錄解密、檢查完整性，並以 Room 開啟以套用 migration；確認後才整個目錄改名為待還原，重新啟動時在開啟資料庫前換上。中途被中止時，下次啟動會繼續完成。
 - 較新版本 APP 匯出的備份檔不接受還原。
-- 備份檔不含 Garmin 金鑰、連結狀態與 APP 鎖設定。
+- 備份檔不含 Garmin 與 Claude 金鑰、連結狀態與 APP 鎖設定。
 - 刪除全部資料時，先解除各來源並等同步結束，再清空資料庫與設定，最後重新啟動。
 - 重新啟動會直接結束程序，因此之前寫入的偏好設定必須用 `commit`。
 
@@ -117,7 +128,8 @@ docs/    專案文件
 | 2026-12-29 | 以 Android Auto Backup 自動備份 | Google Drive API、自選雲端檔案 | 免費、端對端加密、不需另外申請憑證 | 約每天一次、時間由系統決定；重裝時須用同一把簽章金鑰 |
 | 2026-12-29 | 商業規則放在純 Kotlin 的 `core` | 全部放在 `app` | 不需 Android 環境就能快速測試 | 多一個 Gradle 模組 |
 | 2026-12-29 | 最低支援 Android 12 | Android 9、Android 14 | 只需維護一套備份規則，並涵蓋較舊的手機 | 更舊的手機不能安裝 |
-| 2026-12-29 | 同步使用系統內建的 `HttpURLConnection` 與 `org.json` | OkHttp、Ktor、kotlinx.serialization | 只有四個讀取端點，不需新增相依套件 | 請求變複雜時再評估 |
+| 2026-12-29 | 同步使用系統內建的 `HttpURLConnection` 與 `org.json` | OkHttp、Ktor、kotlinx.serialization | 端點少，不需新增相依套件；Claude 估算也沿用 | 請求變複雜時再評估 |
 | 2026-12-29 | 只在開啟 APP 時同步 | WorkManager 背景排程 | 看資料時一定會開 APP；省電且流程單純 | 沒開 APP 的期間不更新，下次開啟時補齊 |
 | 2026-12-29 | APP 鎖使用平台內建的 `BiometricPrompt` | AndroidX Biometric | 最低支援 Android 12，平台 API 已足夠 | 不需新增相依套件 |
 | 2026-12-29 | 還原在重新啟動時換檔 | 執行中關閉並重開資料庫、逐筆匯入 | 不會有畫面或同步正在使用舊資料庫；失敗時原資料不變 | 還原後 APP 會重開 |
+| 2026-12-29 | 營養估算使用 `claude-sonnet-5-6` | `claude-opus-5-6`、`claude-haiku-5-5` | [公開評測](https://arxiv.org/abs/2610.26538)中，前一代 Sonnet 的平均熱量偏差（−0.6%）小於 Opus（+12%）；單餐誤差仍約 17–25%。Opus 5.6 另強制保存資料 30 天 | 尚未以自己的餐點驗證 |
