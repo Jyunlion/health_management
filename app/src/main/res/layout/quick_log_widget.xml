@@ -27,10 +27,14 @@
             android:tint="@color/meal" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="10dp"
+            android:autoSizeStepGranularity="1dp"
+            android:autoSizeTextType="uniform"
             android:gravity="center"
-            android:maxLines="2"
+            android:maxLines="1"
             android:text="@string/kind_meal"
             android:textColor="@color/ink"
             android:textSize="14sp" />
@@ -55,10 +59,14 @@
             android:tint="@color/hunger" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="10dp"
+            android:autoSizeStepGranularity="1dp"
+            android:autoSizeTextType="uniform"
             android:gravity="center"
-            android:maxLines="2"
+            android:maxLines="1"
             android:text="@string/kind_hunger"
             android:textColor="@color/ink"
             android:textSize="14sp" />
@@ -83,10 +91,14 @@
             android:tint="@color/craving" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="10dp"
+            android:autoSizeStepGranularity="1dp"
+            android:autoSizeTextType="uniform"
             android:gravity="center"
-            android:maxLines="2"
+            android:maxLines="1"
             android:text="@string/kind_craving"
             android:textColor="@color/ink"
             android:textSize="14sp" />
@@ -111,10 +123,14 @@
             android:tint="@color/discomfort" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="10dp"
+            android:autoSizeStepGranularity="1dp"
+            android:autoSizeTextType="uniform"
             android:gravity="center"
-            android:maxLines="2"
+            android:maxLines="1"
             android:text="@string/kind_discomfort"
             android:textColor="@color/ink"
             android:textSize="14sp" />
