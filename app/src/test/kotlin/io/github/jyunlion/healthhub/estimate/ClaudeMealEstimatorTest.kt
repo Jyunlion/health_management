@@ -113,4 +113,12 @@ class ClaudeMealEstimatorTest {
         assertNull(answering(200, "{}").check("k"))
         assertEquals(EstimateError.KEY_REJECTED, answering(401, "").check("k"))
     }
+
+    @Test
+    fun `a key with characters no key can have is never sent`() = runTest {
+        val estimator = ClaudeMealEstimator { _, _, _, _ -> error("sent") }
+        listOf("", "金鑰", "a\nb", "a b").forEach {
+            assertEquals(EstimateError.KEY_REJECTED, estimator.check(it))
+        }
+    }
 }
