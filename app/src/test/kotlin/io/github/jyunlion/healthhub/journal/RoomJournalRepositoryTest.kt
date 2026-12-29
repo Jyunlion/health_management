@@ -68,6 +68,16 @@ class RoomJournalRepositoryTest {
     }
 
     @Test
+    fun `recent days of one kind skip days without it`() = runTest {
+        val day = 86_400L
+        repository.save(entry("old", EntryDetail.Craving(), noon.minusSeconds(9 * day)))
+        repository.save(entry("other", EntryDetail.Hunger(), noon.minusSeconds(5 * day)))
+        repository.save(entry("new", EntryDetail.Craving(), noon))
+        repository.save(entry("same day", EntryDetail.Hunger(), noon))
+        assertEquals(listOf("new", "old"), repository.recentDaysOf(EntryKind.CRAVING, 2).first().map(Entry::id))
+    }
+
+    @Test
     fun `recent days counts days with entries and returns whole days newest first`() = runTest {
         val day = 86_400L
         repository.save(entry("old", EntryDetail.Hunger(), noon.minusSeconds(9 * day)))

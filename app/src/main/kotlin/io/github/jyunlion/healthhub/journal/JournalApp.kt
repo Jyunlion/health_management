@@ -106,6 +106,7 @@ fun JournalApp(
                     today = today?.date,
                     onOpen = viewModel::edit,
                     onOpenWeight = weights::edit,
+                    onFilter = viewModel::filterHistory,
                     onMore = viewModel::showMoreHistory,
                     onTrends = {
                         trends.refreshDate()

@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -176,5 +177,24 @@ class JournalAppTest {
         compose.onNodeWithText("這段期間沒有資料").assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithText("看長期變化").assertIsDisplayed()
+    }
+
+    @Test
+    fun `history can be narrowed to one kind and back`() {
+        launch()
+        tap("嘴饞")
+        tap("肚子餓")
+        compose.waitForIdle()
+        tap("歷史")
+        compose.onNode(hasText("嘴饞") and isSelectable()).performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("嘴饞").assertCountEquals(2)
+        compose.onAllNodesWithText("肚子餓").assertCountEquals(1)
+        compose.onNode(hasText("不舒服") and isSelectable()).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("還沒有「不舒服」的紀錄").assertIsDisplayed()
+        tap("全部")
+        compose.waitForIdle()
+        compose.onAllNodesWithText("肚子餓").assertCountEquals(2)
     }
 }

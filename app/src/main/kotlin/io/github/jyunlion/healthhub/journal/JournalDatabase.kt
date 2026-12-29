@@ -34,6 +34,13 @@ interface EntryDao {
     fun recentDays(days: Int): Flow<List<EntryRow>>
 
     @Query(
+        "SELECT * FROM entries WHERE kind = :kind AND local_date IN " +
+            "(SELECT DISTINCT local_date FROM entries WHERE kind = :kind ORDER BY local_date DESC LIMIT :days) " +
+            "ORDER BY local_date DESC, occurred_at DESC, created_at DESC",
+    )
+    fun recentDaysOf(kind: String, days: Int): Flow<List<EntryRow>>
+
+    @Query(
         "SELECT local_date, kind, COUNT(*) AS count FROM entries WHERE local_date BETWEEN :from AND :to " +
             "GROUP BY local_date, kind",
     )
@@ -63,6 +70,9 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
 
     override fun recentDays(days: Int): Flow<List<Entry>> =
         dao.recentDays(days).map { rows -> rows.map(EntryRow::toEntry) }
+
+    override fun recentDaysOf(kind: EntryKind, days: Int): Flow<List<Entry>> =
+        dao.recentDaysOf(kind.name, days).map { rows -> rows.map(EntryRow::toEntry) }
 
     override fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>> =
         dao.countsBetween(dates.start.toString(), dates.endInclusive.toString()).map { rows ->
