@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.review.PeriodFacts
 import io.github.jyunlion.healthhub.core.trend.TrendPeriod
@@ -121,12 +122,20 @@ private fun PeriodFacts.discomfortText(today: LocalDate): String {
         .sortedWith(compareByDescending<Map.Entry<*, Int>> { it.value })
         .map { stringResource(R.string.summary_symptom, stringResource(it.key.label), it.value) }
     val each = discomforts.map { stringResource(R.string.summary_line, it.lineText(today)) }
-    return (listOf(total) + symptomLines + each).joinToString("\n")
+    val details = discomforts.map { it.detail as EntryDetail.Discomfort }
+    val unnamed = details.count { it.symptoms.isEmpty() }
+    val notes = listOfNotNull(
+        if (unnamed > 0) stringResource(R.string.summary_no_symptom, unnamed) else null,
+        if (details.any { it.level != null }) stringResource(R.string.summary_levels) else null,
+    )
+    return (listOf(total) + symptomLines + notes + each).joinToString("\n")
 }
 
 @Composable
-private fun Entry.lineText(today: LocalDate): String =
-    listOf(date.dateText(today), occurredAt.timeText(zone), summary()).filter(String::isNotEmpty).joinToString(" ")
+private fun Entry.lineText(today: LocalDate): String {
+    val details = summary().ifEmpty { stringResource(R.string.summary_no_detail) }
+    return "${date.dateText(today)} ${occurredAt.timeText(zone)} $details"
+}
 
 @Composable
 private fun PeriodFacts.weightText(today: LocalDate): String {

@@ -557,7 +557,7 @@ class JournalAppTest {
         launch()
         tap("歷史")
         tap("不舒服的前後")
-        compose.onNodeWithText("最近 13 週記了 2 次").assertIsDisplayed()
+        compose.onNodeWithText("最近 3 個月記了 2 次").assertIsDisplayed()
         compose.onNode(hasText("有吃") and hasText("3 天中有 2 天不舒服")).assertExists()
         compose.onNodeWithText("奶茶").assertExists()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("吃了 奶茶 12:00"))
@@ -651,25 +651,33 @@ class JournalAppTest {
         tap("歷史")
         tap("每週回顧")
         compose.waitForIdle()
+        compose.onNodeWithText("3 月 2 日（一） 到 3 月 8 日（日）").assertIsDisplayed()
+        compose.onNode(hasText("嘴饞") and hasText("1 次")).assertIsDisplayed()
+        compose.onNodeWithText("這週還沒過完", substring = true).assertDoesNotExist()
+        tap("看後一週")
+        compose.waitForIdle()
         compose.onNodeWithText("3 月 9 日（一） 到 3 月 15 日（日）").assertIsDisplayed()
         compose.onNode(hasText("嘴饞") and hasText("沒有記錄") and hasText("前一週：1 次")).assertIsDisplayed()
         compose.onNode(hasText("熱量") and hasText("平均每天 700 大卡（1 天有資料）") and hasText("前一週：沒有資料")).assertIsDisplayed()
-        tap("看前一週")
-        compose.waitForIdle()
-        compose.onNode(hasText("嘴饞") and hasText("1 次")).assertIsDisplayed()
-        compose.onNodeWithText("這週還沒過完", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("這週還沒過完", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun `the visit summary shows chosen topics and leaves the phone only when shared`() {
         val zone = ZoneId.of("Asia/Taipei")
         val bloated = EntryDetail.Discomfort(3, setOf(Symptom.BLOATING))
-        runBlocking { repository.save(EntryRules.entryNow("bloated", bloated, now, zone)) }
+        runBlocking {
+            repository.save(EntryRules.entryNow("bloated", bloated, now, zone))
+            repository.save(EntryRules.entryNow("bare", EntryDetail.Discomfort(), now.minusSeconds(3_600), zone))
+        }
         launch()
         tap("歷史")
         tap("看診摘要")
         compose.waitForIdle()
         compose.onNodeWithText("・脹氣 1 次", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("・沒選症狀 1 次", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("11:00 沒有填細節", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("1 最輕、5 最強", substring = true).assertIsDisplayed()
         compose.onNodeWithText("睡眠（裝置同步）：沒有資料", substring = true).assertIsDisplayed()
         compose.onNode(hasText("睡眠") and isSelectable()).performClick()
         compose.waitForIdle()

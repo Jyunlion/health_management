@@ -20,7 +20,14 @@ class ReminderTest {
 
     @Test
     fun `an alarm that slipped past midnight is not shown for the new day`() {
-        assertTrue(isReminderDue(at("21:12:00"), nine))
-        assertFalse(isReminderDue(at("00:10:00"), nine))
+        assertTrue(needsReminder(at("21:12:00"), nine, emptyList()))
+        assertFalse(needsReminder(at("00:10:00"), nine, emptyList()))
+    }
+
+    @Test
+    fun `breakfast alone does not silence the evening reminder but a late meal does`() {
+        val breakfast = at("08:00:00").toInstant()
+        assertTrue(needsReminder(at("21:00:00"), nine, listOf(breakfast)))
+        assertFalse(needsReminder(at("21:00:00"), nine, listOf(breakfast, at("16:00:00").toInstant())))
     }
 }

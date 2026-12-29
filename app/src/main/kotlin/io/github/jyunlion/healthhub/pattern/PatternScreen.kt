@@ -48,7 +48,7 @@ import io.github.jyunlion.healthhub.ui.PageTitle
 import io.github.jyunlion.healthhub.ui.SectionTitle
 import java.time.LocalDate
 
-private const val WEEKS = 13
+private const val MONTHS = 3
 
 @Composable
 fun PatternScreen(
@@ -100,11 +100,11 @@ private fun Intro(patterns: DiscomfortPatterns) {
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         if (patterns.episodes.isEmpty()) {
-            Text(stringResource(R.string.pattern_empty, WEEKS), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.pattern_empty, MONTHS), style = MaterialTheme.typography.bodyLarge)
             return@Column
         }
         Text(
-            text = stringResource(R.string.pattern_count, WEEKS, patterns.episodes.size),
+            text = stringResource(R.string.pattern_count, MONTHS, patterns.episodes.size),
             style = MaterialTheme.typography.titleMedium,
         )
         Muted(stringResource(R.string.pattern_caution))
