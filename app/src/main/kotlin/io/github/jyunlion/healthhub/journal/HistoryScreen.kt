@@ -10,11 +10,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,6 +34,7 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.weight.Weight
 import io.github.jyunlion.healthhub.ui.PageTitle
 import java.time.LocalDate
+import kotlinx.coroutines.flow.drop
 
 @Composable
 fun HistoryScreen(
@@ -35,6 +43,7 @@ fun HistoryScreen(
     onOpen: (Entry) -> Unit,
     onOpenWeight: (Weight) -> Unit,
     onFilter: (HistoryFilter?) -> Unit,
+    onSearch: (String) -> Unit,
     onMore: () -> Unit,
     onTrends: () -> Unit,
     onPatterns: () -> Unit,
@@ -64,13 +73,20 @@ fun HistoryScreen(
             }
         }
         if (state != null && (state.filter != null || state.days.isNotEmpty())) {
-            item { KindFilter(state.filter, onFilter) }
+            item(key = "filter") { KindFilter(state.filter, onFilter) }
+        }
+        if (state?.filter == HistoryFilter.Kind(EntryKind.MEAL)) {
+            item(key = "search") { MealSearch(state.keywords, onSearch) }
         }
         if (state != null && state.days.isEmpty()) {
             item {
                 Text(
-                    text = state.filter?.let { stringResource(R.string.history_empty_kind, it.text()) }
-                        ?: stringResource(R.string.history_empty),
+                    text = if (state.keywords.isNotEmpty()) {
+                        stringResource(R.string.history_no_match, state.keywords)
+                    } else {
+                        state.filter?.let { stringResource(R.string.history_empty_kind, it.text()) }
+                            ?: stringResource(R.string.history_empty)
+                    },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(20.dp),
@@ -140,6 +156,23 @@ fun DayScreen(
         }
         historyDay(day, false, onOpen, onOpenWeight)
     }
+}
+
+@Composable
+private fun MealSearch(keywords: String, onSearch: (String) -> Unit) {
+    val typed = rememberTextFieldState(keywords)
+    val search by rememberUpdatedState(onSearch)
+    LaunchedEffect(typed) {
+        snapshotFlow { typed.text.toString() }.drop(1).collect { search(it) }
+    }
+    OutlinedTextField(
+        state = typed,
+        label = { Text(stringResource(R.string.history_search)) },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+    )
 }
 
 @Composable

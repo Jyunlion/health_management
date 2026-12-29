@@ -18,6 +18,7 @@ import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.dayEnergy
 import io.github.jyunlion.healthhub.core.journal.dayNutrients
 import io.github.jyunlion.healthhub.core.journal.frequentMeals
+import io.github.jyunlion.healthhub.core.journal.hasKeywords
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
@@ -83,7 +84,7 @@ sealed interface HistoryFilter {
     data object Weight : HistoryFilter
 }
 
-data class HistoryState(val days: List<HistoryDay>, val hasMore: Boolean, val filter: HistoryFilter? = null)
+data class HistoryState(val days: List<HistoryDay>, val hasMore: Boolean, val filter: HistoryFilter? = null, val keywords: String = "")
 
 data class EditorState(
     val original: Entry,
@@ -124,6 +125,7 @@ class JournalViewModel(
     private val slot = MutableStateFlow(currentSlot())
     private val historyDays = MutableStateFlow(HISTORY_PAGE)
     private val historyFilter = MutableStateFlow<HistoryFilter?>(null)
+    private val historyKeywords = MutableStateFlow("")
     private var lastLogged: Entry? = null
 
     private val _editor = MutableStateFlow<EditorState?>(null)
@@ -143,11 +145,11 @@ class JournalViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
-    val history: StateFlow<HistoryState?> = combine(historyFilter, historyDays, ::Pair)
-        .flatMapLatest { (filter, days) -> 
+    val history: StateFlow<HistoryState?> = combine(historyFilter, historyDays, historyKeywords, ::Triple)
+        .flatMapLatest { (filter, days, keywords) -> 
             when (filter) {
                 null -> allHistory(days)
-                is HistoryFilter.Kind -> historyOf(filter, days)
+                is HistoryFilter.Kind -> if (keywords.isEmpty()) historyOf(filter, days) else mealHistory(filter, days, keywords)
                 HistoryFilter.Weight -> weightHistory(days)
             }
         }
@@ -183,7 +185,13 @@ class JournalViewModel(
 
     fun filterHistory(filter: HistoryFilter?) {
         historyDays.value = HISTORY_PAGE
+        historyKeywords.value = ""
         historyFilter.value = filter
+    }
+
+    fun searchHistory(keywords: String) {
+        historyDays.value = HISTORY_PAGE
+        historyKeywords.value = keywords.trim()
     }
 
     fun log(kind: EntryKind) {
@@ -388,15 +396,23 @@ class JournalViewModel(
     }
 
     private fun historyOf(filter: HistoryFilter.Kind, days: Int): Flow<HistoryState> =
-        repository.recentDaysOf(filter.kind, days + 1).map { entries ->
-            val byDate = entries.groupBy(Entry::date)
-            val dates = byDate.keys.sortedDescending()
-            HistoryState(
-                days = dates.take(days).map { HistoryDay(it, byDate.getValue(it), emptyList(), null) },
-                hasMore = dates.size > days,
-                filter = filter,
-            )
+        repository.recentDaysOf(filter.kind, days + 1).map { entriesByDay(it, days, filter) }
+
+    private fun mealHistory(filter: HistoryFilter.Kind, days: Int, keywords: String): Flow<HistoryState> =
+        repository.namedMealsSince(LocalDate.ofEpochDay(0)).map { meals ->
+            val found = meals.filter { hasKeywords((it.detail as EntryDetail.Meal).name, keywords) }
+            entriesByDay(found.sortedByDescending(Entry::occurredAt), days, filter).copy(keywords = keywords)
         }
+
+    private fun entriesByDay(entries: List<Entry>, days: Int, filter: HistoryFilter): HistoryState {
+        val byDate = entries.groupBy(Entry::date)
+        val dates = byDate.keys.sortedDescending()
+        return HistoryState(
+            days = dates.take(days).map { HistoryDay(it, byDate.getValue(it), emptyList(), null) },
+            hasMore = dates.size > days,
+            filter = filter,
+        )
+    }
 
     private fun weightHistory(days: Int): Flow<HistoryState> = combine(
         weightRepository.recentDays(days + 1),

@@ -56,6 +56,7 @@ fun HistoryPages(
                     onOpen = journal::edit,
                     onOpenWeight = weights::edit,
                     onFilter = journal::filterHistory,
+                    onSearch = journal::searchHistory,
                     onMore = journal::showMoreHistory,
                     onTrends = {
                         trends.refreshDate()

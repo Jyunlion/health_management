@@ -585,4 +585,29 @@ class JournalAppTest {
         compose.onNodeWithText("約 400 大卡", substring = true).assertDoesNotExist()
         compose.onNodeWithText("400 大卡", substring = true).assertIsDisplayed()
     }
+
+    @Test
+    fun `history can be searched by meal name`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        runBlocking {
+            listOf("紅燒牛肉麵", "便當", "").forEachIndexed { index, name ->
+                val meal = EntryDetail.Meal(MealSlot.LUNCH, name)
+                repository.save(EntryRules.entryNow("$index", meal, now.minusSeconds(index * 86_400L), zone))
+            }
+        }
+        launch()
+        tap("歷史")
+        compose.onNodeWithText("餐點名稱", substring = true).assertDoesNotExist()
+        compose.onNode(hasText("吃了東西") and isSelectable()).performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("牛肉")
+        compose.waitForIdle()
+        compose.onNodeWithText("紅燒牛肉麵").assertIsDisplayed()
+        compose.onNodeWithText("便當").assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextReplacement("壽司")
+        compose.waitForIdle()
+        compose.onNodeWithText("沒有名稱符合「壽司」的紀錄").assertIsDisplayed()
+        compose.onNode(hasText("全部") and isSelectable()).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("便當").assertIsDisplayed()
+    }
 }
