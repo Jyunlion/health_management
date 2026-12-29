@@ -2,6 +2,9 @@ package io.github.jyunlion.healthhub
 
 import android.app.Application
 import androidx.room.Room
+import io.github.jyunlion.healthhub.backup.BackupFiles
+import io.github.jyunlion.healthhub.backup.BackupStore
+import io.github.jyunlion.healthhub.backup.StoredDatabase
 import io.github.jyunlion.healthhub.garmin.EncryptedApiKeyStore
 import io.github.jyunlion.healthhub.garmin.GarminClient
 import io.github.jyunlion.healthhub.garmin.GarminSync
@@ -21,17 +24,27 @@ import io.github.jyunlion.healthhub.weight.RoomWeightRepository
 import io.github.jyunlion.healthhub.weight.WeightRepository
 
 class HealthHubApp : Application() {
-    private val journalDatabase by lazy {
-        Room.databaseBuilder(this, JournalDatabase::class.java, "journal.db").build()
-    }
+    private val backupFiles by lazy { BackupFiles(this) }
+
+    private val journalDatabase by lazy { openJournal(JOURNAL) }
+
+    private val syncedDatabase by lazy { openSynced(SYNCED) }
 
     val journalRepository: JournalRepository by lazy { RoomJournalRepository(journalDatabase.entries()) }
 
     val weightRepository: WeightRepository by lazy { RoomWeightRepository(journalDatabase.weights()) }
 
-    val syncedRepository: SyncedRepository by lazy {
-        val database = Room.databaseBuilder(this, SyncedDatabase::class.java, "synced.db").build()
-        RoomSyncedRepository(database.synced())
+    val syncedRepository: SyncedRepository by lazy { RoomSyncedRepository(syncedDatabase.synced()) }
+
+    val backupStore: BackupStore by lazy {
+        BackupStore(
+            files = backupFiles,
+            databases = listOf(
+                StoredDatabase(JOURNAL, { journalDatabase }, { openJournal(it.path) }),
+                StoredDatabase(SYNCED, { syncedDatabase }, { openSynced(it.path) }),
+            ),
+            appVersion = packageManager.getPackageInfo(packageName, 0).longVersionCode,
+        )
     }
 
     val appLock: AppLock by lazy { AppLock(StoredLockSetting(this)) }
@@ -46,5 +59,25 @@ class HealthHubApp : Application() {
 
     val healthConnectSync: HealthConnectSync by lazy {
         HealthConnectSync(SystemHealthConnectReader(this), StoredHealthConnectLink(this), syncedRepository)
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        backupFiles.applyPendingRestore()
+    }
+
+    suspend fun forgetEverything() {
+        garminSync.disconnect(deleteData = true)
+        healthConnectSync.disconnect(deleteData = true)
+        appLock.setEnabled(false)
+    }
+
+    private fun openJournal(name: String) = Room.databaseBuilder(this, JournalDatabase::class.java, name).build()
+
+    private fun openSynced(name: String) = Room.databaseBuilder(this, SyncedDatabase::class.java, name).build()
+
+    private companion object {
+        const val JOURNAL = "journal.db"
+        const val SYNCED = "synced.db"
     }
 }

@@ -1,16 +1,27 @@
 package io.github.jyunlion.healthhub
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager.LayoutParams
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.jyunlion.healthhub.backup.BackupStep
+import io.github.jyunlion.healthhub.backup.BackupViewModel
+import io.github.jyunlion.healthhub.backup.RestartNotice
+import io.github.jyunlion.healthhub.backup.SystemBackupDocuments
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
 import io.github.jyunlion.healthhub.journal.JournalApp
@@ -21,6 +32,7 @@ import io.github.jyunlion.healthhub.settings.SettingsScreen
 import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import io.github.jyunlion.healthhub.weight.WeightViewModel
+import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -66,6 +78,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val backup: BackupViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as HealthHubApp
+                BackupViewModel(app.backupStore, SystemBackupDocuments(app.contentResolver), app::forgetEverything)
+            }
+        }
+    }
+
+    private val createBackup = registerForActivityResult(CreateDocument(BACKUP_TYPE)) { backup.exportTo(it) }
+
+    private val pickBackup = registerForActivityResult(OpenDocument()) { backup.restoreFrom(it) }
+
     private val lock by lazy { (application as HealthHubApp).appLock }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,11 +105,20 @@ class MainActivity : ComponentActivity() {
                 window.setFlags(if (enabled) LayoutParams.FLAG_SECURE else 0, LayoutParams.FLAG_SECURE)
             }
         }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                backup.step.collect { step ->
+                    if (step is BackupStep.ChoosingPlace && !step.requested) chooseBackupPlace()
+                    if (step is BackupStep.Restarting) restart(step.notice)
+                }
+            }
+        }
+        if (savedInstanceState == null) showRestartNotice()
         setContent {
             HealthHubTheme {
                 LockGate(lock, authenticator) {
                     JournalApp(journal, weights, trends) { modifier ->
-                        SettingsScreen(garmin, healthConnect, lock, authenticator, modifier)
+                        SettingsScreen(garmin, healthConnect, lock, authenticator, backup, ::chooseBackup, modifier)
                     }
                 }
             }
@@ -106,5 +140,41 @@ class MainActivity : ComponentActivity() {
         journal.refreshDate()
         garmin.syncIfStale()
         healthConnect.syncIfStale()
+    }
+
+    private fun chooseBackupPlace() {
+        backup.placeRequested()
+        try {
+            createBackup.launch(getString(R.string.backup_file_name, LocalDate.now().toString()))
+        } catch (_: ActivityNotFoundException) {
+            backup.exportTo(null)
+        }
+    }
+
+    private fun chooseBackup() {
+        try {
+            pickBackup.launch(arrayOf("*/*"))
+        } catch (_: ActivityNotFoundException) {
+            return
+        }
+    }
+
+    private fun restart(notice: RestartNotice) {
+        startActivity(Intent.makeRestartActivityTask(componentName).putExtra(NOTICE, notice.name))
+        Runtime.getRuntime().exit(0)
+    }
+
+    private fun showRestartNotice() {
+        val text = when (intent.getStringExtra(NOTICE)) {
+            RestartNotice.RESTORED.name -> R.string.restore_done
+            RestartNotice.DELETED.name -> R.string.delete_done
+            else -> return
+        }
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+    }
+
+    private companion object {
+        const val BACKUP_TYPE = "application/octet-stream"
+        const val NOTICE = "notice"
     }
 }
