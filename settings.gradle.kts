@@ -27,4 +27,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "health-hub"
-include(":core")
+include(":core", ":app")

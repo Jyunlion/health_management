@@ -5,25 +5,28 @@ Single source of truth for all AI coding agents. Every line costs context in eve
 <!-- ai-workflow:project:start -->
 ## Project
 
-- **What it is:** TODO one sentence.
-- **Stack:** TODO (the language and framework each kind of work uses, runtime versions).
-- **Layout:** TODO (key directories and what lives there).
+- **What it is:** A single-user Android app for logging and reviewing personal health data; see `docs/product.md`.
+- **Stack:** Kotlin, Jetpack Compose (Material 3), Room; JDK 21, minSdk 31. Versions in `gradle/libs.versions.toml`. No backend.
+- **Layout:** `core/` pure Kotlin rules (no Android imports); `app/` Android UI, storage and integrations, packaged by feature.
 
 ### Commands
 
 | Purpose | Command |
 |---|---|
-| Install | `TODO` |
-| Dev/run | `TODO` |
-| Test | `TODO` |
-| Lint | `TODO` |
-| Typecheck | `TODO` |
-| Build | `TODO` |
-| Audit | `TODO` |
+| Install | `./gradlew :app:assembleDebug` |
+| Dev/run | `./gradlew :app:installDebug` |
+| Test | `./gradlew :core:test :app:testDebugUnitTest` |
+| Lint | `./gradlew :app:lintDebug` |
+| Typecheck | `./gradlew :app:compileDebugKotlin` |
+| Build | `./gradlew :app:assembleDebug` |
+| Audit | `go run github.com/google/osv-scanner/v2/cmd/osv-scanner@latest scan source -L core/gradle.lockfile -L app/gradle.lockfile` |
 
 ### Project rules
 
-- TODO project-specific conventions, gotchas, things that must never be changed.
+- This repository is public. Never commit the owner's personal health details or anything derived from them; tests, screenshots and docs use synthetic data only.
+- Missing data is `null` and shown as missing, never as 0.
+- After changing dependencies, run `./gradlew :core:dependencies :app:dependencies --write-locks` and commit the lockfiles.
+- Never edit a merged Room migration or use a destructive one; commit `app/schemas/`.
 - Involvement default: autonomous <!-- autonomous | involved -->
 <!-- ai-workflow:project:end -->
 

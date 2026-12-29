@@ -12,7 +12,7 @@ enum class EnergyBasis { ESTIMATE, LABEL }
 
 enum class Trigger { SAW_FOOD, BORED, STRESSED, TIRED, SOCIAL, HABIT }
 
-enum class Symptom { REFLUX, BLOATING, STOMACH_PAIN, NAUSEA, HEADACHE, OTHER }
+enum class Symptom { REFLUX, BLOATING, STOMACH_PAIN, NAUSEA, OTHER }
 
 data class Energy(val kcal: Int, val basis: EnergyBasis)
 

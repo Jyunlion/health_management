@@ -19,6 +19,7 @@ object EntryRules {
     val ENERGY_RANGE = 1..10_000
     val LEVEL_RANGE = 1..5
     private val CLOCK_TOLERANCE: Duration = Duration.ofMinutes(1)
+    private val ACCIDENTAL_REPEAT: Duration = Duration.ofSeconds(1)
 
     fun quickEntry(id: String, kind: EntryKind, now: Instant, zone: ZoneId): Entry = Entry(
         id = id,
@@ -29,6 +30,11 @@ object EntryRules {
         createdAt = now,
         updatedAt = now,
     )
+
+    fun isAccidentalRepeat(previous: Entry?, kind: EntryKind, now: Instant): Boolean =
+        previous != null &&
+            previous.detail.kind == kind &&
+            Duration.between(previous.createdAt, now).abs() < ACCIDENTAL_REPEAT
 
     fun mealSlotAt(time: LocalTime): MealSlot = when (time.hour) {
         in 5..10 -> MealSlot.BREAKFAST

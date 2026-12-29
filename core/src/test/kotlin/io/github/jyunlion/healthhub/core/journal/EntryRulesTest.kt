@@ -81,4 +81,13 @@ class EntryRulesTest {
             EntryRules.problems(entry(meal, note = "a".repeat(501)), now),
         )
     }
+
+    @Test
+    fun `only the same kind within a second counts as an accidental repeat`() {
+        val previous = entry()
+        assertEquals(true, EntryRules.isAccidentalRepeat(previous, EntryKind.HUNGER, now.plusMillis(999)))
+        assertEquals(false, EntryRules.isAccidentalRepeat(previous, EntryKind.HUNGER, now.plusSeconds(1)))
+        assertEquals(false, EntryRules.isAccidentalRepeat(previous, EntryKind.MEAL, now))
+        assertEquals(false, EntryRules.isAccidentalRepeat(null, EntryKind.HUNGER, now))
+    }
 }

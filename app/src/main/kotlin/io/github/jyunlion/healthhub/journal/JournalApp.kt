@@ -1,0 +1,172 @@
+package io.github.jyunlion.healthhub.journal
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.journal.Entry
+import kotlinx.coroutines.delay
+
+private const val MESSAGE_MILLIS = 8_000L
+
+private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
+    LOG(R.string.tab_log, R.drawable.ic_log),
+    HISTORY(R.string.tab_history, R.drawable.ic_history),
+}
+
+@Composable
+fun JournalApp(viewModel: JournalViewModel) {
+    var tab by rememberSaveable { mutableStateOf(Tab.LOG) }
+    val today by viewModel.today.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
+    val editor by viewModel.editor.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                Tab.entries.forEach { item ->
+                    NavigationBarItem(
+                        selected = tab == item,
+                        onClick = { tab = item },
+                        icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                        label = { Text(stringResource(item.label)) },
+                    )
+                }
+            }
+        },
+        snackbarHost = {
+            message?.let { shown ->
+                MessageBar(
+                    message = shown,
+                    onUndo = viewModel::undo,
+                    onDetail = viewModel::edit,
+                    onTimeout = { viewModel.clearMessage(shown) },
+                )
+            }
+        },
+    ) { padding: PaddingValues ->
+        when (tab) {
+            Tab.LOG -> LogScreen(
+                state = today,
+                onLog = viewModel::log,
+                onOpen = viewModel::edit,
+                modifier = Modifier.padding(padding),
+            )
+            Tab.HISTORY -> HistoryScreen(
+                state = history,
+                today = today?.date,
+                onOpen = viewModel::edit,
+                onMore = viewModel::showMoreHistory,
+                modifier = Modifier.padding(padding),
+            )
+        }
+    }
+
+    editor?.let { state ->
+        EntryEditor(
+            state = state,
+            saveFailed = message == JournalMessage.Failed,
+            onChange = viewModel::change,
+            onSave = viewModel::saveEdit,
+            onDelete = viewModel::deleteEdited,
+            onDismiss = viewModel::dismissEdit,
+        )
+    }
+}
+
+@Composable
+private fun MessageBar(
+    message: JournalMessage,
+    onUndo: () -> Unit,
+    onDetail: (Entry) -> Unit,
+    onTimeout: () -> Unit,
+) {
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(message) {
+        delay(
+            accessibility?.calculateRecommendedTimeoutMillis(
+                originalTimeoutMillis = MESSAGE_MILLIS,
+                containsText = true,
+                containsControls = true,
+            ) ?: MESSAGE_MILLIS,
+        )
+        onTimeout()
+    }
+    val text = when (message) {
+        is JournalMessage.Logged ->
+            stringResource(R.string.message_logged, stringResource(message.entry.detail.kind.label))
+        is JournalMessage.Deleted -> stringResource(R.string.message_deleted, message.entry.title())
+        is JournalMessage.Discarded -> stringResource(R.string.message_discarded)
+        JournalMessage.Failed -> stringResource(R.string.message_failed)
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 12.dp),
+            )
+            when (message) {
+                is JournalMessage.Logged -> {
+                    MessageAction(R.string.action_undo, onUndo)
+                    MessageAction(R.string.action_detail) { onDetail(message.entry) }
+                }
+                is JournalMessage.Deleted -> MessageAction(R.string.action_undo, onUndo)
+                is JournalMessage.Discarded -> MessageAction(R.string.action_resume, onUndo)
+                JournalMessage.Failed -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageAction(@StringRes label: Int, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary),
+    ) {
+        Text(stringResource(label))
+    }
+}

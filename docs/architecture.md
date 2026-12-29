@@ -42,6 +42,9 @@ docs/    專案文件
 - 型別：時間點存 UTC epoch 毫秒，另存當時的時區 ID。
 - Migration：Room schema 匯出並提交；已合併的 migration 不可修改；禁止 destructive migration。
 
+- `entries.tags` 以逗號分隔的列舉名稱儲存複選項目；需要依項目查詢時再拆成獨立資料表。
+- `entries.local_date` 由發生時間與時區算出，寫入時一併更新，供依日期查詢。
+
 ## 設定、錯誤與日誌
 - Garmin 金鑰以 Android Keystore 加密，不進備份、匯出檔或日誌。
 - 日誌不得包含紀錄內容、健康數值或權杖。
@@ -64,4 +67,4 @@ docs/    專案文件
 | 2026-12-29 | 不建後端 | 自架 API 加資料庫 | 單人單機即可滿足需求，少一個健康資料外洩點與費用 | 同步只在手機上執行 |
 | 2026-12-29 | 以 Android Auto Backup 自動備份 | Google Drive API、自選雲端檔案 | 免費、端對端加密、不需另外申請憑證 | 約每天一次、時間由系統決定；重裝時須用同一把簽章金鑰 |
 | 2026-12-29 | 商業規則放在純 Kotlin 的 `core` | 全部放在 `app` | 不需 Android 環境就能快速測試 | 多一個 Gradle 模組 |
-| 2026-12-29 | 最低支援 Android 12 | Android 9、Android 14 | 只需維護一套備份規則，並涵蓋較舊的 Pixel | 更舊的手機不能安裝 |
+| 2026-12-29 | 最低支援 Android 12 | Android 9、Android 14 | 只需維護一套備份規則，並涵蓋較舊的手機 | 更舊的手機不能安裝 |
