@@ -1,9 +1,9 @@
 package io.github.jyunlion.healthhub.synced
 
 import android.database.sqlite.SQLiteException
-import io.github.jyunlion.healthhub.core.synced.DailyActivity
 import io.github.jyunlion.healthhub.core.synced.Sleep
 import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.core.synced.Workout
@@ -21,30 +21,37 @@ private val taipei = ZoneOffset.ofHours(8)
 
 private fun LocalDate.at(hour: Int, minute: Int): Instant = atTime(hour, minute).toInstant(taipei)
 
-fun sampleDay(date: LocalDate) = SyncedDay(
+fun sampleSleep(date: LocalDate) = Sleep(
     date = date,
-    activity = DailyActivity(date, 8_123, 55),
-    sleep = Sleep(
-        date = date,
-        asleep = Duration.ofMinutes(432),
-        startedAt = date.minusDays(1).at(23, 40),
-        endedAt = date.at(7, 5),
-        offset = taipei,
-        deep = Duration.ofMinutes(80),
-        light = Duration.ofMinutes(262),
-        rem = Duration.ofMinutes(90),
-        awake = null,
-        score = 82,
-    ),
-    workouts = listOf(
-        Workout("11", WorkoutKind.RUN, "Run", date.at(8, 0), taipei, Duration.ofMinutes(32), 5_200.0, 140, 165),
-    ),
-    weight = WeightReading("21", date.at(7, 30), date, 60.5),
+    asleep = Duration.ofMinutes(432),
+    startedAt = date.minusDays(1).at(23, 40),
+    endedAt = date.at(7, 5),
+    offset = taipei,
+    deep = Duration.ofMinutes(80),
+    light = Duration.ofMinutes(262),
+    rem = Duration.ofMinutes(90),
+    awake = null,
+    score = 82,
+)
+
+fun sampleWorkout(date: LocalDate) =
+    Workout("11", WorkoutKind.RUN, "Run", date.at(8, 0), taipei, Duration.ofMinutes(32), 5_200.0, 140, 165)
+
+fun sampleWeight(date: LocalDate) = WeightReading("21", date.at(7, 30), date, 60.5)
+
+fun sampleDay(date: LocalDate, source: Source = Source.GARMIN) = SyncedDay(
+    date = date,
+    steps = Sourced(source, 8_123),
+    restingHeartRate = Sourced(source, 55),
+    sleep = Sourced(source, sampleSleep(date)),
+    workouts = listOf(Sourced(source, sampleWorkout(date))),
+    weight = Sourced(source, sampleWeight(date)),
 )
 
 class FakeSyncedRepository : SyncedRepository {
     val days = MutableStateFlow<Map<LocalDate, SyncedDay>>(emptyMap())
     val states = MutableStateFlow<Map<Dataset, DatasetStatus>>(emptyMap())
+    val otherStates = MutableStateFlow<Map<Dataset, DatasetStatus>>(emptyMap())
     val batches = mutableListOf<SyncBatch>()
     var failing = false
 
@@ -53,10 +60,11 @@ class FakeSyncedRepository : SyncedRepository {
     override fun recentDays(days: Int): Flow<List<SyncedDay>> =
         this.days.map { all -> all.values.sortedByDescending(SyncedDay::date).take(days) }
 
-    override fun latestWeight(): Flow<WeightReading?> =
-        days.map { all -> all.values.mapNotNull(SyncedDay::weight).maxByOrNull(WeightReading::measuredAt) }
+    override fun latestWeight(): Flow<Sourced<WeightReading>?> =
+        days.map { all -> all.values.mapNotNull(SyncedDay::weight).maxByOrNull { it.value.measuredAt } }
 
-    override fun statuses(source: Source): Flow<Map<Dataset, DatasetStatus>> = states
+    override fun statuses(source: Source): Flow<Map<Dataset, DatasetStatus>> =
+        if (source == Source.GARMIN) states else otherStates
 
     override suspend fun replace(source: Source, batch: SyncBatch, syncedAt: Instant) {
         if (failing) throw SQLiteException("disk full")

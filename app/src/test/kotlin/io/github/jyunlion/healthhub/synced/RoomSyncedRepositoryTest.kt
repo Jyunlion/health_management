@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.core.synced.DailyActivity
 import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import java.time.Instant
 import java.time.LocalDate
@@ -33,10 +34,10 @@ class RoomSyncedRepositoryTest {
     @Test
     fun `every field survives a round trip`() = runTest {
         val expected = sampleDay(day)
-        store(SyncBatch.Sleeps(day..day, listOfNotNull(expected.sleep)))
-        store(SyncBatch.Activities(day..day, listOfNotNull(expected.activity)))
-        store(SyncBatch.Workouts(day..day, expected.workouts))
-        store(SyncBatch.Weights(day..day, listOfNotNull(expected.weight)))
+        store(SyncBatch.Sleeps(day..day, listOf(sampleSleep(day))))
+        store(SyncBatch.Activities(day..day, listOf(DailyActivity(day, 8_123, 55))))
+        store(SyncBatch.Workouts(day..day, listOf(sampleWorkout(day))))
+        store(SyncBatch.Weights(day..day, listOf(sampleWeight(day))))
 
         assertEquals(expected, repository.day(day).first())
         assertEquals(listOf(expected), repository.recentDays(5).first())
@@ -47,7 +48,7 @@ class RoomSyncedRepositoryTest {
     fun `missing values stay missing`() = runTest {
         val activity = DailyActivity(day, null, 52)
         store(SyncBatch.Activities(day..day, listOf(activity)))
-        assertEquals(SyncedDay(day, activity), repository.day(day).first())
+        assertEquals(SyncedDay(day, restingHeartRate = Sourced(Source.GARMIN, 52)), repository.day(day).first())
         assertEquals(SyncedDay(day.plusDays(1)), repository.day(day.plusDays(1)).first())
     }
 
@@ -55,11 +56,11 @@ class RoomSyncedRepositoryTest {
     fun `syncing again replaces the range and keeps older days and other data`() = runTest {
         val old = DailyActivity(day.minusDays(30), 1, null)
         store(SyncBatch.Activities(old.date..day, listOf(old, DailyActivity(day, 5, null))))
-        store(SyncBatch.Workouts(day..day, sampleDay(day).workouts))
+        store(SyncBatch.Workouts(day..day, listOf(sampleWorkout(day))))
         store(SyncBatch.Activities(day.minusDays(7)..day, listOf(DailyActivity(day, 9, null))))
         store(SyncBatch.Activities(day.minusDays(7)..day, listOf(DailyActivity(day, 9, null))))
 
-        assertEquals(listOf(9, 1), repository.recentDays(5).first().map { it.activity?.steps })
+        assertEquals(listOf(9, 1), repository.recentDays(5).first().map { it.steps?.value })
         assertEquals(sampleDay(day).workouts, repository.day(day).first().workouts)
     }
 
@@ -77,16 +78,31 @@ class RoomSyncedRepositoryTest {
             ),
             repository.statuses(Source.GARMIN).first(),
         )
-        assertEquals(5, repository.day(day).first().activity?.steps)
+        assertEquals(5, repository.day(day).first().steps?.value)
     }
 
     @Test
     fun `deleting a source leaves nothing behind`() = runTest {
-        val sample = sampleDay(day)
-        store(SyncBatch.Sleeps(day..day, listOfNotNull(sample.sleep)))
-        store(SyncBatch.Weights(day..day, listOfNotNull(sample.weight)))
+        store(SyncBatch.Sleeps(day..day, listOf(sampleSleep(day))))
+        store(SyncBatch.Weights(day..day, listOf(sampleWeight(day))))
         repository.deleteAll(Source.GARMIN)
         assertEquals(emptyList<SyncedDay>(), repository.recentDays(5).first())
         assertEquals(emptyMap<Dataset, DatasetStatus>(), repository.statuses(Source.GARMIN).first())
+    }
+
+    @Test
+    fun `two sources are merged on reading and both stay stored`() = runTest {
+        store(SyncBatch.Activities(day..day, listOf(DailyActivity(day, 8_000, null))))
+        val other = SyncBatch.Activities(day..day, listOf(DailyActivity(day, 7_900, 57)))
+        repository.replace(Source.HEALTH_CONNECT, other, at)
+        repository.replace(Source.HEALTH_CONNECT, SyncBatch.Weights(day..day, listOf(sampleWeight(day))), at)
+
+        val merged = repository.day(day).first()
+        assertEquals(Sourced(Source.GARMIN, 8_000), merged.steps)
+        assertEquals(Sourced(Source.HEALTH_CONNECT, 57), merged.restingHeartRate)
+        assertEquals(Sourced(Source.HEALTH_CONNECT, sampleWeight(day)), repository.latestWeight().first())
+
+        repository.deleteAll(Source.GARMIN)
+        assertEquals(Sourced(Source.HEALTH_CONNECT, 7_900), repository.day(day).first().steps)
     }
 }

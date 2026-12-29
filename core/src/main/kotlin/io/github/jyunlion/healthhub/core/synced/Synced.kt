@@ -5,7 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-enum class Source { GARMIN }
+enum class Source { GARMIN, HEALTH_CONNECT }
 
 enum class WorkoutKind { RUN, RIDE, WALK, SWIM, STRENGTH, OTHER }
 
@@ -45,10 +45,13 @@ data class WeightReading(
     val kilograms: Double,
 )
 
+data class Sourced<out T>(val source: Source, val value: T)
+
 data class SyncedDay(
     val date: LocalDate,
-    val activity: DailyActivity? = null,
-    val sleep: Sleep? = null,
-    val workouts: List<Workout> = emptyList(),
-    val weight: WeightReading? = null,
+    val steps: Sourced<Int>? = null,
+    val restingHeartRate: Sourced<Int>? = null,
+    val sleep: Sourced<Sleep>? = null,
+    val workouts: List<Sourced<Workout>> = emptyList(),
+    val weight: Sourced<WeightReading>? = null,
 )

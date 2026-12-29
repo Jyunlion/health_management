@@ -38,14 +38,6 @@ fun HistoryScreen(
                     .padding(horizontal = 20.dp)
                     .semantics { heading() },
             )
-            if (state?.days?.any { it.synced != null } == true) {
-                Text(
-                    text = stringResource(R.string.history_source),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp),
-                )
-            }
         }
         if (state != null && state.days.isEmpty()) {
             item {

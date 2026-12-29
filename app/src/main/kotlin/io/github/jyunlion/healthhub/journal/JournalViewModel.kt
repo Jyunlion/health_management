@@ -10,6 +10,7 @@ import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.dayEnergy
 import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.synced.SyncedRepository
@@ -29,11 +30,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class SourceUpdate(val source: Source, val updatedAt: Instant?, val hasProblem: Boolean)
+
 data class SyncedSummary(
     val day: SyncedDay,
-    val latestWeight: WeightReading?,
-    val updatedAt: Instant?,
-    val hasProblem: Boolean,
+    val latestWeight: Sourced<WeightReading>?,
+    val updates: List<SourceUpdate>,
 )
 
 data class TodayState(
@@ -198,19 +200,19 @@ class JournalViewModel(
     private fun syncedSummary(day: LocalDate): Flow<SyncedSummary?> = combine(
         syncedRepository.day(day),
         syncedRepository.latestWeight(),
-        syncedRepository.statuses(Source.GARMIN),
-    ) { synced, weight, statuses ->
-        if (statuses.isEmpty()) {
-            null
-        } else {
-            SyncedSummary(
-                day = synced,
-                latestWeight = weight,
-                updatedAt = statuses.values.mapNotNull { it.lastSuccessAt }.maxOrNull(),
-                hasProblem = statuses.values.any { it.error != null },
-            )
+        sourceUpdates(),
+    ) { synced, weight, updates -> if (updates.isEmpty()) null else SyncedSummary(synced, weight, updates) }
+
+    private fun sourceUpdates(): Flow<List<SourceUpdate>> =
+        combine(Source.entries.map(syncedRepository::statuses)) { all ->
+            Source.entries.zip(all).filter { (_, statuses) -> statuses.isNotEmpty() }.map { (source, statuses) ->
+                SourceUpdate(
+                    source = source,
+                    updatedAt = statuses.values.mapNotNull { it.lastSuccessAt }.maxOrNull(),
+                    hasProblem = statuses.values.any { it.error != null },
+                )
+            }
         }
-    }
 
     private fun currentDate(): LocalDate = now().atZone(zone()).toLocalDate()
 

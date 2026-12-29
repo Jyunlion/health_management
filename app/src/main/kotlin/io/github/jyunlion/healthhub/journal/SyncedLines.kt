@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.synced.Sleep
+import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.core.synced.Workout
@@ -69,21 +71,33 @@ private fun SecondaryText(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+@get:StringRes
+val Source.label: Int
+    get() = when (this) {
+        Source.GARMIN -> R.string.garmin_name
+        Source.HEALTH_CONNECT -> R.string.health_connect_name
+    }
+
 @Composable
 fun SyncedLines(summary: SyncedSummary, modifier: Modifier = Modifier) {
     val day = summary.day
     val missing = stringResource(R.string.no_data)
+    val withSource = summary.updates.size > 1
     val line = Modifier.padding(vertical = 8.dp)
     Column(modifier) {
-        SleepLine(day.sleep, missing, line)
-        StepsLine(day.activity?.steps, missing, line)
-        WeightLine(summary.latestWeight, day.date, missing, line)
-        WorkoutLine(day.workouts, missing, line)
-        val updated = summary.updatedAt?.let {
-            stringResource(R.string.synced_source, it.momentText(day.date))
-        } ?: stringResource(R.string.synced_never)
-        SecondaryText(updated, Modifier.padding(top = 4.dp))
-        if (summary.hasProblem) SecondaryText(stringResource(R.string.synced_problem))
+        SleepLine(day.sleep, missing, withSource, line)
+        StepsLine(day.steps, missing, withSource, line)
+        WeightLine(summary.latestWeight, day.date, missing, withSource, line)
+        WorkoutLine(day.workouts, missing, withSource, line)
+        summary.updates.forEach { update ->
+            val name = stringResource(update.source.label)
+            SecondaryText(
+                text = update.updatedAt?.let { stringResource(R.string.synced_source, name, it.momentText(day.date)) }
+                    ?: stringResource(R.string.synced_never, name),
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        if (summary.updates.any(SourceUpdate::hasProblem)) SecondaryText(stringResource(R.string.synced_problem))
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -92,63 +106,78 @@ fun SyncedLines(summary: SyncedSummary, modifier: Modifier = Modifier) {
 fun SyncedDayLines(day: SyncedDay, modifier: Modifier = Modifier) {
     val line = Modifier.padding(vertical = 4.dp)
     Column(modifier) {
-        SleepLine(day.sleep, null, line)
-        StepsLine(day.activity?.steps, null, line)
-        day.activity?.restingHeartRate?.let {
+        SleepLine(day.sleep, null, true, line)
+        StepsLine(day.steps, null, true, line)
+        day.restingHeartRate?.let {
             FactLine(
                 label = stringResource(R.string.resting_heart_rate_label),
-                value = stringResource(R.string.heart_rate_value, it),
-                note = null,
+                value = stringResource(R.string.heart_rate_value, it.value),
+                note = it.sourceNote(true),
                 modifier = line,
             )
         }
-        WeightLine(day.weight, day.date, null, line)
-        WorkoutLine(day.workouts, null, line)
+        WeightLine(day.weight, day.date, null, true, line)
+        WorkoutLine(day.workouts, null, true, line)
     }
 }
 
 @Composable
-private fun SleepLine(sleep: Sleep?, missing: String?, modifier: Modifier) {
-    val value = sleep?.asleep?.text() ?: missing ?: return
-    FactLine(stringResource(R.string.sleep_label), value, sleep?.note(), modifier)
+private fun Sourced<*>.sourceNote(show: Boolean): String? = if (show) stringResource(source.label) else null
+
+private fun notes(vararg parts: String?): String? = parts.filterNotNull().joinToString("、").ifEmpty { null }
+
+@Composable
+private fun SleepLine(sleep: Sourced<Sleep>?, missing: String?, withSource: Boolean, modifier: Modifier) {
+    val value = sleep?.value?.asleep?.text() ?: missing ?: return
+    val note = sleep?.let { notes(it.value.rangeText(), it.value.scoreText(), it.sourceNote(withSource)) }
+    FactLine(stringResource(R.string.sleep_label), value, note, modifier)
 }
 
 @Composable
-private fun Sleep.note(): String? {
-    val zone = offset
-    val start = startedAt
-    val end = endedAt
-    val range = if (zone != null && start != null && end != null) {
-        stringResource(R.string.sleep_range, start.timeText(zone), end.timeText(zone))
-    } else {
-        null
-    }
-    return listOfNotNull(range, score?.let { stringResource(R.string.sleep_score, it) })
-        .joinToString("、")
-        .ifEmpty { null }
+private fun Sleep.rangeText(): String? {
+    val zone = offset ?: return null
+    val start = startedAt ?: return null
+    val end = endedAt ?: return null
+    return stringResource(R.string.sleep_range, start.timeText(zone), end.timeText(zone))
 }
 
 @Composable
-private fun StepsLine(steps: Int?, missing: String?, modifier: Modifier) {
-    val value = steps?.let { stringResource(R.string.steps_value, it) } ?: missing ?: return
-    FactLine(stringResource(R.string.steps_label), value, null, modifier)
+private fun Sleep.scoreText(): String? = score?.let { stringResource(R.string.sleep_score, it) }
+
+@Composable
+private fun StepsLine(steps: Sourced<Int>?, missing: String?, withSource: Boolean, modifier: Modifier) {
+    val value = steps?.let { stringResource(R.string.steps_value, it.value) } ?: missing ?: return
+    FactLine(stringResource(R.string.steps_label), value, steps?.sourceNote(withSource), modifier)
 }
 
 @Composable
-private fun WeightLine(weight: WeightReading?, today: LocalDate, missing: String?, modifier: Modifier) {
-    val value = weight?.let { stringResource(R.string.weight_value, it.kilograms) } ?: missing ?: return
-    val note = weight?.date?.takeIf { it != today }?.let { stringResource(R.string.measured_on, it.dateText(today)) }
-    FactLine(stringResource(R.string.weight_label), value, note, modifier)
+private fun WeightLine(
+    weight: Sourced<WeightReading>?,
+    today: LocalDate,
+    missing: String?,
+    withSource: Boolean,
+    modifier: Modifier,
+) {
+    val value = weight?.let { stringResource(R.string.weight_value, it.value.kilograms) } ?: missing ?: return
+    val measured = weight?.value?.date?.takeIf { it != today }
+        ?.let { stringResource(R.string.measured_on, it.dateText(today)) }
+    FactLine(stringResource(R.string.weight_label), value, notes(measured, weight?.sourceNote(withSource)), modifier)
 }
 
 @Composable
-private fun WorkoutLine(workouts: List<Workout>, missing: String?, modifier: Modifier) {
+private fun WorkoutLine(
+    workouts: List<Sourced<Workout>>,
+    missing: String?,
+    withSource: Boolean,
+    modifier: Modifier,
+) {
     if (workouts.isEmpty() && missing == null) return
-    val lines = workouts.map { it.text() }
+    val lines = workouts.map { it.value.text() }
+    val sources = workouts.map(Sourced<Workout>::source).distinct().sorted().map { stringResource(it.label) }
     FactLine(
         label = stringResource(R.string.workout_label),
         value = lines.joinToString("\n").ifEmpty { missing.orEmpty() },
-        note = null,
+        note = if (withSource) notes(*sources.toTypedArray()) else null,
         modifier = modifier,
     )
 }

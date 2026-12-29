@@ -3,6 +3,7 @@ package io.github.jyunlion.healthhub.synced
 import io.github.jyunlion.healthhub.core.synced.DailyActivity
 import io.github.jyunlion.healthhub.core.synced.Sleep
 import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.core.synced.Workout
@@ -48,7 +49,7 @@ interface SyncedRepository {
 
     fun recentDays(days: Int): Flow<List<SyncedDay>>
 
-    fun latestWeight(): Flow<WeightReading?>
+    fun latestWeight(): Flow<Sourced<WeightReading>?>
 
     fun statuses(source: Source): Flow<Map<Dataset, DatasetStatus>>
 
