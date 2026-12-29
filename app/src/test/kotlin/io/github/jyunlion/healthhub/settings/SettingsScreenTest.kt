@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.garmin.FakeApiKeyStore
@@ -16,6 +17,12 @@ import io.github.jyunlion.healthhub.garmin.GarminClient
 import io.github.jyunlion.healthhub.garmin.GarminSync
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
 import io.github.jyunlion.healthhub.garmin.HttpAnswer
+import io.github.jyunlion.healthhub.healthconnect.Availability
+import io.github.jyunlion.healthhub.healthconnect.FakeHealthConnectLink
+import io.github.jyunlion.healthhub.healthconnect.FakeHealthConnectReader
+import io.github.jyunlion.healthhub.healthconnect.HealthConnectPermissions
+import io.github.jyunlion.healthhub.healthconnect.HealthConnectSync
+import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import kotlinx.coroutines.Dispatchers
@@ -34,13 +41,17 @@ class SettingsScreenTest {
 
     private val garmin = FakeGarmin()
     private val keys = FakeApiKeyStore()
+    private val reader = FakeHealthConnectReader()
+    private val link = FakeHealthConnectLink()
     private val repository = FakeSyncedRepository()
 
     private fun launch() {
         val sync = GarminSync(GarminClient(garmin, Dispatchers.Unconfined), keys, repository)
         val model = GarminViewModel(sync, repository)
         model.syncIfStale()
-        compose.setContent { HealthHubTheme { SettingsScreen(model) } }
+        val healthConnect = HealthConnectViewModel(HealthConnectSync(reader, link, repository), repository)
+        healthConnect.syncIfStale()
+        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect) } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -82,5 +93,21 @@ class SettingsScreenTest {
         launch()
         compose.onNodeWithText("Garmin 不接受這組金鑰，可能貼錯或已過期，請重新建立").assertIsDisplayed()
         compose.onNode(hasSetTextAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun `partly allowed Health Connect explains what is missing`() {
+        link.connected = true
+        reader.granted = setOf(HealthConnectPermissions.steps)
+        launch()
+        compose.onNodeWithText("調整讀取權限").performScrollTo().assertIsDisplayed()
+        assertEquals(3, compose.onAllNodesWithText("還沒允許讀取這項資料", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `a phone without Health Connect is told what to do`() {
+        reader.availability = Availability.NEEDS_UPDATE
+        launch()
+        compose.onNodeWithText("到 Play 商店更新").performScrollTo().assertIsDisplayed()
     }
 }

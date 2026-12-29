@@ -13,6 +13,7 @@ import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.WeightReading
+import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.SyncedRepository
 import java.time.Instant
 import java.time.LocalDate
@@ -209,7 +210,7 @@ class JournalViewModel(
                 SourceUpdate(
                     source = source,
                     updatedAt = statuses.values.mapNotNull { it.lastSuccessAt }.maxOrNull(),
-                    hasProblem = statuses.values.any { it.error != null },
+                    hasProblem = statuses.values.any { it.error != null && it.error != SyncError.NOT_ALLOWED },
                 )
             }
         }

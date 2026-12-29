@@ -3,6 +3,7 @@ package io.github.jyunlion.healthhub.garmin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.synced.Connection
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.DatasetStatus
 import io.github.jyunlion.healthhub.synced.SyncError

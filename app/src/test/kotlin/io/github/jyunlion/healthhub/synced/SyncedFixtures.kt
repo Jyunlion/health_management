@@ -63,20 +63,21 @@ class FakeSyncedRepository : SyncedRepository {
     override fun latestWeight(): Flow<Sourced<WeightReading>?> =
         days.map { all -> all.values.mapNotNull(SyncedDay::weight).maxByOrNull { it.value.measuredAt } }
 
-    override fun statuses(source: Source): Flow<Map<Dataset, DatasetStatus>> =
-        if (source == Source.GARMIN) states else otherStates
+    override fun statuses(source: Source): Flow<Map<Dataset, DatasetStatus>> = statesOf(source)
+
+    private fun statesOf(source: Source) = if (source == Source.GARMIN) states else otherStates
 
     override suspend fun replace(source: Source, batch: SyncBatch, syncedAt: Instant) {
         if (failing) throw SQLiteException("disk full")
         batches += batch
-        states.update {
+        statesOf(source).update {
             it + (batch.dataset to DatasetStatus(syncedAt, syncedAt, batch.dates.endInclusive, null, null))
         }
     }
 
     override suspend fun recordFailure(source: Source, dataset: Dataset, error: SyncError, attemptedAt: Instant) {
         if (failing) throw SQLiteException("disk full")
-        states.update { all ->
+        statesOf(source).update { all ->
             val known = all[dataset]
             all + (
                 dataset to DatasetStatus(attemptedAt, known?.lastSuccessAt, known?.syncedThrough, error, null)
@@ -86,6 +87,6 @@ class FakeSyncedRepository : SyncedRepository {
 
     override suspend fun deleteAll(source: Source) {
         days.value = emptyMap()
-        states.value = emptyMap()
+        statesOf(source).value = emptyMap()
     }
 }

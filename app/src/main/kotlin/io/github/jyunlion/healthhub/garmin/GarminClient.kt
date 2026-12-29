@@ -8,14 +8,13 @@ import io.github.jyunlion.healthhub.core.synced.Workout
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.SyncBatch
 import io.github.jyunlion.healthhub.synced.SyncError
+import io.github.jyunlion.healthhub.synced.SyncException
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
-
-class GarminException(val error: SyncError) : Exception(error.name)
 
 class GarminClient(
     private val http: GarminHttp,
@@ -24,7 +23,7 @@ class GarminClient(
     private var session: Session? = null
 
     suspend fun verify(apiKey: String) {
-        if (apiKey.isEmpty() || apiKey.any { it !in '!'..'~' }) throw GarminException(SyncError.KEY_REJECTED)
+        if (apiKey.isEmpty() || apiKey.any { it !in '!'..'~' }) throw SyncException(SyncError.KEY_REJECTED)
         session = null
         token(apiKey)
     }
@@ -92,10 +91,10 @@ class GarminClient(
 
     private suspend fun token(apiKey: String): String {
         val answer = send("POST", TOKEN_PATH, "ApiKey $apiKey")
-        if (answer.status == FORBIDDEN) throw GarminException(SyncError.KEY_REJECTED)
+        if (answer.status == FORBIDDEN) throw SyncException(SyncError.KEY_REJECTED)
         val token = success(answer).trim()
         if (token.count { it == '.' } != 2 || token.any(Char::isWhitespace)) {
-            throw GarminException(SyncError.UNEXPECTED_RESPONSE)
+            throw SyncException(SyncError.UNEXPECTED_RESPONSE)
         }
         session = Session(apiKey, token)
         return token
@@ -104,22 +103,22 @@ class GarminClient(
     private suspend fun send(method: String, path: String, authorization: String): HttpAnswer = try {
         http.send(method, path, authorization)
     } catch (_: IOException) {
-        throw GarminException(SyncError.OFFLINE)
+        throw SyncException(SyncError.OFFLINE)
     }
 
     private fun success(answer: HttpAnswer): String = when (answer.status) {
         in 200..299 -> answer.body
-        UNAUTHORIZED -> throw GarminException(SyncError.KEY_REJECTED)
-        FORBIDDEN -> throw GarminException(SyncError.NOT_ALLOWED)
-        TOO_MANY_REQUESTS -> throw GarminException(SyncError.RATE_LIMITED)
-        in 500..599 -> throw GarminException(SyncError.SERVER)
-        else -> throw GarminException(SyncError.UNEXPECTED_RESPONSE)
+        UNAUTHORIZED -> throw SyncException(SyncError.KEY_REJECTED)
+        FORBIDDEN -> throw SyncException(SyncError.NOT_ALLOWED)
+        TOO_MANY_REQUESTS -> throw SyncException(SyncError.RATE_LIMITED)
+        in 500..599 -> throw SyncException(SyncError.SERVER)
+        else -> throw SyncException(SyncError.UNEXPECTED_RESPONSE)
     }
 
     private suspend fun <T> parse(block: () -> T): T = try {
         withContext(dispatcher) { block() }
     } catch (_: JSONException) {
-        throw GarminException(SyncError.UNEXPECTED_RESPONSE)
+        throw SyncException(SyncError.UNEXPECTED_RESPONSE)
     }
 
     private fun <T> List<T>.within(dates: ClosedRange<LocalDate>, date: (T) -> LocalDate): List<T> =
