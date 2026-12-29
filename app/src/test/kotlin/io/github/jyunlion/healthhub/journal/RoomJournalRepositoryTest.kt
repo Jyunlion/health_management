@@ -1,0 +1,85 @@
+package io.github.jyunlion.healthhub.journal
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.jyunlion.healthhub.core.journal.Energy
+import io.github.jyunlion.healthhub.core.journal.EnergyBasis
+import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.journal.EntryDetail
+import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.Symptom
+import io.github.jyunlion.healthhub.core.journal.Trigger
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RoomJournalRepositoryTest {
+    private val database = Room.inMemoryDatabaseBuilder(
+        ApplicationProvider.getApplicationContext(),
+        JournalDatabase::class.java,
+    ).build()
+    private val repository = RoomJournalRepository(database.entries())
+    private val taipei = ZoneId.of("Asia/Taipei")
+    private val noon = Instant.parse("2026-03-10T04:00:00Z")
+
+    @After
+    fun tearDown() = database.close()
+
+    private fun entry(id: String, detail: EntryDetail, at: Instant = noon, zone: ZoneId = taipei) =
+        Entry(id, at, zone, detail, "note $id", at, at)
+
+    @Test
+    fun `every detail survives a round trip`() = runTest {
+        val entries = listOf(
+            entry("1", EntryDetail.Meal(MealSlot.LUNCH, "便當", Energy(700, EnergyBasis.LABEL))),
+            entry("2", EntryDetail.Meal(MealSlot.SNACK)),
+            entry("3", EntryDetail.Hunger(3)),
+            entry("4", EntryDetail.Hunger()),
+            entry("5", EntryDetail.Craving(2, setOf(Trigger.BORED, Trigger.SAW_FOOD))),
+            entry("6", EntryDetail.Discomfort(null, setOf(Symptom.OTHER))),
+        )
+        entries.forEach { repository.save(it) }
+        assertEquals(entries.toSet(), repository.entriesOn(LocalDate.of(2026, 3, 10)).first().toSet())
+    }
+
+    @Test
+    fun `saving the same id twice does not duplicate`() = runTest {
+        repository.save(entry("1", EntryDetail.Hunger()))
+        repository.save(entry("1", EntryDetail.Hunger(5)))
+        assertEquals(listOf(entry("1", EntryDetail.Hunger(5))), repository.recentDays(1).first())
+    }
+
+    @Test
+    fun `day follows the zone in which the entry was made`() = runTest {
+        val instant = Instant.parse("2026-03-10T16:30:00Z")
+        repository.save(entry("taipei", EntryDetail.Hunger(), instant))
+        repository.save(entry("utc", EntryDetail.Hunger(), instant, ZoneId.of("UTC")))
+        assertEquals(listOf("taipei"), repository.entriesOn(LocalDate.of(2026, 3, 11)).first().map(Entry::id))
+        assertEquals(listOf("utc"), repository.entriesOn(LocalDate.of(2026, 3, 10)).first().map(Entry::id))
+    }
+
+    @Test
+    fun `recent days counts days with entries and returns whole days newest first`() = runTest {
+        val day = 86_400L
+        repository.save(entry("old", EntryDetail.Hunger(), noon.minusSeconds(9 * day)))
+        repository.save(entry("mid", EntryDetail.Hunger(), noon.minusSeconds(5 * day)))
+        repository.save(entry("new-1", EntryDetail.Hunger(), noon))
+        repository.save(entry("new-2", EntryDetail.Hunger(), noon.plusSeconds(60)))
+        assertEquals(listOf("new-2", "new-1", "mid"), repository.recentDays(2).first().map(Entry::id))
+    }
+
+    @Test
+    fun `deleted entry is gone`() = runTest {
+        repository.save(entry("1", EntryDetail.Hunger()))
+        repository.delete("1")
+        assertEquals(emptyList<Entry>(), repository.recentDays(1).first())
+    }
+}

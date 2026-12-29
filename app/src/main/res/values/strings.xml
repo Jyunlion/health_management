@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">健康紀錄</string>
+
+    <string name="tab_log">記錄</string>
+    <string name="tab_history">歷史</string>
+
+    <string name="log_title">現在怎麼了？</string>
+    <string name="kind_meal">吃了東西</string>
+    <string name="kind_hunger">肚子餓</string>
+    <string name="kind_craving">嘴饞</string>
+    <string name="kind_discomfort">不舒服</string>
+
+    <string name="today_empty">今天還沒有紀錄</string>
+    <string name="history_empty">還沒有任何紀錄</string>
+    <string name="history_more">看更早的紀錄</string>
+    <string name="strip_description">今天的時間帶，%1$d 筆紀錄</string>
+
+    <string name="energy_label">熱量</string>
+    <string name="energy_value">%1$,d 大卡</string>
+    <string name="energy_value_estimate">約 %1$,d 大卡</string>
+    <string name="energy_unknown">還沒填</string>
+    <string name="energy_missing">%1$d 餐沒填熱量</string>
+
+    <string name="message_logged">記下了「%1$s」</string>
+    <string name="message_deleted">刪除了「%1$s」</string>
+    <string name="message_discarded">沒有儲存修改</string>
+    <string name="message_failed">沒有存成功，請再試一次</string>
+    <string name="action_undo">復原</string>
+    <string name="action_detail">補充</string>
+    <string name="action_resume">繼續修改</string>
+    <string name="action_save">儲存</string>
+    <string name="action_delete">刪除</string>
+    <string name="action_confirm">確定</string>
+    <string name="action_cancel">取消</string>
+
+    <string name="field_time">時間</string>
+    <string name="field_slot">餐別</string>
+    <string name="field_name">吃了什麼</string>
+    <string name="field_energy">熱量（大卡）</string>
+    <string name="field_energy_basis">熱量來源</string>
+    <string name="field_level">程度</string>
+    <string name="field_triggers">當時的情況</string>
+    <string name="field_symptoms">哪裡不舒服</string>
+    <string name="field_note">備註</string>
+    <string name="level_low">輕微</string>
+    <string name="level_high">強烈</string>
+
+    <string name="slot_breakfast">早餐</string>
+    <string name="slot_lunch">午餐</string>
+    <string name="slot_snack">點心</string>
+    <string name="slot_dinner">晚餐</string>
+    <string name="basis_estimate">自己估計</string>
+    <string name="basis_label">包裝標示</string>
+
+    <string name="trigger_saw_food">看到食物</string>
+    <string name="trigger_bored">無聊</string>
+    <string name="trigger_stressed">壓力大</string>
+    <string name="trigger_tired">累了</string>
+    <string name="trigger_social">和別人一起</string>
+    <string name="trigger_habit">習慣</string>
+
+    <string name="symptom_reflux">胃酸逆流</string>
+    <string name="symptom_bloating">脹氣</string>
+    <string name="symptom_stomach_pain">胃痛</string>
+    <string name="symptom_nausea">噁心</string>
+    <string name="symptom_other">其他</string>
+
+    <string name="problem_future">時間不能晚於現在</string>
+    <string name="problem_name">最多 %1$d 個字</string>
+    <string name="problem_note">最多 %1$d 個字</string>
+    <string name="problem_energy">請輸入 %1$d 到 %2$d 之間的整數</string>
+    <string name="level_summary">程度 %1$d</string>
+</resources>

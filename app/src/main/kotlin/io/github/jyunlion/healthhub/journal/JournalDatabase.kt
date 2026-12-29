@@ -1,0 +1,47 @@
+package io.github.jyunlion.healthhub.journal
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import androidx.room.Upsert
+import io.github.jyunlion.healthhub.core.journal.Entry
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+@Dao
+interface EntryDao {
+    @Query("SELECT * FROM entries WHERE local_date = :date ORDER BY occurred_at DESC, created_at DESC")
+    fun onDate(date: String): Flow<List<EntryRow>>
+
+    @Query(
+        "SELECT * FROM entries WHERE local_date IN " +
+            "(SELECT DISTINCT local_date FROM entries ORDER BY local_date DESC LIMIT :days) " +
+            "ORDER BY local_date DESC, occurred_at DESC, created_at DESC",
+    )
+    fun recentDays(days: Int): Flow<List<EntryRow>>
+
+    @Upsert
+    suspend fun upsert(row: EntryRow)
+
+    @Query("DELETE FROM entries WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Database(entities = [EntryRow::class], version = 1)
+abstract class JournalDatabase : RoomDatabase() {
+    abstract fun entries(): EntryDao
+}
+
+class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
+    override fun entriesOn(date: LocalDate): Flow<List<Entry>> =
+        dao.onDate(date.toString()).map { rows -> rows.map(EntryRow::toEntry) }
+
+    override fun recentDays(days: Int): Flow<List<Entry>> =
+        dao.recentDays(days).map { rows -> rows.map(EntryRow::toEntry) }
+
+    override suspend fun save(entry: Entry) = dao.upsert(entry.toRow())
+
+    override suspend fun delete(id: String) = dao.delete(id)
+}
