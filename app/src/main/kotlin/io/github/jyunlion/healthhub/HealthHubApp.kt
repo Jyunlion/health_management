@@ -12,6 +12,8 @@ import io.github.jyunlion.healthhub.healthconnect.SystemHealthConnectReader
 import io.github.jyunlion.healthhub.journal.JournalDatabase
 import io.github.jyunlion.healthhub.journal.JournalRepository
 import io.github.jyunlion.healthhub.journal.RoomJournalRepository
+import io.github.jyunlion.healthhub.lock.AppLock
+import io.github.jyunlion.healthhub.lock.StoredLockSetting
 import io.github.jyunlion.healthhub.synced.RoomSyncedRepository
 import io.github.jyunlion.healthhub.synced.SyncedDatabase
 import io.github.jyunlion.healthhub.synced.SyncedRepository
@@ -31,6 +33,8 @@ class HealthHubApp : Application() {
         val database = Room.databaseBuilder(this, SyncedDatabase::class.java, "synced.db").build()
         RoomSyncedRepository(database.synced())
     }
+
+    val appLock: AppLock by lazy { AppLock(StoredLockSetting(this)) }
 
     val garminSync: GarminSync by lazy {
         GarminSync(

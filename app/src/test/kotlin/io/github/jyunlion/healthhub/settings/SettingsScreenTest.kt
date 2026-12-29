@@ -23,6 +23,9 @@ import io.github.jyunlion.healthhub.healthconnect.FakeHealthConnectReader
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectPermissions
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectSync
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
+import io.github.jyunlion.healthhub.lock.AppLock
+import io.github.jyunlion.healthhub.lock.FakeAuthenticator
+import io.github.jyunlion.healthhub.lock.FakeLockSetting
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +44,8 @@ class SettingsScreenTest {
 
     private val garmin = FakeGarmin()
     private val keys = FakeApiKeyStore()
+    private val authenticator = FakeAuthenticator()
+    private val lock = AppLock(FakeLockSetting()) { 0 }
     private val reader = FakeHealthConnectReader()
     private val link = FakeHealthConnectLink()
     private val repository = FakeSyncedRepository()
@@ -51,7 +56,7 @@ class SettingsScreenTest {
         model.syncIfStale()
         val healthConnect = HealthConnectViewModel(HealthConnectSync(reader, link, repository), repository)
         healthConnect.syncIfStale()
-        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect) } }
+        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect, lock, authenticator) } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -109,5 +114,29 @@ class SettingsScreenTest {
         reader.availability = Availability.NEEDS_UPDATE
         launch()
         compose.onNodeWithText("到 Play 商店更新").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the lock changes only after the owner is verified`() {
+        launch()
+        val setting = compose.onNode(hasText("開啟 APP 時需要解鎖", substring = true) and hasClickAction())
+        setting.performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(false, lock.enabled.value)
+        authenticator.succeed()
+        compose.waitForIdle()
+        assertEquals(true, lock.enabled.value)
+        assertEquals(false, lock.locked.value)
+        setting.performClick()
+        assertEquals(true, lock.enabled.value)
+        authenticator.succeed()
+        assertEquals(false, lock.enabled.value)
+    }
+
+    @Test
+    fun `without a screen lock the setting explains what is needed`() {
+        authenticator.available = false
+        launch()
+        compose.onNodeWithText("要先在手機設定螢幕鎖，才能使用這項功能。").performScrollTo().assertIsDisplayed()
     }
 }

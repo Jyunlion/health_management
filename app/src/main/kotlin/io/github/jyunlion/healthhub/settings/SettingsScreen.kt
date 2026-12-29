@@ -19,9 +19,17 @@ import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
+import io.github.jyunlion.healthhub.lock.AppLock
+import io.github.jyunlion.healthhub.lock.DeviceAuthenticator
 
 @Composable
-fun SettingsScreen(garmin: GarminViewModel, healthConnect: HealthConnectViewModel, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    garmin: GarminViewModel,
+    healthConnect: HealthConnectViewModel,
+    lock: AppLock,
+    authenticator: DeviceAuthenticator,
+    modifier: Modifier = Modifier,
+) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier
@@ -33,10 +41,12 @@ fun SettingsScreen(garmin: GarminViewModel, healthConnect: HealthConnectViewMode
         Heading(R.string.sources_title, MaterialTheme.typography.titleMedium)
         GarminSection(garmin)
         HealthConnectSection(healthConnect)
+        Heading(R.string.privacy_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
+        LockSection(lock, authenticator)
     }
 }
 
 @Composable
-private fun Heading(@StringRes text: Int, style: TextStyle) {
-    Text(stringResource(text), style = style, modifier = Modifier.semantics { heading() })
+private fun Heading(@StringRes text: Int, style: TextStyle, modifier: Modifier = Modifier) {
+    Text(stringResource(text), style = style, modifier = modifier.semantics { heading() })
 }
