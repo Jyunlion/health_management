@@ -54,6 +54,9 @@ interface SyncedDao {
     )
     fun recentDates(days: Int): Flow<List<DateRow>>
 
+    @Query("SELECT DISTINCT local_date FROM weights ORDER BY local_date DESC LIMIT :days")
+    fun recentWeightDates(days: Int): Flow<List<DateRow>>
+
     @Query("SELECT * FROM sync_states WHERE source = :source")
     fun states(source: String): Flow<List<SyncStateRow>>
 
@@ -167,7 +170,11 @@ class RoomSyncedRepository(private val dao: SyncedDao) : SyncedRepository {
     override fun day(date: LocalDate): Flow<SyncedDay> =
         days(date.toString(), date.toString()).map { it[date] ?: SyncedDay(date) }
 
-    override fun recentDays(days: Int): Flow<List<SyncedDay>> = dao.recentDates(days).flatMapLatest { rows ->
+    override fun recentDays(days: Int): Flow<List<SyncedDay>> = daysOn(dao.recentDates(days))
+
+    override fun recentWeightDays(days: Int): Flow<List<SyncedDay>> = daysOn(dao.recentWeightDates(days))
+
+    private fun daysOn(dates: Flow<List<DateRow>>): Flow<List<SyncedDay>> = dates.flatMapLatest { rows ->
         if (rows.isEmpty()) {
             flowOf(emptyList())
         } else {

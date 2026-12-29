@@ -35,6 +35,7 @@ data class EntryRow(
     @ColumnInfo(name = "protein_g") val proteinGrams: Double? = null,
     @ColumnInfo(name = "carbs_g") val carbsGrams: Double? = null,
     @ColumnInfo(name = "fat_g") val fatGrams: Double? = null,
+    @ColumnInfo(defaultValue = "1") val portion: Double = 1.0,
 )
 
 fun Entry.toRow(): EntryRow {
@@ -63,6 +64,7 @@ fun Entry.toRow(): EntryRow {
             proteinGrams = detail.nutrients.protein,
             carbsGrams = detail.nutrients.carbs,
             fatGrams = detail.nutrients.fat,
+            portion = detail.portion,
         )
         is EntryDetail.Hunger -> base.copy(level = detail.level)
         is EntryDetail.Craving -> base.copy(level = detail.level, tags = joinTags(detail.triggers))
@@ -80,6 +82,7 @@ fun EntryRow.toEntry(): Entry = Entry(
             name = mealName.orEmpty(),
             energy = energyKcal?.let { Energy(it, EnergyBasis.valueOf(checkNotNull(energyBasis))) },
             nutrients = Nutrients(proteinGrams, carbsGrams, fatGrams),
+            portion = portion,
         )
         EntryKind.HUNGER -> EntryDetail.Hunger(level)
         EntryKind.CRAVING -> EntryDetail.Craving(level, splitTags(tags, Trigger::valueOf))

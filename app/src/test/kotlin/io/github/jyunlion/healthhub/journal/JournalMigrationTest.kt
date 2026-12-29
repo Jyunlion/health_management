@@ -93,7 +93,7 @@ class JournalMigrationTest {
         )
         assertEquals("note", entries.first().note)
         val withNutrients = entries.first().copy(
-            detail = EntryDetail.Meal(MealSlot.LUNCH, "便當", nutrients = Nutrients(protein = 20.5, fat = 0.0)),
+            detail = EntryDetail.Meal(MealSlot.LUNCH, "便當", nutrients = Nutrients(protein = 20.5, fat = 0.0), portion = 1.5),
         )
         RoomJournalRepository(database.entries()).save(withNutrients)
         assertEquals(withNutrients, RoomJournalRepository(database.entries()).recentDays(5).first().first())
