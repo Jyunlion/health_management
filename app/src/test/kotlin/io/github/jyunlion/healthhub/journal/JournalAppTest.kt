@@ -610,4 +610,26 @@ class JournalAppTest {
         compose.waitForIdle()
         compose.onNodeWithText("便當").assertIsDisplayed()
     }
+
+    @Test
+    fun `meals without energy can be found and filled in`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        runBlocking {
+            val known = EntryDetail.Meal(MealSlot.LUNCH, "便當", Energy(700, EnergyBasis.LABEL))
+            repository.save(EntryRules.entryNow("known", known, now, zone))
+            repository.save(EntryRules.entryNow("unknown", EntryDetail.Meal(MealSlot.DINNER), now.minusSeconds(86_400), zone))
+        }
+        launch()
+        tap("歷史")
+        compose.onNode(hasText("吃了東西") and isSelectable()).performClick()
+        compose.waitForIdle()
+        tap("只看沒填熱量")
+        compose.waitForIdle()
+        compose.onNodeWithText("便當").assertDoesNotExist()
+        tap("晚餐")
+        compose.onNodeWithText("熱量（大卡）").performTextInput("500")
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("沒有符合的紀錄，或都已經填了熱量").assertIsDisplayed()
+    }
 }
