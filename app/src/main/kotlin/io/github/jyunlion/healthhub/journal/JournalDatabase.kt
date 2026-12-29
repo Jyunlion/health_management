@@ -49,8 +49,8 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE kind = 'MEAL' AND meal_name != '' AND local_date >= :from")
     fun namedMealsSince(from: String): Flow<List<EntryRow>>
 
-    @Query("SELECT * FROM entries WHERE kind = 'MEAL' AND local_date BETWEEN :from AND :to")
-    fun mealsBetween(from: String, to: String): Flow<List<EntryRow>>
+    @Query("SELECT * FROM entries WHERE local_date BETWEEN :from AND :to")
+    fun entriesBetween(from: String, to: String): Flow<List<EntryRow>>
 
     @Query(
         "SELECT local_date, kind, COUNT(*) AS count FROM entries WHERE local_date BETWEEN :from AND :to " +
@@ -132,8 +132,9 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
     override fun namedMealsSince(from: LocalDate): Flow<List<Entry>> =
         dao.namedMealsSince(from.toString()).map { rows -> rows.map(EntryRow::toEntry) }
 
-    override fun mealsBetween(dates: ClosedRange<LocalDate>): Flow<List<Entry>> =
-        dao.mealsBetween(dates.start.toString(), dates.endInclusive.toString()).map { rows -> rows.map(EntryRow::toEntry) }
+    override fun entriesBetween(dates: ClosedRange<LocalDate>): Flow<List<Entry>> =
+        dao.entriesBetween(dates.start.toString(), dates.endInclusive.toString())
+            .map { rows -> rows.map(EntryRow::toEntry) }
 
     override fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>> =
         dao.countsBetween(dates.start.toString(), dates.endInclusive.toString()).map { rows ->

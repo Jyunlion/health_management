@@ -45,5 +45,5 @@ fun List<SavedMeal>.named(name: String): SavedMeal? = firstOrNull { searchable(i
 
 private val whitespace = Regex("""\s+""")
 
-private fun searchable(text: String): String =
+internal fun searchable(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase().replace(whitespace, "")

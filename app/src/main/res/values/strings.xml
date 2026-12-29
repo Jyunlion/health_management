@@ -17,6 +17,26 @@
     <string name="history_empty">還沒有任何紀錄</string>
     <string name="history_all">全部</string>
     <string name="history_empty_kind">還沒有「%1$s」的紀錄</string>
+    <string name="day_empty">這天沒有自己記的紀錄</string>
+    <string name="pattern_title">不舒服的前後</string>
+    <string name="pattern_empty">最近 %1$d 週沒有不舒服的紀錄</string>
+    <string name="pattern_count">最近 %1$d 週記了 %2$d 次</string>
+    <string name="pattern_caution">以下只是一起出現的次數，不代表原因。天數越少，越可能只是巧合；只算有記錄餐點的日子，不含今天。</string>
+    <string name="pattern_meals">吃過和沒吃的日子</string>
+    <string name="pattern_meals_few">同一道有名稱的餐點，吃過和沒吃都滿 %1$d 天才會列出比較。</string>
+    <string name="pattern_eaten">有吃</string>
+    <string name="pattern_not_eaten">沒吃</string>
+    <string name="pattern_days">%1$d 天中有 %2$d 天不舒服</string>
+    <string name="pattern_nights">當晚平均睡 %1$s（%2$d 晚）</string>
+    <string name="pattern_sleep">當晚的睡眠</string>
+    <string name="pattern_sleep_few">兩種日子都滿 %1$d 晚有睡眠資料才會列出比較。</string>
+    <string name="pattern_with">不舒服</string>
+    <string name="pattern_without">其他天</string>
+    <string name="pattern_episodes">每一次，以及之前 %1$d 小時吃的</string>
+    <string name="pattern_ate">吃了 %1$s</string>
+    <string name="pattern_no_meals">之前沒有記錄吃東西</string>
+    <string name="pattern_slept">當晚睡 %1$s</string>
+    <string name="pattern_no_sleep">沒有當晚的睡眠資料</string>
     <string name="history_more">看更早的紀錄</string>
     <string name="strip_description">今天的時間帶，%1$d 筆紀錄</string>
 
@@ -132,6 +152,7 @@
     <string name="duration_minutes">%1$d 分</string>
     <string name="distance_value">%1$.1f 公里</string>
     <string name="sleep_range">%1$s 到 %2$s</string>
+    <string name="sleep_awake">不含醒著的 %1$s</string>
     <string name="sleep_score">睡眠分數 %1$d</string>
     <string name="measured_on">%1$s測量</string>
     <string name="workout_run">跑步</string>
@@ -246,7 +267,6 @@
     <string name="lock_continue">直接進入</string>
 
     <string name="action_back">返回</string>
-    <string name="trend_open">看長期變化</string>
     <string name="trend_title">長期變化</string>
     <string name="trend_month">30 天</string>
     <string name="trend_quarter">13 週</string>
@@ -259,6 +279,14 @@
     <string name="trend_coverage_entries">%1$d 天中有 %2$d 天有記錄；沒記錄的日子不代表沒有發生</string>
     <string name="trend_coverage_meals">記錄的 %1$d 餐中有 %2$d 餐填了數字，只計算有填的餐</string>
     <string name="trend_estimated">數字包含估計值</string>
+    <string name="trend_complete_days">其中 %1$d 天每餐都有填，平均每天 %2$s</string>
+    <string name="trend_only_today">目前只有今天的資料，過完今天才會算平均</string>
+    <string name="trend_today">今天還沒結束，不算進平均</string>
+    <string name="trend_missing">%1$d 餐沒填</string>
+    <string name="trend_week_average">%1$d 天的平均</string>
+    <string name="trend_change">%1$s %2$s，%3$s %4$s，%5$s</string>
+    <string name="weight_change">相差 %1$+.1f 公斤</string>
+    <string name="weight_unchanged">兩次相同</string>
     <string name="trend_week">%1$s 到 %2$s</string>
     <string name="trend_empty">這段期間沒有資料</string>
     <string name="trend_hint">點圖表看單日或單週的數值</string>

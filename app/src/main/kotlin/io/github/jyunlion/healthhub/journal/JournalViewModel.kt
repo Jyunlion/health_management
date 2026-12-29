@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -152,6 +153,12 @@ class JournalViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
+    private val openedDay = MutableStateFlow<LocalDate?>(null)
+
+    val day: StateFlow<HistoryDay?> = openedDay
+        .flatMapLatest { date -> if (date == null) flowOf(null) else dayOn(date) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
+
     val frequentMeals: StateFlow<List<EntryDetail.Meal>> = date
         .flatMapLatest { day -> repository.namedMealsSince(day.minusDays(FREQUENT_MEAL_DAYS)) }
         .combine(repository.savedMeals(), ::Pair)
@@ -164,6 +171,10 @@ class JournalViewModel(
     fun refreshDate() {
         date.value = currentDate()
         slot.value = currentSlot()
+    }
+
+    fun openDay(date: LocalDate) {
+        openedDay.value = date
     }
 
     fun showMoreHistory() {
@@ -352,6 +363,12 @@ class JournalViewModel(
             }
         }
     }
+
+    private fun dayOn(date: LocalDate): Flow<HistoryDay> = combine(
+        repository.entriesOn(date),
+        weightRepository.between(date..date),
+        syncedRepository.day(date),
+    ) { entries, weights, synced -> HistoryDay(date, entries, weights, synced) }
 
     private fun allHistory(days: Int): Flow<HistoryState> = combine(
         repository.recentDays(days + 1),

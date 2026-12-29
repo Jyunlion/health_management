@@ -32,6 +32,7 @@ import io.github.jyunlion.healthhub.journal.JournalApp
 import io.github.jyunlion.healthhub.journal.JournalViewModel
 import io.github.jyunlion.healthhub.lock.LockGate
 import io.github.jyunlion.healthhub.lock.SystemDeviceAuthenticator
+import io.github.jyunlion.healthhub.pattern.PatternViewModel
 import io.github.jyunlion.healthhub.settings.SettingsScreen
 import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
@@ -78,6 +79,15 @@ class MainActivity : ComponentActivity() {
             initializer {
                 val app = application as HealthHubApp
                 HealthConnectViewModel(app.healthConnectSync, app.syncedRepository)
+            }
+        }
+    }
+
+    private val patterns: PatternViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as HealthHubApp
+                PatternViewModel(app.journalRepository, app.syncedRepository)
             }
         }
     }
@@ -143,7 +153,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             HealthHubTheme {
                 LockGate(lock, authenticator) {
-                    JournalApp(journal, weights, trends, home, estimates, ::takeMealPhoto, ::pickMealPhoto) { modifier ->
+                    JournalApp(journal, weights, trends, patterns, home, estimates, ::takeMealPhoto, ::pickMealPhoto) { modifier ->
                         SettingsScreen(
                             garmin = garmin,
                             healthConnect = healthConnect,

@@ -1,0 +1,85 @@
+package io.github.jyunlion.healthhub.core.pattern
+
+import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.journal.EntryDetail
+import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.Symptom
+import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+
+class DiscomfortPatternsTest {
+    private val today = LocalDate.of(2026, 3, 20)
+    private val zone = ZoneId.of("Asia/Taipei")
+
+    private fun entry(daysAgo: Long, hour: Int, detail: EntryDetail): Entry {
+        val at = today.minusDays(daysAgo).atTime(hour, 0).atZone(zone).toInstant()
+        return Entry("$daysAgo-$hour-${detail.kind}", at, zone, detail, "", at, at)
+    }
+
+    private fun meal(daysAgo: Long, name: String, hour: Int = 15) =
+        entry(daysAgo, hour, EntryDetail.Meal(MealSlot.SNACK, name))
+
+    private fun discomfort(daysAgo: Long, hour: Int = 20, symptom: Symptom = Symptom.REFLUX) =
+        entry(daysAgo, hour, EntryDetail.Discomfort(symptoms = setOf(symptom)))
+
+    private fun patterns(entries: List<Entry>, sleep: Map<LocalDate, Duration> = emptyMap(), symptom: Symptom? = null) =
+        discomfortPatterns(entries, sleep, today, symptom)
+
+    @Test
+    fun `days with a meal are compared with the other recorded days`() {
+        val entries = (1L..4).map { meal(it, if (it == 2L) "MILK tea" else "Milk Tea") } +
+            (5L..9).map { meal(it, "湯") } +
+            listOf(discomfort(1), discomfort(1, 21), discomfort(2), discomfort(3), discomfort(6), discomfort(30))
+        val sleep = (1L..4).associate { today.minusDays(it - 1) to Duration.ofHours(5) } +
+            (5L..7).associate { today.minusDays(it - 1) to Duration.ofHours(7) }
+        val found = patterns(entries, sleep)
+        val tea = found.meals.first()
+        assertEquals("Milk Tea", tea.name)
+        assertEquals(DayGroup(4, 3, NightAverage(4, Duration.ofHours(5))), tea.eaten)
+        assertEquals(DayGroup(5, 1, NightAverage(3, Duration.ofHours(7))), tea.notEaten)
+        assertEquals(9, found.recordedDays)
+        assertEquals(6, found.episodes.size)
+        assertEquals(4, found.nightsWith?.nights)
+        assertEquals(3, found.nightsWithout?.nights)
+    }
+
+    @Test
+    fun `discomfort before the meal or long after it is not counted as following it`() {
+        val entries = (1L..3).map { meal(it, "茶", hour = 12) } + (4L..6).map { meal(it, "湯") } +
+            listOf(discomfort(1, 11), discomfort(2, 21), discomfort(3, 20))
+        assertEquals(1, patterns(entries).meals.first { it.name == "茶" }.eaten.withDiscomfort)
+    }
+
+    @Test
+    fun `few days, today and unnamed meals give no comparison`() {
+        val entries = listOf(meal(0, "茶"), meal(1, "茶"), meal(2, "茶"), meal(1, "", 12)) +
+            (3L..6).map { meal(it, "") } + discomfort(0)
+        val found = patterns(entries)
+        assertEquals(emptyList<MealPattern>(), found.meals)
+        assertEquals(6, found.recordedDays)
+        assertNull(found.nightsWith)
+    }
+
+    @Test
+    fun `each episode lists earlier meals and the night that follows`() {
+        val entries = listOf(meal(2, "早餐", 8), meal(2, "晚餐", 19), meal(2, "宵夜", 23), discomfort(2), discomfort(1, 2))
+        val nights = mapOf(today.minusDays(1) to Duration.ofHours(6))
+        val (late, evening) = patterns(entries, nights).episodes
+        assertEquals(listOf("晚餐", "宵夜"), late.mealsBefore.map { (it.detail as EntryDetail.Meal).name })
+        assertEquals(listOf("晚餐"), evening.mealsBefore.map { (it.detail as EntryDetail.Meal).name })
+        assertEquals(Duration.ofHours(6), late.sleepAfter)
+        assertEquals(Duration.ofHours(6), evening.sleepAfter)
+    }
+
+    @Test
+    fun `one symptom can be looked at alone`() {
+        val entries = listOf(meal(1, "湯"), discomfort(1), discomfort(2, symptom = Symptom.HEADACHE))
+        val found = patterns(entries, symptom = Symptom.HEADACHE)
+        assertEquals(listOf(Symptom.REFLUX, Symptom.HEADACHE), found.symptoms)
+        assertEquals(listOf(today.minusDays(2)), found.episodes.map { it.entry.date })
+    }
+}

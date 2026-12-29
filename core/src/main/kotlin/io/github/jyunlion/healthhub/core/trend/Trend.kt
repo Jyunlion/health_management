@@ -6,14 +6,14 @@ import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 
-enum class TrendMetric(val isTotal: Boolean) {
+enum class TrendMetric(val isTotal: Boolean, val growsAllDay: Boolean = false) {
     SLEEP(false),
-    STEPS(false),
+    STEPS(false, growsAllDay = true),
     WEIGHT(false),
     WORKOUT(true),
     MEAL(true),
-    ENERGY(false),
-    PROTEIN(false),
+    ENERGY(false, growsAllDay = true),
+    PROTEIN(false, growsAllDay = true),
     HUNGER(true),
     CRAVING(true),
     DISCOMFORT(true),
@@ -27,6 +27,8 @@ enum class TrendPeriod(val days: Long, val daysPerPoint: Long) {
 
 data class TrendPoint(val dates: ClosedRange<LocalDate>, val value: Double?, val daysWithData: Int)
 
+data class TrendChange(val from: LocalDate, val first: Double, val to: LocalDate, val last: Double)
+
 data class TrendAxis(val low: Double, val high: Double)
 
 data class Trend(
@@ -35,6 +37,7 @@ data class Trend(
     val points: List<TrendPoint>,
     val summary: Double?,
     val daysWithData: Int,
+    val change: TrendChange?,
 ) {
     val axis: TrendAxis get() = trendAxis(metric, points.mapNotNull(TrendPoint::value))
 }
@@ -44,16 +47,24 @@ fun trendDates(period: TrendPeriod, today: LocalDate): ClosedRange<LocalDate> =
 
 fun trend(metric: TrendMetric, period: TrendPeriod, today: LocalDate, daily: Map<LocalDate, Double>): Trend {
     val dates = trendDates(period, today)
+    val whole = if (metric.growsAllDay) daily - today else daily
     val points = generateSequence(dates.start) { it.plusDays(period.daysPerPoint) }
         .takeWhile { it <= dates.endInclusive }
         .map { start ->
             val end = start.plusDays(period.daysPerPoint - 1)
-            val values = daily.filterKeys { it in start..end }.values
+            val values = whole.filterKeys { it in start..end }.values.ifEmpty { listOfNotNull(daily[start].takeIf { start == end }) }
             TrendPoint(start..end, combine(metric, values), values.size)
         }
         .toList()
-    val all = daily.filterKeys { it in dates }.values
-    return Trend(metric, period, points, combine(metric, all), all.size)
+    val all = whole.filterKeys { it in dates }
+    return Trend(metric, period, points, combine(metric, all.values), all.size, change(metric, all))
+}
+
+private fun change(metric: TrendMetric, daily: Map<LocalDate, Double>): TrendChange? {
+    if (metric != TrendMetric.WEIGHT || daily.size < 2) return null
+    val from = daily.keys.min()
+    val to = daily.keys.max()
+    return TrendChange(from, daily.getValue(from), to, daily.getValue(to))
 }
 
 private fun combine(metric: TrendMetric, values: Collection<Double>): Double? = when {

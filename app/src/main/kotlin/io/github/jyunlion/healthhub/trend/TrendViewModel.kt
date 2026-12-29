@@ -48,6 +48,7 @@ data class TrendState(
     val sources: Set<Source>,
     val hasManual: Boolean,
     val amounts: MealAmounts? = null,
+    val complete: Trend? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -134,9 +135,9 @@ class TrendViewModel(
         choice: TrendChoice,
         dates: ClosedRange<LocalDate>,
         amounts: (List<Entry>) -> MealAmounts,
-    ): Flow<TrendState> = journal.mealsBetween(dates).map { entries ->
+    ): Flow<TrendState> = journal.entriesBetween(dates).map { entries ->
         val found = amounts(entries)
-        TrendState(choice.trendOf(found.daily), emptySet(), found.daily.isNotEmpty(), found)
+        TrendState(choice.trendOf(found.daily), emptySet(), found.daily.isNotEmpty(), found, choice.trendOf(found.daily - found.missing.keys))
     }
 
     private fun TrendChoice.trendOf(daily: Map<LocalDate, Double>) = trend(metric, period, today, daily)

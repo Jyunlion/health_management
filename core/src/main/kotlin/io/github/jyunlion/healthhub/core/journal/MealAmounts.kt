@@ -7,6 +7,7 @@ data class MealAmounts(
     val meals: Int,
     val mealsWithAmount: Int,
     val includesEstimate: Boolean,
+    val missing: Map<LocalDate, Int>,
 )
 
 fun energyAmounts(entries: List<Entry>): MealAmounts = mealAmounts(entries) { it.energy?.kcal?.toDouble() }
@@ -21,6 +22,7 @@ private fun mealAmounts(entries: List<Entry>, amount: (EntryDetail.Meal) -> Doub
         meals = meals.size,
         mealsWithAmount = known.size,
         includesEstimate = known.any(KnownAmount::isEstimate),
+        missing = meals.filter { (_, meal) -> amount(meal) == null }.groupingBy { it.first }.eachCount(),
     )
 }
 
