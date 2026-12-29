@@ -1,0 +1,147 @@
+package io.github.jyunlion.healthhub.journal
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.journal.SavedMeal
+import io.github.jyunlion.healthhub.core.journal.named
+import io.github.jyunlion.healthhub.core.journal.searchMeals
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MealSearchSheet(
+    meals: List<SavedMeal>,
+    onLog: (SavedMeal) -> Unit,
+    onLogNamed: (String) -> Unit,
+    onEstimate: ((String) -> Unit)?,
+    onForget: (SavedMeal) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val keyword = rememberTextFieldState()
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+    ) {
+        val typed = keyword.text.toString().trim()
+        val found = searchMeals(meals, typed)
+        LazyColumn(Modifier.imePadding().padding(bottom = 24.dp)) {
+            item {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.meals_find_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    OutlinedTextField(
+                        state = keyword,
+                        label = { Text(stringResource(R.string.meals_keyword)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (found.isEmpty()) {
+                        Text(
+                            text = stringResource(
+                                if (meals.isEmpty()) R.string.meals_library_empty else R.string.meals_no_match,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            items(found, key = SavedMeal::name) { meal -> SavedMealLine(meal, onLog, onForget) }
+            item { NewMealButtons(typed, meals.named(typed) != null, onLogNamed, onEstimate) }
+        }
+    }
+}
+
+@Composable
+private fun NewMealButtons(
+    typed: String,
+    isSaved: Boolean,
+    onLogNamed: (String) -> Unit,
+    onEstimate: ((String) -> Unit)?,
+) {
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+        if (onEstimate != null) {
+            OutlinedButton(onClick = { onEstimate(typed) }) {
+                Text(
+                    if (typed.isEmpty()) {
+                        stringResource(R.string.estimate_from_editor)
+                    } else {
+                        stringResource(R.string.meals_estimate_named, typed)
+                    },
+                )
+            }
+        }
+        if (typed.isNotEmpty() && !isSaved) {
+            OutlinedButton(onClick = { onLogNamed(typed) }) {
+                Text(stringResource(R.string.meals_log_named, typed))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavedMealLine(meal: SavedMeal, onLog: (SavedMeal) -> Unit, onForget: (SavedMeal) -> Unit) {
+    val forget = stringResource(R.string.meals_forget_named, meal.name)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Surface(onClick = { onLog(meal) }, color = Color.Transparent, modifier = Modifier.weight(1f)) {
+            Column(
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .heightIn(min = 56.dp)
+                    .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            ) {
+                Text(meal.name, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = listOfNotNull(
+                        meal.energy?.let { energyText(it.kcal, it.isEstimate) } ?: stringResource(R.string.meals_no_numbers),
+                        meal.nutrients.text().ifEmpty { null },
+                    ).joinToString("、"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        TextButton(
+            onClick = { onForget(meal) },
+            modifier = Modifier
+                .padding(end = 8.dp)
+                .semantics { contentDescription = forget },
+        ) {
+            Text(stringResource(R.string.meals_forget))
+        }
+    }
+}

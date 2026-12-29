@@ -53,6 +53,7 @@ fun SettingsScreen(
         Heading(R.string.home_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
         HomeSection(home)
         Heading(R.string.privacy_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
+        Secondary(stringResource(R.string.privacy_where))
         LockSection(lock, authenticator)
         BackupSection(backup, onPickBackup)
     }

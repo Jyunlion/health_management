@@ -13,6 +13,7 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.dayEnergy
 import io.github.jyunlion.healthhub.core.journal.dayNutrients
 import io.github.jyunlion.healthhub.core.journal.frequentMeals
@@ -88,6 +89,8 @@ data class EditorState(
 sealed interface JournalMessage {
     data class Logged(val entry: Entry) : JournalMessage
     data class Deleted(val entry: Entry) : JournalMessage
+    data class Saved(val entry: Entry, val isToday: Boolean) : JournalMessage
+    data class MealForgotten(val meal: SavedMeal) : JournalMessage
     data class Discarded(val editor: EditorState) : JournalMessage
     data object Failed : JournalMessage
 }
@@ -127,7 +130,11 @@ class JournalViewModel(
 
     val frequentMeals: StateFlow<List<EntryDetail.Meal>> = date
         .flatMapLatest { day -> repository.namedMealsSince(day.minusDays(FREQUENT_MEAL_DAYS)) }
-        .combine(slot) { meals, current -> frequentMeals(meals, current, FREQUENT_MEALS) }
+        .combine(repository.savedMeals(), ::Pair)
+        .combine(slot) { (eaten, saved), current -> frequentMeals(eaten, saved, current, FREQUENT_MEALS) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), emptyList())
+
+    val savedMeals: StateFlow<List<SavedMeal>> = repository.savedMeals()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), emptyList())
 
     fun refreshDate() {
@@ -150,6 +157,14 @@ class JournalViewModel(
 
     fun logAgain(meal: EntryDetail.Meal) {
         log(EntryRules.entryNow(newId(), meal.copy(slot = currentSlot()), now(), zone()))
+    }
+
+    fun logSaved(meal: SavedMeal) = logAgain(meal.toDetail(currentSlot()))
+
+    fun logNamed(name: String) = logAgain(EntryDetail.Meal(currentSlot(), name.trim().take(EntryRules.MAX_NAME_LENGTH)))
+
+    fun forgetMeal(meal: SavedMeal) {
+        write(JournalMessage.MealForgotten(meal)) { repository.forgetMeal(meal.name) }
     }
 
     private fun log(entry: Entry) {
@@ -201,7 +216,12 @@ class JournalViewModel(
         }
         val saved = editor.draft.copy(updatedAt = now())
         refreshDate()
-        write(JournalMessage.Logged(saved).takeIf { editor.isNew }, onSaved = { _editor.value = null }) {
+        val message = if (editor.isNew) {
+            JournalMessage.Logged(saved)
+        } else {
+            JournalMessage.Saved(saved, isToday = saved.date == currentDate())
+        }
+        write(message, onSaved = { _editor.value = null }) {
             repository.save(saved)
         }
     }
@@ -227,11 +247,12 @@ class JournalViewModel(
                 write(null) { repository.delete(message.entry.id) }
             }
             is JournalMessage.Deleted -> write(null) { repository.save(message.entry) }
+            is JournalMessage.MealForgotten -> write(null) { repository.keepMeal(message.meal) }
             is JournalMessage.Discarded -> {
                 _message.value = null
                 _editor.value = message.editor
             }
-            JournalMessage.Failed, null -> Unit
+            is JournalMessage.Saved, JournalMessage.Failed, null -> Unit
         }
     }
 

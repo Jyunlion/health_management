@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +35,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,8 +56,10 @@ import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Nutrients
+import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
+import io.github.jyunlion.healthhub.core.journal.searchMeals
 import io.github.jyunlion.healthhub.estimate.MealEstimate
 import java.math.BigDecimal
 import java.time.Instant
@@ -64,6 +68,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
+private const val MAX_SUGGESTIONS = 6
 private const val ENERGY_DIGITS = 6
 private const val STACKED_FONT_SCALE = 1.5f
 private val gramsPattern = Regex("""\d{0,4}(\.\d?)?""")
@@ -73,6 +78,7 @@ private val gramsPattern = Regex("""\d{0,4}(\.\d?)?""")
 fun EntryEditor(
     state: EditorState,
     meals: List<EntryDetail.Meal>,
+    savedMeals: List<SavedMeal>,
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
     onChange: (Entry) -> Unit,
@@ -87,7 +93,7 @@ fun EntryEditor(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        EntryForm(state, meals, saveFailed, onEstimate, onChange, onSave, onDelete)
+        EntryForm(state, meals, savedMeals, saveFailed, onEstimate, onChange, onSave, onDelete)
     }
 }
 
@@ -95,6 +101,7 @@ fun EntryEditor(
 fun EntryForm(
     state: EditorState,
     meals: List<EntryDetail.Meal>,
+    savedMeals: List<SavedMeal>,
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
     onChange: (Entry) -> Unit,
@@ -115,12 +122,12 @@ fun EntryForm(
             modifier = Modifier.semantics { heading() },
         )
         TimeField(draft.occurredAt, draft.zone, EntryProblem.TIME_IN_FUTURE in state.problems) {
-            onChange(draft.copy(occurredAt = it))
+            onChange(EntryRules.moved(draft, it))
         }
         when (val detail = draft.detail) {
             is EntryDetail.Meal -> {
                 state.estimate?.let { EstimateNote(it) }
-                MealFields(detail, meals, state.problems, onEstimate) { onChange(draft.copy(detail = it)) }
+                MealFields(detail, meals, savedMeals, state.problems, onEstimate) { onChange(draft.copy(detail = it)) }
             }
             is EntryDetail.Hunger -> LevelField(detail.level) {
                 onChange(draft.copy(detail = detail.copy(level = it)))
@@ -206,6 +213,7 @@ private fun EstimateNote(estimate: MealEstimate) {
 private fun MealFields(
     meal: EntryDetail.Meal,
     meals: List<EntryDetail.Meal>,
+    savedMeals: List<SavedMeal>,
     problems: Set<EntryProblem>,
     onEstimate: ((String) -> Unit)?,
     onChange: (EntryDetail.Meal) -> Unit,
@@ -229,11 +237,16 @@ private fun MealFields(
         },
         modifier = Modifier.fillMaxWidth(),
     )
-    if (meal.name.isBlank() && meals.isNotEmpty()) {
+    val suggestions = if (meal.name.isBlank()) {
+        meals
+    } else {
+        searchMeals(savedMeals, meal.name).map { it.toDetail(meal.slot) }.filter { it != meal }.take(MAX_SUGGESTIONS)
+    }
+    if (suggestions.isNotEmpty()) {
         Column {
-            FieldLabel(R.string.meals_recent)
+            FieldLabel(if (meal.name.isBlank()) R.string.meals_recent else R.string.meals_saved)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                meals.forEach { known ->
+                suggestions.forEach { known ->
                     AssistChip(
                         onClick = { onChange(known.copy(slot = meal.slot)) },
                         label = { Text(known.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -421,6 +434,7 @@ fun TimeField(at: Instant, zone: ZoneId, inFuture: Boolean, onChange: (Instant) 
     if (pickingDate) {
         val picker = rememberDatePickerState(
             initialSelectedDateMillis = local.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates = remember(zone) { UntilToday(zone) },
         )
         DatePickerDialog(
             onDismissRequest = { pickingDate = false },
@@ -461,3 +475,13 @@ private fun errorText(visible: Boolean, text: @Composable () -> String): (@Compo
     if (visible) ({ Text(text()) }) else null
 
 private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
+
+@OptIn(ExperimentalMaterial3Api::class)
+private class UntilToday(zone: ZoneId) : SelectableDates {
+    private val today = LocalDate.now(zone)
+
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+        Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate() <= today
+
+    override fun isSelectableYear(year: Int): Boolean = year <= today.year
+}

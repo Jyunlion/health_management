@@ -2,6 +2,7 @@ package io.github.jyunlion.healthhub.journal
 
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryKind
+import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
@@ -17,6 +18,12 @@ interface JournalRepository {
     fun namedMealsSince(from: LocalDate): Flow<List<Entry>>
 
     fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>>
+
+    fun savedMeals(): Flow<List<SavedMeal>>
+
+    suspend fun keepMeal(meal: SavedMeal)
+
+    suspend fun forgetMeal(name: String)
 
     suspend fun save(entry: Entry)
 

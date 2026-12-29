@@ -27,6 +27,9 @@
     <string name="energy_missing">%1$d 餐沒填熱量</string>
 
     <string name="message_logged">記下了「%1$s」</string>
+    <string name="message_saved">已儲存</string>
+    <string name="message_saved_on">已存到 %1$s</string>
+    <string name="message_meal_forgotten">從餐點庫移除了「%1$s」，紀錄不受影響</string>
     <string name="message_deleted">刪除了「%1$s」</string>
     <string name="message_discarded">沒有儲存修改</string>
     <string name="message_failed">沒有存成功，請再試一次</string>
@@ -45,6 +48,17 @@
     <string name="field_name">吃了什麼</string>
     <string name="field_energy">熱量（大卡）</string>
     <string name="meals_again">再記一次</string>
+    <string name="meals_find">找餐點</string>
+    <string name="meals_find_title">找餐點</string>
+    <string name="meals_keyword">打關鍵字，例如：牛肉</string>
+    <string name="meals_library_empty">記過名稱的餐點會存在這裡，下次打關鍵字就能帶出熱量與營養素。</string>
+    <string name="meals_no_match">還沒存過這道餐點</string>
+    <string name="meals_no_numbers">還沒填熱量</string>
+    <string name="meals_forget">移除</string>
+    <string name="meals_forget_named">從餐點庫移除「%1$s」</string>
+    <string name="meals_log_named">只記下「%1$s」</string>
+    <string name="meals_estimate_named">用 AI 估算「%1$s」</string>
+    <string name="meals_saved">存過的餐點</string>
     <string name="meals_recent">最近吃過</string>
     <string name="nutrients_label">營養素（克）</string>
     <string name="nutrients_add">加上蛋白質、碳水、脂肪</string>
@@ -52,9 +66,10 @@
     <string name="nutrient_protein">蛋白質</string>
     <string name="nutrient_carbs">碳水</string>
     <string name="nutrient_fat">脂肪</string>
-    <string name="nutrient_protein_value">蛋白質 %1$d 克</string>
-    <string name="nutrient_carbs_value">碳水 %1$d 克</string>
-    <string name="nutrient_fat_value">脂肪 %1$d 克</string>
+    <string name="nutrient_protein_value">蛋白質 %1$d</string>
+    <string name="nutrient_carbs_value">碳水 %1$d</string>
+    <string name="nutrient_fat_value">脂肪 %1$d</string>
+    <string name="nutrients_grams">%1$s 克</string>
     <string name="problem_nutrient">請輸入 0 到 %1$d 克之間的數字</string>
     <string name="field_energy_basis">熱量來源</string>
     <string name="field_level">程度</string>
@@ -83,6 +98,8 @@
     <string name="symptom_bloating">脹氣</string>
     <string name="symptom_stomach_pain">胃痛</string>
     <string name="symptom_nausea">噁心</string>
+    <string name="symptom_headache">頭痛</string>
+    <string name="symptom_fatigue">疲倦</string>
     <string name="symptom_other">其他</string>
 
     <string name="problem_future">時間不能晚於現在</string>
@@ -158,26 +175,26 @@
     <string name="health_connect_rationale">健康紀錄會讀取你允許的睡眠、步數、靜止心率、運動、距離和體重，用來顯示在首頁和歷史。\n\n資料只存在這支手機，以及你自己的 Google 備份；不會傳給開發者或其他服務，也不會寫入 Health Connect。\n\n你可以隨時在 Health Connect 或本 APP 的「設定」停止讀取。</string>
 
     <string name="source_manual">自己記錄</string>
-    <string name="weight_hidden">已隱藏</string>
     <string name="weight_none">還沒記錄</string>
     <string name="weight_add">記錄體重</string>
     <string name="field_weight">體重（公斤）</string>
     <string name="problem_weight">請輸入 %1$d 到 %2$d 之間的數字，例如 60.5</string>
 
     <string name="privacy_title">隱私</string>
+    <string name="privacy_where">紀錄存在這支手機，這個 APP 沒有自己的伺服器。除了你自己匯出的備份檔，紀錄只在兩種情況下離開手機：手機開啟 Google 備份時，加密備份到你的 Google 帳號；你按下 AI 估算時，把那一餐傳給 Claude。</string>
     <string name="estimate_heading">AI 估算餐點</string>
     <string name="estimate_intro">拍照或打一句話，由 Claude 估算熱量與營養素。結果只是估計，你確認後才會存。</string>
     <string name="estimate_set_up">設定 AI 估算</string>
     <string name="estimate_data">只有你按下估算時，才會把那一餐的照片或文字傳給 Anthropic，其他紀錄都不會傳。照片會先縮小並移除拍攝地點，這支 APP 不保存照片。\n\nAnthropic 一般最多保存 30 天，違反使用政策的內容可能更久；未經你同意不會用來訓練模型。\n\n費用由你的 Claude API 額度支付，每次大約 0.01 美元。隨時可以停用，停用後手機裡的金鑰會刪除。</string>
     <string name="estimate_retention_page">查看 Anthropic 的資料保存說明</string>
     <string name="estimate_open_page">到 Claude Console 建立金鑰</string>
+    <string name="estimate_steps">1. 登入 Claude Console，沒有帳號要先註冊。\n2. 確認帳號裡有 API 額度；部分訂閱方案有附，也可以儲值。\n3. 建立一組金鑰並複製，貼到下面。</string>
     <string name="estimate_key">Claude API 金鑰</string>
     <string name="estimate_start">開始使用</string>
     <string name="estimate_checking">正在確認金鑰…</string>
-    <string name="estimate_on">已啟用，首頁會多出「拍照估算」和「打字估算」。</string>
+    <string name="estimate_on">已啟用，首頁會多出「拍照估算」；在「找餐點」也能打字估算。</string>
     <string name="estimate_stop">停用並刪除金鑰</string>
     <string name="estimate_by_photo">拍照估算</string>
-    <string name="estimate_by_text">打字估算</string>
     <string name="estimate_from_editor">用 AI 估算</string>
     <string name="estimate_title">吃了什麼？</string>
     <string name="estimate_text">餐點與份量</string>

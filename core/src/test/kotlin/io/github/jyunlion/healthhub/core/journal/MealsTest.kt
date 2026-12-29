@@ -30,11 +30,58 @@ class MealsTest {
             meal("", 0),
             EntryRules.quickEntry("other", EntryKind.HUNGER, now, zone),
         )
-        val found = frequentMeals(entries, MealSlot.LUNCH, 5)
+        val saved = library(entries)
+        val found = frequentMeals(entries, saved, MealSlot.LUNCH, 5)
         assertEquals(listOf("便當", "牛肉麵", "豆漿"), found.map(EntryDetail.Meal::name))
         assertEquals(700, found.first().energy?.kcal)
         assertEquals(setOf(MealSlot.LUNCH), found.map(EntryDetail.Meal::slot).toSet())
-        assertEquals(1, frequentMeals(entries, MealSlot.LUNCH, 1).size)
+        assertEquals(1, frequentMeals(entries, saved, MealSlot.LUNCH, 1).size)
+    }
+
+    private fun library(entries: List<Entry>): List<SavedMeal> = buildMap<String, SavedMeal> {
+        entries.forEach { entry ->
+            val name = (entry.detail as? EntryDetail.Meal)?.name.orEmpty().trim()
+            savedMealAfter(get(name), entry)?.let { put(name, it) }
+        }
+    }.values.toList()
+
+    @Test
+    fun `a meal removed from the library is no longer suggested`() {
+        val entries = listOf(meal("便當", 1), meal("牛肉麵", 2))
+        val saved = library(entries).filter { it.name != "便當" }
+        assertEquals(listOf("牛肉麵"), frequentMeals(entries, saved, MealSlot.LUNCH, 5).map(EntryDetail.Meal::name))
+    }
+
+    @Test
+    fun `the library keeps the newest known numbers`() {
+        val first = savedMealAfter(null, meal("便當", 3, kcal = 700))
+        assertEquals(700, savedMealAfter(first, meal("便當", 1))?.energy?.kcal)
+        assertEquals(now.minusSeconds(86_400), savedMealAfter(first, meal("便當", 1))?.lastEatenAt)
+        assertEquals(650, savedMealAfter(first, meal("便當", 2, kcal = 650))?.energy?.kcal)
+        assertEquals(700, savedMealAfter(first, meal("便當", 9, kcal = 999))?.energy?.kcal)
+        assertEquals(null, savedMealAfter(null, meal(" ", 1)))
+        assertEquals(null, savedMealAfter(null, EntryRules.quickEntry("id", EntryKind.HUNGER, now, zone)))
+    }
+
+    @Test
+    fun `keywords match any part of a name in any width and case`() {
+        val meals = library(listOf(meal("紅燒牛肉麵", 1), meal("牛肉", 5), meal("牛肉飯", 3), meal("Ｌatte 咖啡", 2)))
+        fun names(keywords: String) = searchMeals(meals, keywords).map(SavedMeal::name)
+        assertEquals(listOf("牛肉", "牛肉飯", "紅燒牛肉麵"), names("牛肉"))
+        assertEquals(listOf("紅燒牛肉麵"), names("麵 牛"))
+        assertEquals(listOf("Ｌatte 咖啡"), names("LATTE"))
+        assertEquals(emptyList<String>(), names("壽司"))
+        assertEquals(4, names(" ").size)
+        assertEquals("牛肉", meals.named("牛 肉")?.name)
+    }
+
+    @Test
+    fun `moving a meal to another time moves an untouched slot with it`() {
+        val snack = EntryRules.quickEntry("id", EntryKind.MEAL, Instant.parse("2026-03-10T07:15:00Z"), zone)
+        val noon = Instant.parse("2026-03-10T04:05:00Z")
+        assertEquals(MealSlot.LUNCH, (EntryRules.moved(snack, noon).detail as EntryDetail.Meal).slot)
+        val chosen = snack.copy(detail = EntryDetail.Meal(MealSlot.DINNER))
+        assertEquals(MealSlot.DINNER, (EntryRules.moved(chosen, noon).detail as EntryDetail.Meal).slot)
     }
 
     @Test

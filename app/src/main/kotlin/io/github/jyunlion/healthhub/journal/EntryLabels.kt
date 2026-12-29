@@ -93,6 +93,8 @@ val Symptom.label: Int
         Symptom.BLOATING -> R.string.symptom_bloating
         Symptom.STOMACH_PAIN -> R.string.symptom_stomach_pain
         Symptom.NAUSEA -> R.string.symptom_nausea
+        Symptom.HEADACHE -> R.string.symptom_headache
+        Symptom.FATIGUE -> R.string.symptom_fatigue
         Symptom.OTHER -> R.string.symptom_other
     }
 
@@ -117,7 +119,7 @@ fun Nutrients.text(): String = listOfNotNull(
     protein?.let { stringResource(R.string.nutrient_protein_value, it.roundToInt()) },
     carbs?.let { stringResource(R.string.nutrient_carbs_value, it.roundToInt()) },
     fat?.let { stringResource(R.string.nutrient_fat_value, it.roundToInt()) },
-).joinToString("、")
+).joinToString("、").let { if (it.isEmpty()) it else stringResource(R.string.nutrients_grams, it) }
 
 @Composable
 fun Entry.summary(showsEnergy: Boolean = true): String {

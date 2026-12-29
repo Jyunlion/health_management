@@ -6,9 +6,15 @@ import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
+import io.github.jyunlion.healthhub.core.journal.SavedMeal
+import io.github.jyunlion.healthhub.core.journal.savedMealAfter
 import io.github.jyunlion.healthhub.weight.WeightDao
 import io.github.jyunlion.healthhub.weight.WeightRow
 import java.time.LocalDate
@@ -52,19 +58,55 @@ interface EntryDao {
     @Upsert
     suspend fun upsert(row: EntryRow)
 
+    @Query("SELECT * FROM meals ORDER BY last_eaten_at DESC")
+    fun meals(): Flow<List<MealRow>>
+
+    @Query("SELECT * FROM meals WHERE name = :name")
+    suspend fun meal(name: String): MealRow?
+
+    @Upsert
+    suspend fun upsertMeal(row: MealRow)
+
+    @Query("DELETE FROM meals WHERE name = :name")
+    suspend fun deleteMeal(name: String)
+
+    @Transaction
+    suspend fun save(entry: Entry) {
+        upsert(entry.toRow())
+        val name = (entry.detail as? EntryDetail.Meal)?.name?.trim().orEmpty()
+        if (name.isNotEmpty()) savedMealAfter(meal(name)?.toSavedMeal(), entry)?.let { upsertMeal(it.toRow()) }
+    }
+
     @Query("DELETE FROM entries WHERE id = :id")
     suspend fun delete(id: String)
 }
 
 @Database(
-    entities = [EntryRow::class, WeightRow::class],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    entities = [EntryRow::class, WeightRow::class, MealRow::class],
+    version = 4,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4, spec = FillMeals::class),
+    ],
 )
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun entries(): EntryDao
 
     abstract fun weights(): WeightDao
+}
+
+class FillMeals : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "INSERT OR REPLACE INTO meals " +
+                "(name, energy_kcal, energy_basis, protein_g, carbs_g, fat_g, last_eaten_at) " +
+                "SELECT TRIM(meal_name), energy_kcal, energy_basis, protein_g, carbs_g, fat_g, " +
+                "(SELECT MAX(same.occurred_at) FROM entries same WHERE TRIM(same.meal_name) = TRIM(entries.meal_name)) " +
+                "FROM entries WHERE kind = 'MEAL' AND TRIM(meal_name) != '' " +
+                "ORDER BY COALESCE(energy_kcal, protein_g, carbs_g, fat_g) IS NOT NULL, occurred_at",
+        )
+    }
 }
 
 class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
@@ -85,7 +127,13 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
             rows.map { KindCount(LocalDate.parse(it.localDate), EntryKind.valueOf(it.kind), it.count) }
         }
 
-    override suspend fun save(entry: Entry) = dao.upsert(entry.toRow())
+    override fun savedMeals(): Flow<List<SavedMeal>> = dao.meals().map { rows -> rows.map(MealRow::toSavedMeal) }
+
+    override suspend fun keepMeal(meal: SavedMeal) = dao.upsertMeal(meal.toRow())
+
+    override suspend fun forgetMeal(name: String) = dao.deleteMeal(name)
+
+    override suspend fun save(entry: Entry) = dao.save(entry)
 
     override suspend fun delete(id: String) = dao.delete(id)
 }

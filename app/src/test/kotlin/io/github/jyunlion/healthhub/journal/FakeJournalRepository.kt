@@ -4,6 +4,8 @@ import android.database.sqlite.SQLiteException
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
+import io.github.jyunlion.healthhub.core.journal.SavedMeal
+import io.github.jyunlion.healthhub.core.journal.savedMealAfter
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.update
 
 class FakeJournalRepository : JournalRepository {
     val stored = MutableStateFlow<Map<String, Entry>>(emptyMap())
+    val meals = MutableStateFlow<Map<String, SavedMeal>>(emptyMap())
     var failing = false
 
     override fun entriesOn(date: LocalDate): Flow<List<Entry>> = stored.map { all ->
@@ -38,9 +41,19 @@ class FakeJournalRepository : JournalRepository {
             .map { (key, count) -> KindCount(key.first, key.second, count) }
     }
 
+    override fun savedMeals(): Flow<List<SavedMeal>> = meals.map { all ->
+        all.values.sortedByDescending(SavedMeal::lastEatenAt)
+    }
+
+    override suspend fun keepMeal(meal: SavedMeal) = meals.update { it + (meal.name to meal) }
+
+    override suspend fun forgetMeal(name: String) = meals.update { it - name }
+
     override suspend fun save(entry: Entry) {
         if (failing) throw SQLiteException("disk full")
         stored.update { it + (entry.id to entry) }
+        val name = (entry.detail as? EntryDetail.Meal)?.name.orEmpty().trim()
+        savedMealAfter(meals.value[name], entry)?.let { keepMeal(it) }
     }
 
     override suspend fun delete(id: String) {

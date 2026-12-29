@@ -4,10 +4,12 @@ import android.net.Uri
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -187,6 +189,8 @@ class JournalAppTest {
         launch()
         tap("歷史")
         tap("看長期變化")
+        compose.onNodeWithText("這段期間沒有資料").assertIsDisplayed()
+        tap("睡眠")
         compose.onNodeWithText("平均 7 小時 12 分").assertIsDisplayed()
         tap("步數")
         compose.onNodeWithText("平均 6,123 步").assertIsDisplayed()
@@ -197,6 +201,22 @@ class JournalAppTest {
         compose.onNodeWithText("這段期間沒有資料").assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithText("看長期變化").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a day with only other kinds counts as not recorded, not as zero times`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        runBlocking {
+            repository.save(EntryRules.quickEntry("today", EntryKind.DISCOMFORT, now, zone))
+            repository.save(EntryRules.quickEntry("before", EntryKind.MEAL, now.minusSeconds(86_400), zone))
+        }
+        launch()
+        tap("歷史")
+        tap("看長期變化")
+        tap("不舒服")
+        compose.onNodeWithText("30 天中有 1 天有記錄", substring = true).assertIsDisplayed()
+        compose.onNode(hasText("3 月 9 日（一）") and hasText("沒有資料")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("0 次", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -231,7 +251,7 @@ class JournalAppTest {
         }
         launch()
         compose.onNode(hasText("便當") and hasText("午餐")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("已隱藏").assertExists()
+        compose.onNodeWithText("記錄體重").assertExists()
         compose.onNodeWithText("60.5", substring = true).assertDoesNotExist()
         compose.onNodeWithText("700", substring = true).assertDoesNotExist()
         tap("歷史")
@@ -256,7 +276,7 @@ class JournalAppTest {
         compose.onNodeWithText("記下了「便當」").assertIsDisplayed()
         val again = repository.stored.value.values.single { it.id != "old" }
         assertEquals(eaten.copy(slot = MealSlot.LUNCH), again.detail)
-        compose.onNodeWithText("1 餐的營養素：蛋白質 30 克、碳水 90 克", substring = true).assertExists()
+        compose.onNodeWithText("1 餐的營養素：蛋白質 30、碳水 90 克", substring = true).assertExists()
     }
 
     @Test
@@ -282,7 +302,8 @@ class JournalAppTest {
         estimates = estimatesWith(estimator, FakeApiKeyStore("good"))
         launch()
         repeat(2) { estimator.results += EstimateResult.Estimated(sampleEstimate) }
-        tap("打字估算")
+        tap("找餐點")
+        tap("用 AI 估算")
         compose.onNodeWithText("餐點與份量").performTextInput("一碗牛肉麵")
         tap("估算")
         compose.waitForIdle()
@@ -339,5 +360,68 @@ class JournalAppTest {
         tap("吃了東西")
         tap("補充")
         compose.onNodeWithText("用 AI 估算").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a keyword brings back a saved meal with its numbers`() {
+        val eaten = EntryDetail.Meal(MealSlot.LUNCH, "紅燒牛肉麵", Energy(650, EnergyBasis.AI), Nutrients(protein = 30.0))
+        runBlocking {
+            repository.save(EntryRules.entryNow("old", eaten, now.minusSeconds(86_400L * 200), ZoneId.of("Asia/Taipei")))
+        }
+        launch()
+        tap("找餐點")
+        compose.onNode(hasSetTextAction()).performTextInput("牛肉")
+        compose.onNodeWithText("約 650 大卡、蛋白質 30 克").assertExists()
+        tap("紅燒牛肉麵")
+        compose.waitForIdle()
+        assertEquals(eaten, repository.stored.value.values.single { it.id != "old" }.detail)
+    }
+
+    @Test
+    fun `a meal can leave the library and come back`() {
+        runBlocking {
+            val eaten = EntryDetail.Meal(MealSlot.LUNCH, "便當", Energy(700, EnergyBasis.LABEL))
+            repository.save(EntryRules.entryNow("old", eaten, now.minusSeconds(86_400), ZoneId.of("Asia/Taipei")))
+        }
+        launch()
+        tap("找餐點")
+        compose.onNodeWithContentDescription("從餐點庫移除「便當」").performClick()
+        compose.waitForIdle()
+        assertEquals(0, repository.meals.value.size)
+        assertEquals(1, repository.stored.value.size)
+        tap("復原")
+        compose.waitForIdle()
+        assertEquals(700, repository.meals.value.getValue("便當").energy?.kcal)
+    }
+
+    @Test
+    fun `an unknown meal can be logged by name only`() {
+        launch()
+        tap("找餐點")
+        compose.onNodeWithText("記過名稱的餐點會存在這裡", substring = true).assertExists()
+        compose.onNode(hasSetTextAction()).performTextInput("壽司")
+        tap("只記下「壽司」")
+        compose.waitForIdle()
+        assertEquals(EntryDetail.Meal(MealSlot.LUNCH, "壽司"), repository.stored.value.values.single().detail)
+    }
+
+    @Test
+    fun `typing a name in the editor offers saved meals`() {
+        runBlocking {
+            val eaten = EntryDetail.Meal(MealSlot.DINNER, "紅燒牛肉麵", Energy(650, EnergyBasis.ESTIMATE))
+            repository.save(EntryRules.entryNow("old", eaten, now.minusSeconds(86_400), ZoneId.of("Asia/Taipei")))
+        }
+        launch()
+        tap("吃了東西")
+        tap("補充")
+        compose.onNodeWithText("吃了什麼").performTextInput("牛")
+        compose.onAllNodes(hasText("紅燒牛肉麵") and hasClickAction()).onLast().performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("已儲存").assertIsDisplayed()
+        assertEquals(
+            EntryDetail.Meal(MealSlot.LUNCH, "紅燒牛肉麵", Energy(650, EnergyBasis.ESTIMATE)),
+            repository.stored.value.values.single { it.id != "old" }.detail,
+        )
     }
 }

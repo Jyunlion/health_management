@@ -70,6 +70,8 @@ fun JournalApp(
     val history by viewModel.history.collectAsStateWithLifecycle()
     val numbers by home.numbers.collectAsStateWithLifecycle()
     val meals by viewModel.frequentMeals.collectAsStateWithLifecycle()
+    val savedMeals by viewModel.savedMeals.collectAsStateWithLifecycle()
+    var findingMeal by rememberSaveable { mutableStateOf(false) }
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val estimateSetup by estimates.setup.collectAsStateWithLifecycle()
@@ -114,7 +116,8 @@ fun JournalApp(
                 meals = meals,
                 onLog = viewModel::log,
                 onLogAgain = viewModel::logAgain,
-                estimating = if (canEstimate) EstimateActions(onTakePhoto) { estimates.describe() } else null,
+                onEstimatePhoto = onTakePhoto.takeIf { canEstimate },
+                onFindMeal = { findingMeal = true },
                 onOpen = viewModel::edit,
                 onAddWeight = weights::add,
                 modifier = Modifier.padding(padding),
@@ -141,10 +144,25 @@ fun JournalApp(
         }
     }
 
+    if (findingMeal) {
+        fun close(action: () -> Unit) {
+            findingMeal = false
+            action()
+        }
+        MealSearchSheet(
+            meals = savedMeals,
+            onLog = { close { viewModel.logSaved(it) } },
+            onLogNamed = { close { viewModel.logNamed(it) } },
+            onEstimate = if (canEstimate) { text -> close { estimates.describe(text) } } else null,
+            onForget = { close { viewModel.forgetMeal(it) } },
+            onDismiss = { findingMeal = false },
+        )
+    }
     editor?.let { state ->
         EntryEditor(
             state = state,
             meals = meals,
+            savedMeals = savedMeals,
             saveFailed = message == JournalMessage.Failed,
             onEstimate = if (canEstimate) estimates::describe else null,
             onChange = viewModel::change,
@@ -192,6 +210,12 @@ internal fun JournalMessageBar(
         is JournalMessage.Logged ->
             stringResource(R.string.message_logged, message.entry.loggedName())
         is JournalMessage.Deleted -> stringResource(R.string.message_deleted, message.entry.title())
+        is JournalMessage.Saved -> if (message.isToday) {
+            stringResource(R.string.message_saved)
+        } else {
+            stringResource(R.string.message_saved_on, message.entry.date.dateText())
+        }
+        is JournalMessage.MealForgotten -> stringResource(R.string.message_meal_forgotten, message.meal.name)
         is JournalMessage.Discarded -> stringResource(R.string.message_discarded)
         JournalMessage.Failed -> stringResource(R.string.message_failed)
     }
@@ -201,9 +225,9 @@ internal fun JournalMessageBar(
                 MessageAction(R.string.action_undo, onUndo)
                 if (onDetail != null) MessageAction(R.string.action_detail) { onDetail(message.entry) }
             }
-            is JournalMessage.Deleted -> MessageAction(R.string.action_undo, onUndo)
+            is JournalMessage.Deleted, is JournalMessage.MealForgotten -> MessageAction(R.string.action_undo, onUndo)
             is JournalMessage.Discarded -> MessageAction(R.string.action_resume, onUndo)
-            JournalMessage.Failed -> Unit
+            is JournalMessage.Saved, JournalMessage.Failed -> Unit
         }
     }
 }
