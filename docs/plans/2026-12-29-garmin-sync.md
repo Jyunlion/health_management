@@ -2,7 +2,7 @@
 
 - 日期：2026-12-29
 - 狀態：完成
-- PR：待補
+- PR：[#11](https://github.com/Jyunlion/health_management/pull/11)
 
 ## 目標
 用使用者自己的 Garmin 個人 API 金鑰，把睡眠、步數、靜止心率、運動與體重同步到手機，並在首頁與歷史顯示。
