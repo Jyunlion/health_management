@@ -63,6 +63,7 @@ fun JournalApp(
     val today by viewModel.today.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val numbers by home.numbers.collectAsStateWithLifecycle()
+    val meals by viewModel.frequentMeals.collectAsStateWithLifecycle()
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val weightDraft by weights.draft.collectAsStateWithLifecycle()
@@ -95,7 +96,9 @@ fun JournalApp(
             Tab.LOG -> LogScreen(
                 state = today,
                 numbers = numbers,
+                meals = meals,
                 onLog = viewModel::log,
+                onLogAgain = viewModel::logAgain,
                 onOpen = viewModel::edit,
                 onAddWeight = weights::add,
                 modifier = Modifier.padding(padding),
@@ -125,6 +128,7 @@ fun JournalApp(
     editor?.let { state ->
         EntryEditor(
             state = state,
+            meals = meals,
             saveFailed = message == JournalMessage.Failed,
             onChange = viewModel::change,
             onSave = viewModel::saveEdit,
@@ -153,7 +157,7 @@ internal fun JournalMessageBar(
 ) {
     val text = when (message) {
         is JournalMessage.Logged ->
-            stringResource(R.string.message_logged, stringResource(message.entry.detail.kind.label))
+            stringResource(R.string.message_logged, message.entry.loggedName())
         is JournalMessage.Deleted -> stringResource(R.string.message_deleted, message.entry.title())
         is JournalMessage.Discarded -> stringResource(R.string.message_discarded)
         JournalMessage.Failed -> stringResource(R.string.message_failed)

@@ -4,11 +4,16 @@ import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jyunlion.healthhub.core.journal.DayEnergy
+import io.github.jyunlion.healthhub.core.journal.DayNutrients
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
+import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.dayEnergy
+import io.github.jyunlion.healthhub.core.journal.dayNutrients
+import io.github.jyunlion.healthhub.core.journal.frequentMeals
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
@@ -60,6 +65,7 @@ data class TodayState(
     val date: LocalDate,
     val entries: List<Entry>,
     val energy: DayEnergy,
+    val nutrients: DayNutrients?,
     val weight: ShownWeight?,
     val synced: SyncedSummary?,
 )
@@ -87,6 +93,7 @@ class JournalViewModel(
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
     private val date = MutableStateFlow(currentDate())
+    private val slot = MutableStateFlow(currentSlot())
     private val historyDays = MutableStateFlow(HISTORY_PAGE)
     private val historyFilter = MutableStateFlow<EntryKind?>(null)
     private var lastLogged: Entry? = null
@@ -100,7 +107,7 @@ class JournalViewModel(
     val today: StateFlow<TodayState?> = date
         .flatMapLatest { day ->
             combine(repository.entriesOn(day), latestWeight(), syncedSummary(day)) { entries, weight, synced ->
-                TodayState(day, entries, dayEnergy(entries), weight, synced)
+                TodayState(day, entries, dayEnergy(entries), dayNutrients(entries), weight, synced)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
@@ -109,8 +116,14 @@ class JournalViewModel(
         .flatMapLatest { (filter, days) -> if (filter == null) allHistory(days) else historyOf(filter, days) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
+    val frequentMeals: StateFlow<List<EntryDetail.Meal>> = date
+        .flatMapLatest { day -> repository.namedMealsSince(day.minusDays(FREQUENT_MEAL_DAYS)) }
+        .combine(slot) { meals, current -> frequentMeals(meals, current, FREQUENT_MEALS) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), emptyList())
+
     fun refreshDate() {
         date.value = currentDate()
+        slot.value = currentSlot()
     }
 
     fun showMoreHistory() {
@@ -123,9 +136,15 @@ class JournalViewModel(
     }
 
     fun log(kind: EntryKind) {
-        val time = now()
-        if (EntryRules.isAccidentalRepeat(lastLogged, kind, time)) return
-        val entry = EntryRules.quickEntry(newId(), kind, time, zone())
+        log(EntryRules.quickEntry(newId(), kind, now(), zone()))
+    }
+
+    fun logAgain(meal: EntryDetail.Meal) {
+        log(EntryRules.entryNow(newId(), meal.copy(slot = currentSlot()), now(), zone()))
+    }
+
+    private fun log(entry: Entry) {
+        if (EntryRules.isAccidentalRepeat(lastLogged, entry)) return
         lastLogged = entry
         refreshDate()
         write(JournalMessage.Logged(entry), onFailed = { lastLogged = null }) { repository.save(entry) }
@@ -267,8 +286,12 @@ class JournalViewModel(
 
     private fun currentDate(): LocalDate = now().atZone(zone()).toLocalDate()
 
+    private fun currentSlot(): MealSlot = EntryRules.mealSlotAt(now().atZone(zone()).toLocalTime())
+
     private companion object {
         const val HISTORY_PAGE = 30
+        const val FREQUENT_MEAL_DAYS = 60L
+        const val FREQUENT_MEALS = 6
         const val STOP_AFTER_MILLIS = 5_000L
     }
 }

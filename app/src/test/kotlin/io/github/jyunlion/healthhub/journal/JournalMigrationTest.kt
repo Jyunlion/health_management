@@ -9,6 +9,7 @@ import io.github.jyunlion.healthhub.core.journal.Energy
 import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.Trigger
 import io.github.jyunlion.healthhub.weight.RoomWeightRepository
 import io.github.jyunlion.healthhub.weight.weightAt
@@ -65,6 +66,11 @@ class JournalMigrationTest {
             entries.map { it.detail },
         )
         assertEquals("note", entries.first().note)
+        val withNutrients = entries.first().copy(
+            detail = EntryDetail.Meal(MealSlot.LUNCH, "便當", nutrients = Nutrients(protein = 20.5, fat = 0.0)),
+        )
+        RoomJournalRepository(database.entries()).save(withNutrients)
+        assertEquals(withNutrients, RoomJournalRepository(database.entries()).recentDays(5).first().first())
 
         val weights = RoomWeightRepository(database.weights())
         val older = weightAt(noon.minusSeconds(86_400L * 3), 61.2)

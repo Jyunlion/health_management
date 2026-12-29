@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -36,10 +37,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Energy
@@ -49,8 +52,10 @@ import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -58,11 +63,14 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 private const val ENERGY_DIGITS = 6
+private const val STACKED_FONT_SCALE = 1.5f
+private val gramsPattern = Regex("""\d{0,4}(\.\d?)?""")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryEditor(
     state: EditorState,
+    meals: List<EntryDetail.Meal>,
     saveFailed: Boolean,
     onChange: (Entry) -> Unit,
     onSave: () -> Unit,
@@ -76,13 +84,14 @@ fun EntryEditor(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        EntryForm(state, saveFailed, onChange, onSave, onDelete)
+        EntryForm(state, meals, saveFailed, onChange, onSave, onDelete)
     }
 }
 
 @Composable
 fun EntryForm(
     state: EditorState,
+    meals: List<EntryDetail.Meal>,
     saveFailed: Boolean,
     onChange: (Entry) -> Unit,
     onSave: () -> Unit,
@@ -105,7 +114,7 @@ fun EntryForm(
             onChange(draft.copy(occurredAt = it))
         }
         when (val detail = draft.detail) {
-            is EntryDetail.Meal -> MealFields(detail, state.problems) { onChange(draft.copy(detail = it)) }
+            is EntryDetail.Meal -> MealFields(detail, meals, state.problems) { onChange(draft.copy(detail = it)) }
             is EntryDetail.Hunger -> LevelField(detail.level) {
                 onChange(draft.copy(detail = detail.copy(level = it)))
             }
@@ -164,6 +173,7 @@ fun EntryForm(
 @Composable
 private fun MealFields(
     meal: EntryDetail.Meal,
+    meals: List<EntryDetail.Meal>,
     problems: Set<EntryProblem>,
     onChange: (EntryDetail.Meal) -> Unit,
 ) {
@@ -186,12 +196,25 @@ private fun MealFields(
         },
         modifier = Modifier.fillMaxWidth(),
     )
+    if (meal.name.isBlank() && meals.isNotEmpty()) {
+        Column {
+            FieldLabel(R.string.meals_recent)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                meals.forEach { known ->
+                    AssistChip(
+                        onClick = { onChange(known.copy(slot = meal.slot)) },
+                        label = { Text(known.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    )
+                }
+            }
+        }
+    }
     val energyInvalid = EntryProblem.ENERGY_OUT_OF_RANGE in problems
     OutlinedTextField(
         value = meal.energy?.kcal?.toString().orEmpty(),
         onValueChange = { text ->
             val kcal = text.filter(Char::isDigit).take(ENERGY_DIGITS).toIntOrNull()
-            onChange(meal.copy(energy = kcal?.let { Energy(it, meal.energy?.basis ?: EnergyBasis.ESTIMATE) }))
+            onChange(meal.copy(energy = kcal?.let { Energy(it, meal.energy?.basis.typedBasis()) }))
         },
         label = { Text(stringResource(R.string.field_energy)) },
         singleLine = true,
@@ -205,13 +228,85 @@ private fun MealFields(
     meal.energy?.let { energy ->
         ChipField(
             label = R.string.field_energy_basis,
-            options = EnergyBasis.entries,
+            options = EnergyBasis.entries.filter { it != EnergyBasis.AI || energy.basis == it },
             text = { stringResource(it.label) },
             isSelected = { it == energy.basis },
             onSelect = { onChange(meal.copy(energy = energy.copy(basis = it))) },
         )
     }
+    NutrientFields(meal.nutrients, EntryProblem.NUTRIENT_OUT_OF_RANGE in problems) {
+        onChange(meal.copy(nutrients = it))
+    }
 }
+
+private fun EnergyBasis?.typedBasis(): EnergyBasis =
+    if (this == null || this == EnergyBasis.AI) EnergyBasis.ESTIMATE else this
+
+@Composable
+private fun NutrientFields(nutrients: Nutrients, outOfRange: Boolean, onChange: (Nutrients) -> Unit) {
+    var opened by rememberSaveable { mutableStateOf(false) }
+    if (nutrients.isEmpty && !opened) {
+        TextButton(onClick = { opened = true }) { Text(stringResource(R.string.nutrients_add)) }
+        return
+    }
+    Column {
+        FieldLabel(R.string.nutrients_label)
+        val fields: List<@Composable (Modifier) -> Unit> = listOf(
+            { GramsField(R.string.nutrient_protein, nutrients.protein, outOfRange, it) { value ->
+                onChange(nutrients.copy(protein = value))
+            } },
+            { GramsField(R.string.nutrient_carbs, nutrients.carbs, outOfRange, it) { value ->
+                onChange(nutrients.copy(carbs = value))
+            } },
+            { GramsField(R.string.nutrient_fat, nutrients.fat, outOfRange, it) { value ->
+                onChange(nutrients.copy(fat = value))
+            } },
+        )
+        if (LocalDensity.current.fontScale >= STACKED_FONT_SCALE) {
+            fields.forEach { it(Modifier.fillMaxWidth()) }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                fields.forEach { it(Modifier.weight(1f)) }
+            }
+        }
+        if (outOfRange) {
+            Text(
+                text = stringResource(R.string.problem_nutrient, EntryRules.NUTRIENT_RANGE.endInclusive.toInt()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GramsField(
+    @StringRes label: Int,
+    grams: Double?,
+    outOfRange: Boolean,
+    modifier: Modifier,
+    onChange: (Double?) -> Unit,
+) {
+    var typed by rememberSaveable { mutableStateOf(grams.asTyped()) }
+    val text = if (typed.toDoubleOrNull() == grams) typed else grams.asTyped()
+    OutlinedTextField(
+        value = text,
+        onValueChange = { entered ->
+            val accepted = entered.replace(',', '.')
+            if (accepted.matches(gramsPattern)) {
+                typed = accepted
+                onChange(accepted.toDoubleOrNull())
+            }
+        },
+        label = { Text(stringResource(label), maxLines = 1) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        isError = outOfRange && grams != null && grams !in EntryRules.NUTRIENT_RANGE,
+        modifier = modifier,
+    )
+}
+
+private fun Double?.asTyped(): String = this?.let { BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() }.orEmpty()
 
 @Composable
 private fun LevelField(level: Int?, onChange: (Int?) -> Unit) {

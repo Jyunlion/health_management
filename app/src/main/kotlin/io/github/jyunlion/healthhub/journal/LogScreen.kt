@@ -2,6 +2,7 @@ package io.github.jyunlion.healthhub.journal
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,9 +35,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.DayEnergy
+import io.github.jyunlion.healthhub.core.journal.DayNutrients
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
@@ -47,7 +51,9 @@ private const val TINT_ALPHA = 0.16f
 fun LogScreen(
     state: TodayState?,
     numbers: HomeNumbers,
+    meals: List<EntryDetail.Meal>,
     onLog: (EntryKind) -> Unit,
+    onLogAgain: (EntryDetail.Meal) -> Unit,
     onOpen: (Entry) -> Unit,
     onAddWeight: () -> Unit,
     modifier: Modifier = Modifier,
@@ -67,6 +73,7 @@ fun LogScreen(
             )
             Spacer(Modifier.height(16.dp))
             KindButtons(onLog, Modifier.padding(horizontal = 20.dp))
+            if (meals.isNotEmpty()) MealShortcuts(meals, onLogAgain, Modifier.padding(horizontal = 20.dp))
             Spacer(Modifier.height(28.dp))
         }
         if (state != null) {
@@ -82,7 +89,7 @@ fun LogScreen(
                 DayStrip(entries, Modifier.padding(horizontal = 20.dp))
                 Spacer(Modifier.height(12.dp))
                 if (numbers.energy && entries.any { it.detail is EntryDetail.Meal }) {
-                    EnergyLine(state.energy, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                    EnergyLine(state.energy, state.nutrients, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                 }
                 LatestWeightLine(
                     weight = state.weight,
@@ -132,6 +139,33 @@ private fun KindButtons(onLog: (EntryKind) -> Unit, modifier: Modifier = Modifie
 }
 
 @Composable
+private fun MealShortcuts(
+    meals: List<EntryDetail.Meal>,
+    onLogAgain: (EntryDetail.Meal) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    Column(modifier.padding(top = 16.dp)) {
+        Text(
+            text = stringResource(R.string.meals_again),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), maxLines = 2) {
+            meals.forEach { meal ->
+                AssistChip(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onLogAgain(meal)
+                    },
+                    label = { Text(meal.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun KindButton(kind: EntryKind, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     val color = kind.color
@@ -158,16 +192,19 @@ private fun KindButton(kind: EntryKind, onClick: () -> Unit, modifier: Modifier 
 }
 
 @Composable
-private fun EnergyLine(energy: DayEnergy, modifier: Modifier = Modifier) {
+private fun EnergyLine(energy: DayEnergy, nutrients: DayNutrients?, modifier: Modifier = Modifier) {
     FactLine(
         label = stringResource(R.string.energy_label),
         value = energy.kcal?.let { energyText(it, energy.includesEstimate) }
             ?: stringResource(R.string.energy_unknown),
-        note = if (energy.kcal != null && energy.mealsWithoutEnergy > 0) {
-            stringResource(R.string.energy_missing, energy.mealsWithoutEnergy)
-        } else {
-            null
-        },
+        note = listOfNotNull(
+            if (energy.kcal != null && energy.mealsWithoutEnergy > 0) {
+                stringResource(R.string.energy_missing, energy.mealsWithoutEnergy)
+            } else {
+                null
+            },
+            nutrients?.let { stringResource(R.string.nutrients_of_meals, it.meals, it.total.text()) },
+        ).joinToString("\n").ifEmpty { null },
         modifier = modifier,
     )
 }
