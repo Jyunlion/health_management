@@ -15,12 +15,17 @@ import io.github.jyunlion.healthhub.journal.RoomJournalRepository
 import io.github.jyunlion.healthhub.synced.RoomSyncedRepository
 import io.github.jyunlion.healthhub.synced.SyncedDatabase
 import io.github.jyunlion.healthhub.synced.SyncedRepository
+import io.github.jyunlion.healthhub.weight.RoomWeightRepository
+import io.github.jyunlion.healthhub.weight.WeightRepository
 
 class HealthHubApp : Application() {
-    val journalRepository: JournalRepository by lazy {
-        val database = Room.databaseBuilder(this, JournalDatabase::class.java, "journal.db").build()
-        RoomJournalRepository(database.entries())
+    private val journalDatabase by lazy {
+        Room.databaseBuilder(this, JournalDatabase::class.java, "journal.db").build()
     }
+
+    val journalRepository: JournalRepository by lazy { RoomJournalRepository(journalDatabase.entries()) }
+
+    val weightRepository: WeightRepository by lazy { RoomWeightRepository(journalDatabase.weights()) }
 
     val syncedRepository: SyncedRepository by lazy {
         val database = Room.databaseBuilder(this, SyncedDatabase::class.java, "synced.db").build()

@@ -48,6 +48,7 @@ fun LogScreen(
     state: TodayState?,
     onLog: (EntryKind) -> Unit,
     onOpen: (Entry) -> Unit,
+    onAddWeight: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val entries = state?.entries.orEmpty()
@@ -82,6 +83,7 @@ fun LogScreen(
                 if (entries.any { it.detail is EntryDetail.Meal }) {
                     EnergyLine(state.energy, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                 }
+                LatestWeightLine(state.weight, state.date, onAddWeight, Modifier.padding(start = 20.dp, end = 8.dp))
                 state.synced?.let { SyncedLines(it, Modifier.padding(horizontal = 20.dp)) }
                 if (entries.isEmpty()) {
                     Text(

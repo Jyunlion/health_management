@@ -10,6 +10,8 @@ import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
 import io.github.jyunlion.healthhub.synced.sampleDay
+import io.github.jyunlion.healthhub.weight.FakeWeightRepository
+import io.github.jyunlion.healthhub.weight.weightAt
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -36,6 +38,7 @@ class JournalViewModelTest {
     private val zone = ZoneId.of("Asia/Taipei")
     private val repository = FakeJournalRepository()
     private val synced = FakeSyncedRepository()
+    private val weights = FakeWeightRepository()
     private var now = Instant.parse("2026-03-10T04:00:00Z")
     private var nextId = 0
 
@@ -45,7 +48,7 @@ class JournalViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = JournalViewModel(repository, synced, { now }, { zone }, { "id-${nextId++}" })
+    private fun viewModel() = JournalViewModel(repository, synced, weights, { now }, { zone }, { "id-${nextId++}" })
 
     private fun TestScope.started(): JournalViewModel = viewModel().also { model ->
         backgroundScope.launch(dispatcher) { model.today.collect {} }
@@ -203,5 +206,18 @@ class JournalViewModelTest {
         assertEquals(1, state?.days?.first()?.entries?.size)
         assertEquals(sampleDay(today), state?.days?.first()?.synced)
         assertEquals(0, state?.days?.last()?.entries?.size)
+    }
+
+    @Test
+    fun `today shows the newest weight of any source`() = runTest(dispatcher) {
+        val model = started()
+        assertNull(model.today.value?.weight)
+        val yesterday = sampleDay(LocalDate.of(2026, 3, 9))
+        synced.days.value = mapOf(yesterday.date to yesterday)
+        assertEquals(LocalDate.of(2026, 3, 9), (model.today.value?.weight as ShownWeight.Synced).date)
+        val manual = weightAt(now, 61.0)
+        weights.save(manual)
+        assertEquals(ShownWeight.Manual(manual), model.today.value?.weight)
+        assertEquals(listOf(listOf(manual), emptyList()), model.history.value?.days?.map { it.weights })
     }
 }

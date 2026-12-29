@@ -1,11 +1,14 @@
 package io.github.jyunlion.healthhub.journal
 
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.weight.WeightDao
+import io.github.jyunlion.healthhub.weight.WeightRow
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -29,9 +32,15 @@ interface EntryDao {
     suspend fun delete(id: String)
 }
 
-@Database(entities = [EntryRow::class], version = 1)
+@Database(
+    entities = [EntryRow::class, WeightRow::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun entries(): EntryDao
+
+    abstract fun weights(): WeightDao
 }
 
 class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {

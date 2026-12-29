@@ -7,11 +7,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -20,9 +27,9 @@ import io.github.jyunlion.healthhub.core.synced.Sleep
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
-import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.core.synced.Workout
 import io.github.jyunlion.healthhub.core.synced.WorkoutKind
+import io.github.jyunlion.healthhub.core.weight.Weight
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -43,12 +50,19 @@ private val WorkoutKind.label: Int
 
 @Composable
 fun FactLine(label: String, value: String, note: String?, modifier: Modifier = Modifier) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    FactRow(
+        label = label,
+        value = value,
+        note = note,
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {},
-    ) {
+    )
+}
+
+@Composable
+private fun FactRow(label: String, value: String, note: String?, modifier: Modifier = Modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
@@ -87,7 +101,6 @@ fun SyncedLines(summary: SyncedSummary, modifier: Modifier = Modifier) {
     Column(modifier) {
         SleepLine(day.sleep, missing, withSource, line)
         StepsLine(day.steps, missing, withSource, line)
-        WeightLine(summary.latestWeight, day.date, missing, withSource, line)
         WorkoutLine(day.workouts, missing, withSource, line)
         summary.updates.forEach { update ->
             val name = stringResource(update.source.label)
@@ -116,7 +129,14 @@ fun SyncedDayLines(day: SyncedDay, modifier: Modifier = Modifier) {
                 modifier = line,
             )
         }
-        WeightLine(day.weight, day.date, null, true, line)
+        day.weight?.let {
+            FactLine(
+                label = stringResource(R.string.weight_label),
+                value = stringResource(R.string.weight_value, it.value.kilograms),
+                note = it.sourceNote(true),
+                modifier = line,
+            )
+        }
         WorkoutLine(day.workouts, null, true, line)
     }
 }
@@ -151,17 +171,52 @@ private fun StepsLine(steps: Sourced<Int>?, missing: String?, withSource: Boolea
 }
 
 @Composable
-private fun WeightLine(
-    weight: Sourced<WeightReading>?,
-    today: LocalDate,
-    missing: String?,
-    withSource: Boolean,
-    modifier: Modifier,
-) {
-    val value = weight?.let { stringResource(R.string.weight_value, it.value.kilograms) } ?: missing ?: return
-    val measured = weight?.value?.date?.takeIf { it != today }
+fun LatestWeightLine(weight: ShownWeight?, today: LocalDate, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    val source = when (weight) {
+        is ShownWeight.Manual -> stringResource(R.string.source_manual)
+        is ShownWeight.Synced -> stringResource(weight.reading.source.label)
+        null -> null
+    }
+    val measured = weight?.date?.takeIf { it != today }
         ?.let { stringResource(R.string.measured_on, it.dateText(today)) }
-    FactLine(stringResource(R.string.weight_label), value, notes(measured, weight?.sourceNote(withSource)), modifier)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        FactLine(
+            label = stringResource(R.string.weight_label),
+            value = weight?.let { stringResource(R.string.weight_value, it.kilograms) }
+                ?: stringResource(R.string.weight_none),
+            note = notes(measured, source),
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onAdd) { Text(stringResource(R.string.weight_add)) }
+    }
+}
+
+@Composable
+fun ManualWeightLine(weight: Weight, onOpen: (Weight) -> Unit) {
+    Surface(onClick = { onOpen(weight) }, color = MaterialTheme.colorScheme.surface) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+        ) {
+            Text(weight.measuredAt.timeText(weight.zone), style = MaterialTheme.typography.bodyLarge)
+            FactRow(
+                label = stringResource(R.string.weight_label),
+                value = stringResource(R.string.weight_value, weight.kilograms),
+                note = stringResource(R.string.source_manual),
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
 }
 
 @Composable

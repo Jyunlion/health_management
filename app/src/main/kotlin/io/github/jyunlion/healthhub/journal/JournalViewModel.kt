@@ -15,6 +15,8 @@ import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.SyncedRepository
+import io.github.jyunlion.healthhub.core.weight.Weight
+import io.github.jyunlion.healthhub.weight.WeightRepository
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -35,18 +37,33 @@ data class SourceUpdate(val source: Source, val updatedAt: Instant?, val hasProb
 
 data class SyncedSummary(
     val day: SyncedDay,
-    val latestWeight: Sourced<WeightReading>?,
     val updates: List<SourceUpdate>,
 )
+
+sealed interface ShownWeight {
+    val kilograms: Double
+    val date: LocalDate
+
+    data class Manual(val weight: Weight) : ShownWeight {
+        override val kilograms get() = weight.kilograms
+        override val date get() = weight.date
+    }
+
+    data class Synced(val reading: Sourced<WeightReading>) : ShownWeight {
+        override val kilograms get() = reading.value.kilograms
+        override val date get() = reading.value.date
+    }
+}
 
 data class TodayState(
     val date: LocalDate,
     val entries: List<Entry>,
     val energy: DayEnergy,
-    val synced: SyncedSummary? = null,
+    val weight: ShownWeight?,
+    val synced: SyncedSummary?,
 )
 
-data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val synced: SyncedDay?)
+data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val weights: List<Weight>, val synced: SyncedDay?)
 
 data class HistoryState(val days: List<HistoryDay>, val hasMore: Boolean)
 
@@ -63,6 +80,7 @@ sealed interface JournalMessage {
 class JournalViewModel(
     private val repository: JournalRepository,
     private val syncedRepository: SyncedRepository,
+    private val weightRepository: WeightRepository,
     private val now: () -> Instant = Instant::now,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -79,8 +97,8 @@ class JournalViewModel(
 
     val today: StateFlow<TodayState?> = date
         .flatMapLatest { day ->
-            combine(repository.entriesOn(day), syncedSummary(day)) { entries, synced ->
-                TodayState(day, entries, dayEnergy(entries), synced)
+            combine(repository.entriesOn(day), latestWeight(), syncedSummary(day)) { entries, weight, synced ->
+                TodayState(day, entries, dayEnergy(entries), weight, synced)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
@@ -89,13 +107,17 @@ class JournalViewModel(
         .flatMapLatest { days ->
             combine(
                 repository.recentDays(days + 1),
+                weightRepository.recentDays(days + 1),
                 syncedRepository.recentDays(days + 1),
-            ) { entries, synced ->
+            ) { entries, weights, synced ->
                 val entriesByDate = entries.groupBy(Entry::date)
+                val weightsByDate = weights.groupBy(Weight::date)
                 val syncedByDate = synced.associateBy(SyncedDay::date)
-                val dates = (entriesByDate.keys + syncedByDate.keys).sortedDescending()
+                val dates = (entriesByDate.keys + weightsByDate.keys + syncedByDate.keys).sortedDescending()
                 HistoryState(
-                    days = dates.take(days).map { HistoryDay(it, entriesByDate[it].orEmpty(), syncedByDate[it]) },
+                    days = dates.take(days).map {
+                        HistoryDay(it, entriesByDate[it].orEmpty(), weightsByDate[it].orEmpty(), syncedByDate[it])
+                    },
                     hasMore = dates.size > days,
                 )
             }
@@ -200,9 +222,19 @@ class JournalViewModel(
 
     private fun syncedSummary(day: LocalDate): Flow<SyncedSummary?> = combine(
         syncedRepository.day(day),
-        syncedRepository.latestWeight(),
         sourceUpdates(),
-    ) { synced, weight, updates -> if (updates.isEmpty()) null else SyncedSummary(synced, weight, updates) }
+    ) { synced, updates -> if (updates.isEmpty()) null else SyncedSummary(synced, updates) }
+
+    private fun latestWeight(): Flow<ShownWeight?> = combine(
+        weightRepository.latest(),
+        syncedRepository.latestWeight(),
+    ) { manual, synced ->
+        when {
+            manual == null -> synced?.let(ShownWeight::Synced)
+            synced == null || manual.measuredAt >= synced.value.measuredAt -> ShownWeight.Manual(manual)
+            else -> ShownWeight.Synced(synced)
+        }
+    }
 
     private fun sourceUpdates(): Flow<List<SourceUpdate>> =
         combine(Source.entries.map(syncedRepository::statuses)) { all ->
