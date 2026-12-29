@@ -159,6 +159,7 @@ class MainActivity : ComponentActivity() {
                             healthConnect = healthConnect,
                             estimates = estimates,
                             home = home,
+                            reminder = (application as HealthHubApp).eveningReminder,
                             lock = lock,
                             authenticator = authenticator,
                             backup = backup,

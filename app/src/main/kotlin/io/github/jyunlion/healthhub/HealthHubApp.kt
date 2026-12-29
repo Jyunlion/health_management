@@ -21,6 +21,7 @@ import io.github.jyunlion.healthhub.journal.JournalRepository
 import io.github.jyunlion.healthhub.journal.RoomJournalRepository
 import io.github.jyunlion.healthhub.lock.AppLock
 import io.github.jyunlion.healthhub.lock.StoredLockSetting
+import io.github.jyunlion.healthhub.reminder.EveningReminder
 import io.github.jyunlion.healthhub.remote.ApiKeyStore
 import io.github.jyunlion.healthhub.remote.EncryptedApiKeyStore
 import io.github.jyunlion.healthhub.synced.RoomSyncedRepository
@@ -57,6 +58,8 @@ class HealthHubApp : Application() {
 
     val homeDisplay: HomeDisplay by lazy { HomeDisplay(this) }
 
+    val eveningReminder: EveningReminder by lazy { EveningReminder(this) }
+
     val garminSync: GarminSync by lazy {
         GarminSync(
             client = GarminClient(UrlConnectionGarminHttp()),
@@ -88,6 +91,7 @@ class HealthHubApp : Application() {
         estimateKeys.clear()
         mealPhotos.discardTaken()
         homeDisplay.reset()
+        eveningReminder.setTime(null)
         appLock.setEnabled(false)
     }
 
