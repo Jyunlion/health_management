@@ -30,15 +30,19 @@ fun savedMealAfter(saved: SavedMeal?, entry: Entry): SavedMeal? {
 }
 
 fun searchMeals(meals: List<SavedMeal>, keywords: String): List<SavedMeal> {
-    val wanted = keywords.trim().split(whitespace).map(::searchable).filter(String::isNotEmpty)
     val whole = searchable(keywords)
     return meals
-        .filter { meal -> searchable(meal.name).let { name -> wanted.all(name::contains) } }
+        .filter { hasKeywords(it.name, keywords) }
         .sortedWith(
             compareByDescending<SavedMeal> { whole.isNotEmpty() && searchable(it.name) == whole }
                 .thenByDescending { whole.isNotEmpty() && searchable(it.name).startsWith(whole) }
                 .thenByDescending(SavedMeal::lastEatenAt),
         )
+}
+
+fun hasKeywords(name: String, keywords: String): Boolean {
+    val searched = searchable(name)
+    return keywords.trim().split(whitespace).map(::searchable).all(searched::contains)
 }
 
 fun List<SavedMeal>.named(name: String): SavedMeal? = firstOrNull { searchable(it.name) == searchable(name) }

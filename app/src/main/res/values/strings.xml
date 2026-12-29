@@ -37,6 +37,8 @@
     <string name="pattern_no_meals">之前沒有記錄吃東西</string>
     <string name="pattern_slept">當晚睡 %1$s</string>
     <string name="pattern_no_sleep">沒有當晚的睡眠資料</string>
+    <string name="history_search">餐點名稱，例如：牛肉</string>
+    <string name="history_no_match">沒有名稱符合「%1$s」的紀錄</string>
     <string name="history_more">看更早的紀錄</string>
     <string name="strip_description">今天的時間帶，%1$d 筆紀錄</string>
 
