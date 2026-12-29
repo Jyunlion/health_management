@@ -688,4 +688,29 @@ class JournalAppTest {
         val sent = app.nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
         assertEquals(true, sent?.getStringExtra(Intent.EXTRA_TEXT)?.contains("3 月 10 日（二） 12:00 脹氣、程度 3"))
     }
+
+    @Test
+    fun `several saved meals are logged and undone together`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        runBlocking {
+            listOf("便當" to 700, "豆漿" to 130, "炒飯" to 720).forEach { (name, kcal) ->
+                val eaten = EntryDetail.Meal(MealSlot.LUNCH, name, Energy(kcal, EnergyBasis.LABEL))
+                repository.save(EntryRules.entryNow(name, eaten, now.minusSeconds(86_400), zone))
+            }
+        }
+        launch()
+        tap("找餐點")
+        compose.onNodeWithContentDescription("一起記「便當」").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("豆漿")
+        compose.onNodeWithContentDescription("一起記「豆漿」").performClick()
+        compose.onNodeWithText("便當、豆漿").assertExists()
+        tap("記下這 2 樣")
+        compose.waitForIdle()
+        val added = repository.stored.value.values.filter { it.occurredAt == now }.map { it.detail as EntryDetail.Meal }
+        assertEquals(setOf("便當" to 700, "豆漿" to 130), added.map { it.name to it.energy?.kcal }.toSet())
+        compose.onNodeWithText("記下了 2 樣餐點").assertIsDisplayed()
+        tap("復原")
+        compose.waitForIdle()
+        assertEquals(3, repository.stored.value.size)
+    }
 }

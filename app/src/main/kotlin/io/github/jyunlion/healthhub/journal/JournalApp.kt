@@ -136,6 +136,7 @@ fun JournalApp(
         MealSearchSheet(
             meals = savedMeals,
             onLog = { close { viewModel.logSaved(it) } },
+            onLogSeveral = { close { viewModel.logSaved(it) } },
             onLogNamed = { close { viewModel.logNamed(it) } },
             onEstimate = if (canEstimate) { text -> close { estimates.describe(text) } } else null,
             onAdd = { close { viewModel.addMeal(it) } },
@@ -204,6 +205,7 @@ internal fun JournalMessageBar(
     val text = when (message) {
         is JournalMessage.Logged ->
             stringResource(R.string.message_logged, message.entry.loggedName())
+        is JournalMessage.LoggedMeals -> stringResource(R.string.message_logged_meals, message.entries.size)
         is JournalMessage.Deleted -> stringResource(R.string.message_deleted, message.entry.title())
         is JournalMessage.Saved -> if (message.isToday) {
             stringResource(R.string.message_saved)
@@ -221,7 +223,10 @@ internal fun JournalMessageBar(
                 MessageAction(R.string.action_undo, onUndo)
                 if (onDetail != null) MessageAction(R.string.action_detail) { onDetail(message.entry) }
             }
-            is JournalMessage.Deleted, is JournalMessage.MealForgotten -> MessageAction(R.string.action_undo, onUndo)
+            is JournalMessage.LoggedMeals,
+            is JournalMessage.Deleted,
+            is JournalMessage.MealForgotten,
+            -> MessageAction(R.string.action_undo, onUndo)
             is JournalMessage.Discarded, is JournalMessage.MealDiscarded -> MessageAction(R.string.action_resume, onUndo)
             is JournalMessage.Saved, is JournalMessage.MealSaved, JournalMessage.Failed -> Unit
         }

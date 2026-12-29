@@ -86,6 +86,12 @@ interface EntryDao {
         if (name.isNotEmpty()) savedMealAfter(meal(name)?.toSavedMeal(), entry)?.let { upsertMeal(it.toRow()) }
     }
 
+    @Transaction
+    suspend fun saveAll(entries: List<Entry>) = entries.forEach { save(it) }
+
+    @Query("DELETE FROM entries WHERE id IN (:ids)")
+    suspend fun deleteAll(ids: List<String>)
+
     @Query("DELETE FROM entries WHERE id = :id")
     suspend fun delete(id: String)
 }
@@ -151,5 +157,9 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
 
     override suspend fun save(entry: Entry) = dao.save(entry)
 
+    override suspend fun saveAll(entries: List<Entry>) = dao.saveAll(entries)
+
     override suspend fun delete(id: String) = dao.delete(id)
+
+    override suspend fun deleteAll(ids: List<String>) = dao.deleteAll(ids)
 }

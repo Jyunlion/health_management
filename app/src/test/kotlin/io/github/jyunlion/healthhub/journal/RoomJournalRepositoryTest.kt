@@ -142,4 +142,15 @@ class RoomJournalRepositoryTest {
         val day = LocalDate.of(2026, 3, 10)
         assertEquals(setOf("in", "other"), repository.entriesBetween(day..day).first().map { it.id }.toSet())
     }
+
+    @Test
+    fun `several entries are saved and removed together`() = runTest {
+        repository.save(entry("kept", EntryDetail.Hunger()))
+        val meals = listOf("便當", "豆漿").map { entry(it, EntryDetail.Meal(MealSlot.LUNCH, it)) }
+        repository.saveAll(meals)
+        assertEquals(3, repository.recentDays(1).first().size)
+        assertEquals(setOf("便當", "豆漿"), repository.savedMeals().first().map { it.name }.toSet())
+        repository.deleteAll(meals.map { it.id })
+        assertEquals("kept", repository.recentDays(1).first().single().id)
+    }
 }
