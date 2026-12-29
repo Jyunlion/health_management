@@ -1,0 +1,83 @@
+package io.github.jyunlion.healthhub.synced
+
+import android.database.sqlite.SQLiteException
+import io.github.jyunlion.healthhub.core.synced.DailyActivity
+import io.github.jyunlion.healthhub.core.synced.Sleep
+import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.core.synced.SyncedDay
+import io.github.jyunlion.healthhub.core.synced.WeightReading
+import io.github.jyunlion.healthhub.core.synced.Workout
+import io.github.jyunlion.healthhub.core.synced.WorkoutKind
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+
+private val taipei = ZoneOffset.ofHours(8)
+
+private fun LocalDate.at(hour: Int, minute: Int): Instant = atTime(hour, minute).toInstant(taipei)
+
+fun sampleDay(date: LocalDate) = SyncedDay(
+    date = date,
+    activity = DailyActivity(date, 8_123, 55),
+    sleep = Sleep(
+        date = date,
+        asleep = Duration.ofMinutes(432),
+        startedAt = date.minusDays(1).at(23, 40),
+        endedAt = date.at(7, 5),
+        offset = taipei,
+        deep = Duration.ofMinutes(80),
+        light = Duration.ofMinutes(262),
+        rem = Duration.ofMinutes(90),
+        awake = null,
+        score = 82,
+    ),
+    workouts = listOf(
+        Workout("11", WorkoutKind.RUN, "Run", date.at(8, 0), taipei, Duration.ofMinutes(32), 5_200.0, 140, 165),
+    ),
+    weight = WeightReading("21", date.at(7, 30), date, 60.5),
+)
+
+class FakeSyncedRepository : SyncedRepository {
+    val days = MutableStateFlow<Map<LocalDate, SyncedDay>>(emptyMap())
+    val states = MutableStateFlow<Map<Dataset, DatasetStatus>>(emptyMap())
+    val batches = mutableListOf<SyncBatch>()
+    var failing = false
+
+    override fun day(date: LocalDate): Flow<SyncedDay> = days.map { it[date] ?: SyncedDay(date) }
+
+    override fun recentDays(days: Int): Flow<List<SyncedDay>> =
+        this.days.map { all -> all.values.sortedByDescending(SyncedDay::date).take(days) }
+
+    override fun latestWeight(): Flow<WeightReading?> =
+        days.map { all -> all.values.mapNotNull(SyncedDay::weight).maxByOrNull(WeightReading::measuredAt) }
+
+    override fun statuses(source: Source): Flow<Map<Dataset, DatasetStatus>> = states
+
+    override suspend fun replace(source: Source, batch: SyncBatch, syncedAt: Instant) {
+        if (failing) throw SQLiteException("disk full")
+        batches += batch
+        states.update {
+            it + (batch.dataset to DatasetStatus(syncedAt, syncedAt, batch.dates.endInclusive, null, null))
+        }
+    }
+
+    override suspend fun recordFailure(source: Source, dataset: Dataset, error: SyncError, attemptedAt: Instant) {
+        if (failing) throw SQLiteException("disk full")
+        states.update { all ->
+            val known = all[dataset]
+            all + (
+                dataset to DatasetStatus(attemptedAt, known?.lastSuccessAt, known?.syncedThrough, error, null)
+                )
+        }
+    }
+
+    override suspend fun deleteAll(source: Source) {
+        days.value = emptyMap()
+        states.value = emptyMap()
+    }
+}

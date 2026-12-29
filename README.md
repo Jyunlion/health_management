@@ -2,7 +2,7 @@
 
 個人使用的 Android 健康紀錄 APP：點一下就記下當時的狀況，資料留在自己的手機。產品範圍見 [`docs/product.md`](docs/product.md)。
 
-目前可用：快速記錄、補充與修改、刪除與復原、當日熱量、歷史。
+目前可用：快速記錄、補充與修改、刪除與復原、當日熱量、歷史、Garmin 同步（睡眠、步數、靜止心率、運動、體重）。
 
 ## 需求
 
@@ -17,6 +17,14 @@
 ```
 
 手機需開啟 USB 偵錯並連接電腦。測試、lint 與建置指令見 [`AGENTS.md`](AGENTS.md) 的 Commands。
+
+## 連結 Garmin
+
+在 APP 的「設定」按「到 Garmin 建立金鑰」，建立後貼回 APP。金鑰到期後需重新建立。
+
+## 正式簽章
+
+把 `HEALTH_HUB_SIGNING` 設為 repo 外的簽章設定檔路徑，再執行 `./gradlew :app:assembleRelease`。設定檔為 properties 格式，包含 `storeFile`（相對於設定檔）、`storePassword`、`keyAlias`、`keyPassword`。沒有設定時產出未簽章的 APK。
 
 ## 備份
 

@@ -9,24 +9,43 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.dayEnergy
+import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.core.synced.SyncedDay
+import io.github.jyunlion.healthhub.core.synced.WeightReading
+import io.github.jyunlion.healthhub.synced.SyncedRepository
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class TodayState(val date: LocalDate, val entries: List<Entry>, val energy: DayEnergy)
+data class SyncedSummary(
+    val day: SyncedDay,
+    val latestWeight: WeightReading?,
+    val updatedAt: Instant?,
+    val hasProblem: Boolean,
+)
 
-data class HistoryState(val days: List<Pair<LocalDate, List<Entry>>>, val hasMore: Boolean)
+data class TodayState(
+    val date: LocalDate,
+    val entries: List<Entry>,
+    val energy: DayEnergy,
+    val synced: SyncedSummary? = null,
+)
+
+data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val synced: SyncedDay?)
+
+data class HistoryState(val days: List<HistoryDay>, val hasMore: Boolean)
 
 data class EditorState(val original: Entry, val draft: Entry, val problems: Set<EntryProblem> = emptySet())
 
@@ -40,6 +59,7 @@ sealed interface JournalMessage {
 @OptIn(ExperimentalCoroutinesApi::class)
 class JournalViewModel(
     private val repository: JournalRepository,
+    private val syncedRepository: SyncedRepository,
     private val now: () -> Instant = Instant::now,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -56,15 +76,25 @@ class JournalViewModel(
 
     val today: StateFlow<TodayState?> = date
         .flatMapLatest { day ->
-            repository.entriesOn(day).map { TodayState(day, it, dayEnergy(it)) }
+            combine(repository.entriesOn(day), syncedSummary(day)) { entries, synced ->
+                TodayState(day, entries, dayEnergy(entries), synced)
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
     val history: StateFlow<HistoryState?> = historyDays
         .flatMapLatest { days ->
-            repository.recentDays(days + 1).map { entries ->
-                val grouped = entries.groupBy(Entry::date).toList()
-                HistoryState(grouped.take(days), grouped.size > days)
+            combine(
+                repository.recentDays(days + 1),
+                syncedRepository.recentDays(days + 1),
+            ) { entries, synced ->
+                val entriesByDate = entries.groupBy(Entry::date)
+                val syncedByDate = synced.associateBy(SyncedDay::date)
+                val dates = (entriesByDate.keys + syncedByDate.keys).sortedDescending()
+                HistoryState(
+                    days = dates.take(days).map { HistoryDay(it, entriesByDate[it].orEmpty(), syncedByDate[it]) },
+                    hasMore = dates.size > days,
+                )
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
@@ -162,6 +192,23 @@ class JournalViewModel(
                 _message.value = JournalMessage.Failed
                 onFailed()
             }
+        }
+    }
+
+    private fun syncedSummary(day: LocalDate): Flow<SyncedSummary?> = combine(
+        syncedRepository.day(day),
+        syncedRepository.latestWeight(),
+        syncedRepository.statuses(Source.GARMIN),
+    ) { synced, weight, statuses ->
+        if (statuses.isEmpty()) {
+            null
+        } else {
+            SyncedSummary(
+                day = synced,
+                latestWeight = weight,
+                updatedAt = statuses.values.mapNotNull { it.lastSuccessAt }.maxOrNull(),
+                hasProblem = statuses.values.any { it.error != null },
+            )
         }
     }
 

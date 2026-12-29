@@ -40,10 +40,11 @@ private const val MESSAGE_MILLIS = 8_000L
 private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     LOG(R.string.tab_log, R.drawable.ic_log),
     HISTORY(R.string.tab_history, R.drawable.ic_history),
+    SETTINGS(R.string.tab_settings, R.drawable.ic_settings),
 }
 
 @Composable
-fun JournalApp(viewModel: JournalViewModel) {
+fun JournalApp(viewModel: JournalViewModel, settings: @Composable (Modifier) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.LOG) }
     val today by viewModel.today.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
@@ -88,6 +89,7 @@ fun JournalApp(viewModel: JournalViewModel) {
                 onMore = viewModel::showMoreHistory,
                 modifier = Modifier.padding(padding),
             )
+            Tab.SETTINGS -> settings(Modifier.padding(padding))
         }
     }
 

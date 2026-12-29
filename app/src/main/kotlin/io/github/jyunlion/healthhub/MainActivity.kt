@@ -9,14 +9,28 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.jyunlion.healthhub.garmin.GarminViewModel
 import io.github.jyunlion.healthhub.journal.JournalApp
 import io.github.jyunlion.healthhub.journal.JournalViewModel
+import io.github.jyunlion.healthhub.settings.SettingsScreen
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 
 class MainActivity : ComponentActivity() {
     private val journal: JournalViewModel by viewModels {
         viewModelFactory {
-            initializer { JournalViewModel((application as HealthHubApp).journalRepository) }
+            initializer {
+                val app = application as HealthHubApp
+                JournalViewModel(app.journalRepository, app.syncedRepository)
+            }
+        }
+    }
+
+    private val garmin: GarminViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as HealthHubApp
+                GarminViewModel(app.garminSync, app.syncedRepository)
+            }
         }
     }
 
@@ -28,7 +42,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             HealthHubTheme {
-                JournalApp(journal)
+                JournalApp(journal) { modifier -> SettingsScreen(garmin, modifier) }
             }
         }
     }
@@ -36,5 +50,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         journal.refreshDate()
+        garmin.syncIfStale()
     }
 }

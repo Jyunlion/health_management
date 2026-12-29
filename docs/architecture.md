@@ -28,7 +28,16 @@ app/     Android 應用程式：畫面、資料庫、同步、備份
 gradle/  版本目錄與 Gradle wrapper
 docs/    專案文件
 ```
-`core` 與 `app` 內部都依功能分 package，例如 `journal`。
+`core` 與 `app` 內部都依功能分 package：
+
+| package | 內容 |
+|---------|------|
+| `journal` | 手動紀錄、首頁與歷史畫面 |
+| `synced` | 外部來源同步來的睡眠、活動、運動、體重，不分來源 |
+| `garmin` | Garmin 連線、金鑰、回應解析與同步流程 |
+| `settings` | 設定畫面 |
+
+`journal` 可以讀 `synced`；`synced` 不可依賴任何來源的 package。新增來源時另開 package，寫入同一組 `synced` 資料表。
 
 ## 模組與依賴方向
 | 模組 | 職責 | 可以依賴 | 不可依賴 |
@@ -42,12 +51,22 @@ docs/    專案文件
 - 型別：時間點存 UTC epoch 毫秒，另存當時的時區 ID。
 - Migration：Room schema 匯出並提交；已合併的 migration 不可修改；禁止 destructive migration。
 
+- 手動紀錄在 `journal.db`，同步資料在 `synced.db`，兩者都納入備份。同步資料可由來源重新取得，分開存放讓它的變更不影響手動紀錄。
+- 同步資料表以「來源＋外部 ID」或「來源＋日期」為主鍵，重複同步不會產生重複資料。
 - `entries.tags` 以逗號分隔的列舉名稱儲存複選項目；需要依項目查詢時再拆成獨立資料表。
 - `entries.local_date` 由發生時間與時區算出，寫入時一併更新，供依日期查詢。
 
 ## 設定、錯誤與日誌
 - Garmin 金鑰以 Android Keystore 加密，不進備份、匯出檔或日誌。
 - 日誌不得包含紀錄內容、健康數值或權杖。
+
+## 外部來源同步
+- 睡眠、活動、運動、體重各自同步並記錄結果（`sync_states`），其中一項失敗不影響其他項。
+- 收到並讀懂完整回應後，才在同一個 transaction 內取代該日期範圍的資料；失敗時保留原有資料。
+- 第一次讀取最近 90 天，之後從上次成功的日期往前重讀 7 天，以取得來源端的修改與刪除。
+- 開啟 APP 時，距上次嘗試超過 1 小時才自動同步；離線失敗則下次開啟就重試；金鑰被拒後不自動重試。
+- 回應缺少日期、編號等必要欄位時視為錯誤，不當成「沒有資料」。
+- Garmin access token 只留在記憶體；過期時以金鑰重新換取一次。
 
 ## 測試
 - `core`：JUnit 單元測試。
@@ -69,3 +88,5 @@ docs/    專案文件
 | 2026-12-29 | 以 Android Auto Backup 自動備份 | Google Drive API、自選雲端檔案 | 免費、端對端加密、不需另外申請憑證 | 約每天一次、時間由系統決定；重裝時須用同一把簽章金鑰 |
 | 2026-12-29 | 商業規則放在純 Kotlin 的 `core` | 全部放在 `app` | 不需 Android 環境就能快速測試 | 多一個 Gradle 模組 |
 | 2026-12-29 | 最低支援 Android 12 | Android 9、Android 14 | 只需維護一套備份規則，並涵蓋較舊的手機 | 更舊的手機不能安裝 |
+| 2026-12-29 | 同步使用系統內建的 `HttpURLConnection` 與 `org.json` | OkHttp、Ktor、kotlinx.serialization | 只有四個讀取端點，不需新增相依套件 | 請求變複雜時再評估 |
+| 2026-12-29 | 只在開啟 APP 時同步 | WorkManager 背景排程 | 看資料時一定會開 APP；省電且流程單純 | 沒開 APP 的期間不更新，下次開啟時補齊 |

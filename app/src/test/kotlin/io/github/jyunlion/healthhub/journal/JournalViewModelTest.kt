@@ -8,6 +8,8 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
+import io.github.jyunlion.healthhub.synced.sampleDay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -33,6 +35,7 @@ class JournalViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val zone = ZoneId.of("Asia/Taipei")
     private val repository = FakeJournalRepository()
+    private val synced = FakeSyncedRepository()
     private var now = Instant.parse("2026-03-10T04:00:00Z")
     private var nextId = 0
 
@@ -42,7 +45,7 @@ class JournalViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = JournalViewModel(repository, { now }, { zone }, { "id-${nextId++}" })
+    private fun viewModel() = JournalViewModel(repository, synced, { now }, { zone }, { "id-${nextId++}" })
 
     private fun TestScope.started(): JournalViewModel = viewModel().also { model ->
         backgroundScope.launch(dispatcher) { model.today.collect {} }
@@ -186,5 +189,19 @@ class JournalViewModelTest {
         model.showMoreHistory()
         val state = model.history.first { it?.hasMore == false }
         assertEquals(31, state?.days?.size)
+    }
+
+    @Test
+    fun `history merges synced days with logged days`() = runTest(dispatcher) {
+        val today = LocalDate.of(2026, 3, 10)
+        synced.days.value = (0L..30L).map(today::minusDays).associateWith(::sampleDay)
+        val model = started()
+        model.log(EntryKind.HUNGER)
+        val state = model.history.value
+        assertEquals(30, state?.days?.size)
+        assertEquals(true, state?.hasMore)
+        assertEquals(1, state?.days?.first()?.entries?.size)
+        assertEquals(sampleDay(today), state?.days?.first()?.synced)
+        assertEquals(0, state?.days?.last()?.entries?.size)
     }
 }
