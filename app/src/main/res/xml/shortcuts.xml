@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_shortcut_meal"
+        android:shortcutId="log-meal"
+        android:shortcutShortLabel="@string/kind_meal">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="io.github.jyunlion.healthhub.journal.QuickLogActivity"
+            android:targetPackage="io.github.jyunlion.healthhub">
+            <extra
+                android:name="kind"
+                android:value="MEAL" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_hunger"
+        android:shortcutId="log-hunger"
+        android:shortcutShortLabel="@string/kind_hunger">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="io.github.jyunlion.healthhub.journal.QuickLogActivity"
+            android:targetPackage="io.github.jyunlion.healthhub">
+            <extra
+                android:name="kind"
+                android:value="HUNGER" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_craving"
+        android:shortcutId="log-craving"
+        android:shortcutShortLabel="@string/kind_craving">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="io.github.jyunlion.healthhub.journal.QuickLogActivity"
+            android:targetPackage="io.github.jyunlion.healthhub">
+            <extra
+                android:name="kind"
+                android:value="CRAVING" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_discomfort"
+        android:shortcutId="log-discomfort"
+        android:shortcutShortLabel="@string/kind_discomfort">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="io.github.jyunlion.healthhub.journal.QuickLogActivity"
+            android:targetPackage="io.github.jyunlion.healthhub">
+            <extra
+                android:name="kind"
+                android:value="DISCOMFORT" />
+        </intent>
+    </shortcut>
+</shortcuts>

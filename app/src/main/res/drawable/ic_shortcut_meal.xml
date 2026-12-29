@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background>
+        <color android:color="#EBC06D" />
+    </background>
+    <foreground>
+        <inset
+            android:drawable="@drawable/ic_meal"
+            android:inset="32%" />
+    </foreground>
+</adaptive-icon>

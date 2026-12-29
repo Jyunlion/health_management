@@ -141,10 +141,10 @@ fun JournalApp(
 }
 
 @Composable
-private fun JournalMessageBar(
+internal fun JournalMessageBar(
     message: JournalMessage,
     onUndo: () -> Unit,
-    onDetail: (Entry) -> Unit,
+    onDetail: ((Entry) -> Unit)?,
     onTimeout: () -> Unit,
 ) {
     val text = when (message) {
@@ -158,7 +158,7 @@ private fun JournalMessageBar(
         when (message) {
             is JournalMessage.Logged -> {
                 MessageAction(R.string.action_undo, onUndo)
-                MessageAction(R.string.action_detail) { onDetail(message.entry) }
+                if (onDetail != null) MessageAction(R.string.action_detail) { onDetail(message.entry) }
             }
             is JournalMessage.Deleted -> MessageAction(R.string.action_undo, onUndo)
             is JournalMessage.Discarded -> MessageAction(R.string.action_resume, onUndo)
