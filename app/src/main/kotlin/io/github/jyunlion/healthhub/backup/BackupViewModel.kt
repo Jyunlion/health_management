@@ -30,9 +30,12 @@ sealed interface BackupStep {
 class BackupViewModel(
     private val store: BackupStore,
     private val documents: BackupDocuments,
+    private val exports: ExportLog,
     private val forgetEverything: suspend () -> Unit,
 ) : ViewModel() {
     private var password: String? = null
+
+    val lastExport: StateFlow<Instant?> = exports.lastAt
 
     private val _step = MutableStateFlow<BackupStep>(BackupStep.Idle)
     val step: StateFlow<BackupStep> = _step.asStateFlow()
@@ -60,6 +63,7 @@ class BackupViewModel(
         work(BackupWork.EXPORTING, onFailed = { documents.delete(document) }) {
             if (chosen == null) throw BackupException(BackupProblem.NOT_WRITTEN)
             documents.write(document, store.export(chosen))
+            exports.record()
             BackupStep.Exported
         }
     }

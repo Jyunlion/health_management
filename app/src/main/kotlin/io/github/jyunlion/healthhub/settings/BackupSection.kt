@@ -65,10 +65,15 @@ private val BackupWork.label: Int
 @Composable
 fun BackupSection(backup: BackupViewModel, onPickBackup: () -> Unit) {
     val step by backup.step.collectAsStateWithLifecycle()
+    val lastExport by backup.lastExport.collectAsStateWithLifecycle()
     val idle = step is BackupStep.Idle || step is BackupStep.Exported || step is BackupStep.Failed
 
     SectionTitle(R.string.backup_title)
     Secondary(stringResource(R.string.backup_detail))
+    Secondary(
+        lastExport?.let { stringResource(R.string.backup_last, it.momentText(LocalDate.now()).trim()) }
+            ?: stringResource(R.string.backup_never),
+    )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = backup::startExport, enabled = idle) { Text(stringResource(R.string.backup_export)) }
         OutlinedButton(onClick = onPickBackup, enabled = idle) { Text(stringResource(R.string.backup_restore)) }
