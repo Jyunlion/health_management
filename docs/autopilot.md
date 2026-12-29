@@ -298,7 +298,7 @@
 | 10 | #28、#29 | [#21](https://github.com/Jyunlion/health_management/pull/21) | 01:15 | 01:25 | 01:55 | 0 | #28 在模擬器確認觸發與重新開機 | 發現提醒最多會晚 1 小時，已修正 |
 | 11 | #30、#31、#32 | [#22](https://github.com/Jyunlion/health_management/pull/22) | 01:56 | 02:02 | 02:35 | 0 | #30 每週回顧 | 合併前等第三輪試用結束 |
 | 12 | #34 | [#23](https://github.com/Jyunlion/health_management/pull/23) | 02:35 | 02:37 | 02:40 | 0 | #34 | 交付 0.14.0 安裝檔（累積 0.9.0 到 0.14.0） |
-| 13 | #33、#35、#36 | [#24](https://github.com/Jyunlion/health_management/pull/24) | 04:18 | 04:39 | 04:44 | 0 | #33 在桌面實際放置與點按 | 三年份資料量測後不需修正；安裝檔繼續累積 |
+| 13 | #33、#35、#36 | [#24](https://github.com/Jyunlion/health_management/pull/24) | 04:18 | 04:37 | 04:42 | 0 | #33 在桌面實際放置與點按 | 三年份資料量測後不需修正；安裝檔繼續累積 |
 
 ## 需要你處理
 - 建立 Claude API 金鑰並在 APP「設定」輸入，試拍幾餐確認估算是否合理。
