@@ -53,6 +53,7 @@ docs/    專案文件
 - `core`：JUnit 單元測試。
 - `app`：ViewModel、Room 與 Compose 畫面測試在 JVM 執行（Robolectric）。
 - 測試資料一律為合成資料。
+- 相依套件優先從 Google 的 Maven Central 鏡像下載，因為 Maven Central 會對 CI 的大型檔案限流（HTTP 429）。
 
 ## 本專案的架構規則
 - 缺值以 `null` 表示，永遠不以 0 代替。
