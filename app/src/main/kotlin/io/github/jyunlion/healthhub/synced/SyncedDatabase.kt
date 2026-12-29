@@ -7,12 +7,11 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
-import io.github.jyunlion.healthhub.core.synced.DailyActivity
-import io.github.jyunlion.healthhub.core.synced.Sleep
 import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.core.synced.SourceMerge
+import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.WeightReading
-import io.github.jyunlion.healthhub.core.synced.Workout
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,8 +44,8 @@ interface SyncedDao {
     @Query("SELECT * FROM weights WHERE local_date BETWEEN :from AND :to ORDER BY measured_at")
     fun weights(from: String, to: String): Flow<List<WeightRow>>
 
-    @Query("SELECT * FROM weights ORDER BY measured_at DESC LIMIT 1")
-    fun latestWeight(): Flow<WeightRow?>
+    @Query("SELECT * FROM weights WHERE measured_at = (SELECT MAX(measured_at) FROM weights)")
+    fun latestWeights(): Flow<List<WeightRow>>
 
     @Query(
         "SELECT local_date FROM daily_activities UNION SELECT local_date FROM sleeps " +
@@ -177,7 +176,9 @@ class RoomSyncedRepository(private val dao: SyncedDao) : SyncedRepository {
         }
     }
 
-    override fun latestWeight(): Flow<WeightReading?> = dao.latestWeight().map { it?.toModel() }
+    override fun latestWeight(): Flow<Sourced<WeightReading>?> = dao.latestWeights().map { rows ->
+        SourceMerge.latestWeight(rows.map { it.sourced(it.source, WeightRow::toModel) })
+    }
 
     override fun statuses(source: Source): Flow<Map<Dataset, DatasetStatus>> =
         combine(dao.states(source.name), dao.coverage(source.name)) { rows, coverage ->
@@ -216,12 +217,20 @@ class RoomSyncedRepository(private val dao: SyncedDao) : SyncedRepository {
         dao.workouts(from, to),
         dao.weights(from, to),
     ) { activityRows, sleepRows, workoutRows, weightRows ->
-        val activities = activityRows.map(DailyActivityRow::toModel).associateBy(DailyActivity::date)
-        val sleeps = sleepRows.map(SleepRow::toModel).associateBy(Sleep::date)
-        val workouts = workoutRows.map(WorkoutRow::toModel).groupBy(Workout::date)
-        val weights = weightRows.map(WeightRow::toModel).associateBy(WeightReading::date)
+        val activities = activityRows.map { it.sourced(it.source, DailyActivityRow::toModel) }.groupBy { it.value.date }
+        val sleeps = sleepRows.map { it.sourced(it.source, SleepRow::toModel) }.groupBy { it.value.date }
+        val workouts = workoutRows.map { it.sourced(it.source, WorkoutRow::toModel) }.groupBy { it.value.date }
+        val weights = weightRows.map { it.sourced(it.source, WeightRow::toModel) }.groupBy { it.value.date }
         (activities.keys + sleeps.keys + workouts.keys + weights.keys).associateWith { date ->
-            SyncedDay(date, activities[date], sleeps[date], workouts[date].orEmpty(), weights[date])
+            SourceMerge.day(
+                date,
+                activities[date].orEmpty(),
+                sleeps[date].orEmpty(),
+                workouts[date].orEmpty(),
+                weights[date].orEmpty(),
+            )
         }
     }
+
+    private fun <R, T> R.sourced(source: String, model: (R) -> T) = Sourced(Source.valueOf(source), model(this))
 }

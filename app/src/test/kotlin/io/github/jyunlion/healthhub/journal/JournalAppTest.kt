@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
+import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.DatasetStatus
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
@@ -105,5 +107,18 @@ class JournalAppTest {
     fun `home stays quiet when nothing was ever synced`() {
         launch()
         compose.onAllNodesWithText("沒有資料").assertCountEquals(0)
+    }
+
+    @Test
+    fun `with two sources every value names its own`() {
+        val today = LocalDate.of(2026, 3, 10)
+        val status = mapOf(Dataset.SLEEP to DatasetStatus(now, now, today, null, today))
+        synced.days.value = mapOf(today to sampleDay(today).copy(steps = Sourced(Source.HEALTH_CONNECT, 7_900)))
+        synced.states.value = status
+        synced.otherStates.value = status
+        launch()
+        compose.onNode(hasText("7,900 步") and hasText("Health Connect")).assertIsDisplayed()
+        compose.onNodeWithText("來源：Garmin Connect", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("來源：Health Connect", substring = true).assertIsDisplayed()
     }
 }

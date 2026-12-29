@@ -87,7 +87,7 @@
     <string name="duration_minutes">%1$d 分</string>
     <string name="distance_value">%1$.1f 公里</string>
     <string name="sleep_range">%1$s 到 %2$s</string>
-    <string name="sleep_score">Garmin 睡眠分數 %1$d</string>
+    <string name="sleep_score">睡眠分數 %1$d</string>
     <string name="measured_on">%1$s測量</string>
     <string name="workout_run">跑步</string>
     <string name="workout_ride">騎車</string>
@@ -95,13 +95,13 @@
     <string name="workout_swim">游泳</string>
     <string name="workout_strength">肌力訓練</string>
     <string name="workout_other">其他運動</string>
-    <string name="synced_source">來源：Garmin，%1$s更新</string>
-    <string name="synced_never">來源：Garmin，還沒同步成功</string>
-    <string name="history_source">睡眠、步數、心率、運動和體重來自 Garmin</string>
+    <string name="synced_source">來源：%1$s，%2$s更新</string>
+    <string name="synced_never">來源：%1$s，還沒同步成功</string>
     <string name="synced_problem">有資料沒更新成功，原因在「設定」裡</string>
 
     <string name="sources_title">資料來源</string>
     <string name="garmin_name">Garmin Connect</string>
+    <string name="health_connect_name">Health Connect</string>
     <string name="garmin_intro">把睡眠、步數、運動和體重同步到這支手機。先到 Garmin 網站建立個人 API 金鑰，再貼到下面。</string>
     <string name="garmin_open_page">到 Garmin 建立金鑰</string>
     <string name="garmin_key">Garmin 金鑰</string>
