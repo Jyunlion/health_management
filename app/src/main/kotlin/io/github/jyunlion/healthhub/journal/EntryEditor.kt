@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,10 +26,8 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +54,7 @@ import io.github.jyunlion.healthhub.core.journal.Trigger
 import io.github.jyunlion.healthhub.core.journal.searchMeals
 import io.github.jyunlion.healthhub.core.journal.withPortion
 import io.github.jyunlion.healthhub.estimate.MealEstimate
+import io.github.jyunlion.healthhub.ui.ClockDialog
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -366,19 +364,13 @@ fun TimeField(at: Instant, zone: ZoneId, inFuture: Boolean, onChange: (Instant) 
         }
     }
     if (pickingTime) {
-        val picker = rememberTimePickerState(local.hour, local.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { pickingTime = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    pickingTime = false
-                    update(local.toLocalDate(), LocalTime.of(picker.hour, picker.minute))
-                }) { Text(stringResource(R.string.action_confirm)) }
+        ClockDialog(
+            time = local.toLocalTime(),
+            onPick = {
+                pickingTime = false
+                update(local.toLocalDate(), it)
             },
-            dismissButton = {
-                TextButton(onClick = { pickingTime = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-            text = { TimePicker(picker) },
+            onCancel = { pickingTime = false },
         )
     }
 }

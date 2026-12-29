@@ -24,6 +24,7 @@ import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
 import io.github.jyunlion.healthhub.journal.HomeDisplay
 import io.github.jyunlion.healthhub.lock.AppLock
 import io.github.jyunlion.healthhub.lock.DeviceAuthenticator
+import io.github.jyunlion.healthhub.reminder.EveningReminder
 
 @Composable
 fun SettingsScreen(
@@ -31,6 +32,7 @@ fun SettingsScreen(
     healthConnect: HealthConnectViewModel,
     estimates: EstimateViewModel,
     home: HomeDisplay,
+    reminder: EveningReminder,
     lock: AppLock,
     authenticator: DeviceAuthenticator,
     backup: BackupViewModel,
@@ -52,6 +54,8 @@ fun SettingsScreen(
         EstimateSection(estimates)
         Heading(R.string.home_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
         HomeSection(home)
+        Heading(R.string.reminder_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
+        ReminderSection(reminder)
         Heading(R.string.privacy_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
         Secondary(stringResource(R.string.privacy_where))
         LockSection(lock, authenticator)

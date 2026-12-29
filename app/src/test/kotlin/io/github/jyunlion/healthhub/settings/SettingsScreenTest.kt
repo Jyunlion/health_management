@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.settings
 
+import android.app.AlarmManager
 import android.content.Context
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
@@ -39,16 +40,19 @@ import io.github.jyunlion.healthhub.journal.HomeNumbers
 import io.github.jyunlion.healthhub.lock.AppLock
 import io.github.jyunlion.healthhub.lock.FakeAuthenticator
 import io.github.jyunlion.healthhub.lock.FakeLockSetting
+import io.github.jyunlion.healthhub.reminder.EveningReminder
 import io.github.jyunlion.healthhub.remote.HttpAnswer
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import java.time.Instant
+import java.time.ZonedDateTime
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -64,6 +68,7 @@ class SettingsScreenTest {
     private val lock = AppLock(FakeLockSetting()) { 0 }
     private val documents = FakeBackupDocuments()
     private lateinit var home: HomeDisplay
+    private lateinit var reminder: EveningReminder
     private lateinit var backup: BackupViewModel
     private var forgotten = 0
     private val reader = FakeHealthConnectReader()
@@ -80,7 +85,8 @@ class SettingsScreenTest {
         val store = BackupStore(BackupFiles(context), emptyList(), 1, BackupArchive(1_000), { Instant.EPOCH }, Dispatchers.Unconfined)
         backup = BackupViewModel(store, documents) { forgotten++ }
         home = HomeDisplay(context)
-        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect, estimatesWith(keys = claudeKeys), home, lock, authenticator, backup, {}) } }
+        reminder = EveningReminder(context) { ZonedDateTime.parse("2026-03-10T20:00+08:00[Asia/Taipei]") }
+        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect, estimatesWith(keys = claudeKeys), home, reminder, lock, authenticator, backup, {}) } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -241,5 +247,19 @@ class SettingsScreenTest {
         press("停用並刪除金鑰")
         assertNull(claudeKeys.stored)
         compose.onNodeWithText("設定 AI 估算").assertExists()
+    }
+
+    @Test
+    fun `the evening reminder is off until switched on and leaves no alarm when off again`() {
+        val alarms = shadowOf(ApplicationProvider.getApplicationContext<Context>().getSystemService(AlarmManager::class.java))
+        launch()
+        compose.onNodeWithText("時間：", substring = true).assertDoesNotExist()
+        assertEquals(0, alarms.scheduledAlarms.size)
+        compose.onNodeWithText("晚上提醒補記").performScrollTo().performClick()
+        compose.onNodeWithText("時間：21:00").performScrollTo().assertIsDisplayed()
+        assertEquals(Instant.parse("2026-03-10T13:00:00Z").toEpochMilli(), alarms.scheduledAlarms.single().triggerAtMs)
+        compose.onNodeWithText("晚上提醒補記").performScrollTo().performClick()
+        assertEquals(0, alarms.scheduledAlarms.size)
+        assertEquals(null, reminder.time.value)
     }
 }

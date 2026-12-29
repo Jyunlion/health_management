@@ -39,6 +39,8 @@
     <string name="pattern_no_sleep">沒有當晚的睡眠資料</string>
     <string name="history_search">餐點名稱，例如：牛肉</string>
     <string name="history_no_match">沒有名稱符合「%1$s」的紀錄</string>
+    <string name="history_without_energy">只看沒填熱量</string>
+    <string name="history_none_without_energy">沒有符合的紀錄，或都已經填了熱量</string>
     <string name="history_more">看更早的紀錄</string>
     <string name="strip_description">今天的時間帶，%1$d 筆紀錄</string>
 
@@ -295,6 +297,13 @@
     <string name="trend_chart">%1$s的變化圖。%2$s。%3$s。詳細數值列在下方。</string>
     <string name="trend_source">來源：%1$s</string>
 
+    <string name="reminder_title">提醒</string>
+    <string name="reminder_setting">晚上提醒補記</string>
+    <string name="reminder_detail">到了時間，如果當天還沒記過吃的，會通知一次。通知不會顯示紀錄內容，時間可能晚幾分鐘。</string>
+    <string name="reminder_time">時間：%1$s</string>
+    <string name="reminder_blocked">手機目前不允許這個 APP 通知，所以收不到提醒。</string>
+    <string name="reminder_open_settings">開啟通知設定</string>
+    <string name="reminder_notification">要補上今天的紀錄嗎？</string>
     <string name="backup_title">備份檔</string>
     <string name="backup_detail">把所有紀錄和同步資料存成一個加密檔案，可以自己保存或搬到新手機。不包含 Garmin 和 Claude 的金鑰。</string>
     <string name="backup_export">匯出備份檔</string>
