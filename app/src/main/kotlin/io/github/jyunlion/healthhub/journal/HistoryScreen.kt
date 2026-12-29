@@ -46,8 +46,7 @@ fun HistoryScreen(
     onFilter: (HistoryFilter?) -> Unit,
     onSearch: (MealSearch) -> Unit,
     onMore: () -> Unit,
-    onTrends: () -> Unit,
-    onPatterns: () -> Unit,
+    onOpenPage: (HistoryPage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -55,21 +54,18 @@ fun HistoryScreen(
         contentPadding = PaddingValues(vertical = 24.dp),
     ) {
         item {
-            FlowRow(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                itemVerticalAlignment = Alignment.CenterVertically,
+            Text(
+                text = stringResource(R.string.tab_history),
+                style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.tab_history),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Row {
-                    TextButton(onClick = onPatterns) { Text(stringResource(R.string.pattern_title)) }
-                    TextButton(onClick = onTrends) { Text(stringResource(R.string.trend_title)) }
+                    .padding(horizontal = 20.dp)
+                    .semantics { heading() },
+            )
+            FlowRow(Modifier.padding(horizontal = 8.dp)) {
+                HistoryPage.entries.forEach { page ->
+                    page.title?.let { title ->
+                        TextButton(onClick = { onOpenPage(page) }) { Text(stringResource(title)) }
+                    }
                 }
             }
         }

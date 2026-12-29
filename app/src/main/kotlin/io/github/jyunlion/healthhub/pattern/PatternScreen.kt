@@ -24,8 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
@@ -45,7 +43,9 @@ import io.github.jyunlion.healthhub.journal.summary
 import io.github.jyunlion.healthhub.journal.text
 import io.github.jyunlion.healthhub.journal.timeText
 import io.github.jyunlion.healthhub.journal.title
+import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.PageTitle
+import io.github.jyunlion.healthhub.ui.SectionTitle
 import java.time.LocalDate
 
 private const val WEEKS = 13
@@ -186,25 +186,3 @@ private fun EpisodeLine(episode: Episode, today: LocalDate, onOpenDay: (LocalDat
 
 @Composable
 private fun Entry.withTime(): String = "${title()} ${occurredAt.timeText(zone)}"
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp)
-            .semantics { heading() },
-    )
-}
-
-@Composable
-private fun Muted(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier,
-    )
-}

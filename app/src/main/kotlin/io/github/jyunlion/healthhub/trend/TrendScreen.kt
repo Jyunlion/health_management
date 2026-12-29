@@ -42,6 +42,7 @@ import io.github.jyunlion.healthhub.core.trend.TrendPoint
 import io.github.jyunlion.healthhub.journal.color
 import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.journal.label
+import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.PageTitle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -302,14 +303,4 @@ private fun PointLine(state: TrendState, point: TrendPoint, today: LocalDate, on
             )
         }
     }
-}
-
-@Composable
-private fun Muted(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier,
-    )
 }
