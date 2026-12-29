@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 data class TrendChoice(
-    val metric: TrendMetric = TrendMetric.SLEEP,
+    val metric: TrendMetric = TrendMetric.MEAL,
     val period: TrendPeriod = TrendPeriod.MONTH,
     val today: LocalDate,
 )
@@ -115,9 +115,7 @@ class TrendViewModel(
 
     private fun counts(choice: TrendChoice, dates: ClosedRange<LocalDate>, kind: EntryKind): Flow<TrendState> =
         journal.countsBetween(dates).map { counts ->
-            val daily = counts.groupBy(KindCount::date).mapValues { (_, day) ->
-                day.filter { it.kind == kind }.sumOf(KindCount::count).toDouble()
-            }
+            val daily = counts.filter { it.kind == kind }.associate { it.date to it.count.toDouble() }
             TrendState(choice.trendOf(daily), emptySet(), daily.isNotEmpty())
         }
 
