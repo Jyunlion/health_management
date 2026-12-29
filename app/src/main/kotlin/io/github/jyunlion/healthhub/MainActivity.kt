@@ -18,6 +18,7 @@ import io.github.jyunlion.healthhub.journal.JournalViewModel
 import io.github.jyunlion.healthhub.lock.LockGate
 import io.github.jyunlion.healthhub.lock.SystemDeviceAuthenticator
 import io.github.jyunlion.healthhub.settings.SettingsScreen
+import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import io.github.jyunlion.healthhub.weight.WeightViewModel
 import kotlinx.coroutines.launch
@@ -35,6 +36,15 @@ class MainActivity : ComponentActivity() {
     private val weights: WeightViewModel by viewModels {
         viewModelFactory {
             initializer { WeightViewModel((application as HealthHubApp).weightRepository) }
+        }
+    }
+
+    private val trends: TrendViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as HealthHubApp
+                TrendViewModel(app.journalRepository, app.syncedRepository, app.weightRepository)
+            }
         }
     }
 
@@ -73,7 +83,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             HealthHubTheme {
                 LockGate(lock, authenticator) {
-                    JournalApp(journal, weights) { modifier ->
+                    JournalApp(journal, weights, trends) { modifier ->
                         SettingsScreen(garmin, healthConnect, lock, authenticator, modifier)
                     }
                 }

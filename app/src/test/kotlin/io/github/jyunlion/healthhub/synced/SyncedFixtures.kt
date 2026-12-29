@@ -60,6 +60,9 @@ class FakeSyncedRepository : SyncedRepository {
     override fun recentDays(days: Int): Flow<List<SyncedDay>> =
         this.days.map { all -> all.values.sortedByDescending(SyncedDay::date).take(days) }
 
+    override fun between(dates: ClosedRange<LocalDate>): Flow<List<SyncedDay>> =
+        days.map { all -> all.values.filter { it.date in dates } }
+
     override fun latestWeight(): Flow<Sourced<WeightReading>?> =
         days.map { all -> all.values.mapNotNull(SyncedDay::weight).maxByOrNull { it.value.measuredAt } }
 

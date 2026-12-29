@@ -3,6 +3,7 @@ package io.github.jyunlion.healthhub.weight
 import android.database.sqlite.SQLiteException
 import io.github.jyunlion.healthhub.core.weight.Weight
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,9 @@ class FakeWeightRepository : WeightRepository {
         val dates = all.values.map(Weight::date).distinct().sortedDescending().take(days)
         all.values.filter { it.date in dates }.sortedByDescending(Weight::measuredAt)
     }
+
+    override fun between(dates: ClosedRange<LocalDate>): Flow<List<Weight>> =
+        stored.map { all -> all.values.filter { it.date in dates } }
 
     override suspend fun save(weight: Weight) {
         if (failing) throw SQLiteException("disk full")

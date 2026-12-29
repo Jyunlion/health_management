@@ -156,4 +156,21 @@
     <string name="lock_unlock">解鎖</string>
     <string name="lock_no_screen_lock">手機的螢幕鎖已經關閉，沒辦法驗證身分。建議先重新設定螢幕鎖。</string>
     <string name="lock_continue">直接進入</string>
+
+    <string name="action_back">返回</string>
+    <string name="trend_open">看長期變化</string>
+    <string name="trend_title">長期變化</string>
+    <string name="trend_month">30 天</string>
+    <string name="trend_quarter">13 週</string>
+    <string name="trend_year">一年</string>
+    <string name="trend_average">平均 %1$s</string>
+    <string name="trend_total">總共 %1$s</string>
+    <string name="trend_times">%1$d 次</string>
+    <string name="trend_coverage">%1$d 天中有 %2$d 天有資料</string>
+    <string name="trend_coverage_entries">%1$d 天中有 %2$d 天有記錄；沒記錄的日子不代表沒有發生</string>
+    <string name="trend_week">%1$s 到 %2$s</string>
+    <string name="trend_empty">這段期間沒有資料</string>
+    <string name="trend_hint">點圖表看單日或單週的數值</string>
+    <string name="trend_chart">%1$s的變化圖。%2$s。%3$s。詳細數值列在下方。</string>
+    <string name="trend_source">來源：%1$s</string>
 </resources>

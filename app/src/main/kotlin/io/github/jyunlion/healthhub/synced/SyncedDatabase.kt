@@ -176,6 +176,9 @@ class RoomSyncedRepository(private val dao: SyncedDao) : SyncedRepository {
         }
     }
 
+    override fun between(dates: ClosedRange<LocalDate>): Flow<List<SyncedDay>> =
+        days(dates.start.toString(), dates.endInclusive.toString()).map { it.values.toList() }
+
     override fun latestWeight(): Flow<Sourced<WeightReading>?> = dao.latestWeights().map { rows ->
         SourceMerge.latestWeight(rows.map { it.sourced(it.source, WeightRow::toModel) })
     }

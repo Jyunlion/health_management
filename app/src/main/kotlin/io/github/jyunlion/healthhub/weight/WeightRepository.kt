@@ -9,6 +9,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 import io.github.jyunlion.healthhub.core.weight.Weight
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -17,6 +18,8 @@ interface WeightRepository {
     fun latest(): Flow<Weight?>
 
     fun recentDays(days: Int): Flow<List<Weight>>
+
+    fun between(dates: ClosedRange<LocalDate>): Flow<List<Weight>>
 
     suspend fun save(weight: Weight)
 
@@ -46,6 +49,9 @@ interface WeightDao {
     )
     fun recentDays(days: Int): Flow<List<WeightRow>>
 
+    @Query("SELECT * FROM weights WHERE local_date BETWEEN :from AND :to")
+    fun between(from: String, to: String): Flow<List<WeightRow>>
+
     @Upsert
     suspend fun upsert(row: WeightRow)
 
@@ -58,6 +64,9 @@ class RoomWeightRepository(private val dao: WeightDao) : WeightRepository {
 
     override fun recentDays(days: Int): Flow<List<Weight>> =
         dao.recentDays(days).map { rows -> rows.map { it.toWeight() } }
+
+    override fun between(dates: ClosedRange<LocalDate>): Flow<List<Weight>> =
+        dao.between(dates.start.toString(), dates.endInclusive.toString()).map { rows -> rows.map { it.toWeight() } }
 
     override suspend fun save(weight: Weight) = dao.upsert(weight.toRow())
 
