@@ -1,6 +1,7 @@
 package io.github.jyunlion.healthhub.journal
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -43,7 +44,7 @@ fun HistoryScreen(
     onOpen: (Entry) -> Unit,
     onOpenWeight: (Weight) -> Unit,
     onFilter: (HistoryFilter?) -> Unit,
-    onSearch: (String) -> Unit,
+    onSearch: (MealSearch) -> Unit,
     onMore: () -> Unit,
     onTrends: () -> Unit,
     onPatterns: () -> Unit,
@@ -76,15 +77,16 @@ fun HistoryScreen(
             item(key = "filter") { KindFilter(state.filter, onFilter) }
         }
         if (state?.filter == HistoryFilter.Kind(EntryKind.MEAL)) {
-            item(key = "search") { MealSearch(state.keywords, onSearch) }
+            item(key = "search") { MealSearchFields(state.search, onSearch) }
         }
         if (state != null && state.days.isEmpty()) {
             item {
                 Text(
-                    text = if (state.keywords.isNotEmpty()) {
-                        stringResource(R.string.history_no_match, state.keywords)
-                    } else {
-                        state.filter?.let { stringResource(R.string.history_empty_kind, it.text()) }
+                    text = when {
+                        state.search.withoutEnergy -> stringResource(R.string.history_none_without_energy)
+                        state.search.keywords.isNotEmpty() ->
+                            stringResource(R.string.history_no_match, state.search.keywords)
+                        else -> state.filter?.let { stringResource(R.string.history_empty_kind, it.text()) }
                             ?: stringResource(R.string.history_empty)
                     },
                     style = MaterialTheme.typography.bodyLarge,
@@ -159,20 +161,26 @@ fun DayScreen(
 }
 
 @Composable
-private fun MealSearch(keywords: String, onSearch: (String) -> Unit) {
-    val typed = rememberTextFieldState(keywords)
-    val search by rememberUpdatedState(onSearch)
+private fun MealSearchFields(search: MealSearch, onSearch: (MealSearch) -> Unit) {
+    val typed = rememberTextFieldState(search.keywords)
+    val current by rememberUpdatedState(search)
+    val change by rememberUpdatedState(onSearch)
     LaunchedEffect(typed) {
-        snapshotFlow { typed.text.toString() }.drop(1).collect { search(it) }
+        snapshotFlow { typed.text.toString() }.drop(1).collect { change(current.copy(keywords = it)) }
     }
-    OutlinedTextField(
-        state = typed,
-        label = { Text(stringResource(R.string.history_search)) },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-    )
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        OutlinedTextField(
+            state = typed,
+            label = { Text(stringResource(R.string.history_search)) },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FilterChip(
+            selected = search.withoutEnergy,
+            onClick = { onSearch(MealSearch(typed.text.toString(), !search.withoutEnergy)) },
+            label = { Text(stringResource(R.string.history_without_energy)) },
+        )
+    }
 }
 
 @Composable

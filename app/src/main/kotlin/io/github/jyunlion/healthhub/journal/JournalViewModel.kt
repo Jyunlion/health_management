@@ -84,7 +84,14 @@ sealed interface HistoryFilter {
     data object Weight : HistoryFilter
 }
 
-data class HistoryState(val days: List<HistoryDay>, val hasMore: Boolean, val filter: HistoryFilter? = null, val keywords: String = "")
+data class MealSearch(val keywords: String = "", val withoutEnergy: Boolean = false)
+
+data class HistoryState(
+    val days: List<HistoryDay>,
+    val hasMore: Boolean,
+    val filter: HistoryFilter? = null,
+    val search: MealSearch = MealSearch(),
+)
 
 data class EditorState(
     val original: Entry,
@@ -125,7 +132,7 @@ class JournalViewModel(
     private val slot = MutableStateFlow(currentSlot())
     private val historyDays = MutableStateFlow(HISTORY_PAGE)
     private val historyFilter = MutableStateFlow<HistoryFilter?>(null)
-    private val historyKeywords = MutableStateFlow("")
+    private val historySearch = MutableStateFlow(MealSearch())
     private var lastLogged: Entry? = null
 
     private val _editor = MutableStateFlow<EditorState?>(null)
@@ -145,11 +152,15 @@ class JournalViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
-    val history: StateFlow<HistoryState?> = combine(historyFilter, historyDays, historyKeywords, ::Triple)
-        .flatMapLatest { (filter, days, keywords) -> 
+    val history: StateFlow<HistoryState?> = combine(historyFilter, historyDays, historySearch, ::Triple)
+        .flatMapLatest { (filter, days, search) -> 
             when (filter) {
                 null -> allHistory(days)
-                is HistoryFilter.Kind -> if (keywords.isEmpty()) historyOf(filter, days) else mealHistory(filter, days, keywords)
+                is HistoryFilter.Kind -> if (search == MealSearch()) {
+                    historyOf(filter, days)
+                } else {
+                    mealHistory(filter, days, search)
+                }
                 HistoryFilter.Weight -> weightHistory(days)
             }
         }
@@ -185,13 +196,13 @@ class JournalViewModel(
 
     fun filterHistory(filter: HistoryFilter?) {
         historyDays.value = HISTORY_PAGE
-        historyKeywords.value = ""
+        historySearch.value = MealSearch()
         historyFilter.value = filter
     }
 
-    fun searchHistory(keywords: String) {
+    fun searchHistory(search: MealSearch) {
         historyDays.value = HISTORY_PAGE
-        historyKeywords.value = keywords.trim()
+        historySearch.value = search.copy(keywords = search.keywords.trim())
     }
 
     fun log(kind: EntryKind) {
@@ -398,10 +409,13 @@ class JournalViewModel(
     private fun historyOf(filter: HistoryFilter.Kind, days: Int): Flow<HistoryState> =
         repository.recentDaysOf(filter.kind, days + 1).map { entriesByDay(it, days, filter) }
 
-    private fun mealHistory(filter: HistoryFilter.Kind, days: Int, keywords: String): Flow<HistoryState> =
-        repository.namedMealsSince(LocalDate.ofEpochDay(0)).map { meals ->
-            val found = meals.filter { hasKeywords((it.detail as EntryDetail.Meal).name, keywords) }
-            entriesByDay(found.sortedByDescending(Entry::occurredAt), days, filter).copy(keywords = keywords)
+    private fun mealHistory(filter: HistoryFilter.Kind, days: Int, search: MealSearch): Flow<HistoryState> =
+        repository.recentDaysOf(EntryKind.MEAL, Int.MAX_VALUE).map { entries ->
+            val found = entries.filter { entry ->
+                val meal = entry.detail as EntryDetail.Meal
+                hasKeywords(meal.name, search.keywords) && !(search.withoutEnergy && meal.energy != null)
+            }
+            entriesByDay(found, days, filter).copy(search = search)
         }
 
     private fun entriesByDay(entries: List<Entry>, days: Int, filter: HistoryFilter): HistoryState {
