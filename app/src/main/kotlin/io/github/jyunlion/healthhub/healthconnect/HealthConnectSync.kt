@@ -26,11 +26,11 @@ class StoredHealthConnectLink(context: Context) : HealthConnectLink {
 
     override var connected: Boolean
         get() = stored.getBoolean("connected", false)
-        set(value) = stored.edit { putBoolean("connected", value) }
+        set(value) = stored.edit(commit = true) { putBoolean("connected", value) }
 
     override var grantedOn: LocalDate?
         get() = stored.getLong("granted_on", Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }?.let(LocalDate::ofEpochDay)
-        set(value) = stored.edit {
+        set(value) = stored.edit(commit = true) {
             if (value == null) remove("granted_on") else putLong("granted_on", value.toEpochDay())
         }
 }

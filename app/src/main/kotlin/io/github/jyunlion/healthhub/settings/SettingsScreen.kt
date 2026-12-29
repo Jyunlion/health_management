@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.backup.BackupViewModel
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
 import io.github.jyunlion.healthhub.lock.AppLock
@@ -28,6 +29,8 @@ fun SettingsScreen(
     healthConnect: HealthConnectViewModel,
     lock: AppLock,
     authenticator: DeviceAuthenticator,
+    backup: BackupViewModel,
+    onPickBackup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -43,6 +46,7 @@ fun SettingsScreen(
         HealthConnectSection(healthConnect)
         Heading(R.string.privacy_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
         LockSection(lock, authenticator)
+        BackupSection(backup, onPickBackup)
     }
 }
 
