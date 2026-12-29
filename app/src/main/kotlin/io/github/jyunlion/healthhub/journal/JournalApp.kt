@@ -38,6 +38,7 @@ import io.github.jyunlion.healthhub.estimate.EstimateDialog
 import io.github.jyunlion.healthhub.estimate.EstimateStep
 import io.github.jyunlion.healthhub.estimate.EstimateViewModel
 import io.github.jyunlion.healthhub.pattern.PatternViewModel
+import io.github.jyunlion.healthhub.review.ReviewViewModel
 import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.weight.WeightEditor
 import io.github.jyunlion.healthhub.weight.WeightMessage
@@ -58,6 +59,7 @@ fun JournalApp(
     weights: WeightViewModel,
     trends: TrendViewModel,
     patterns: PatternViewModel,
+    reviews: ReviewViewModel,
     home: HomeDisplay,
     estimates: EstimateViewModel,
     onTakePhoto: () -> Unit,
@@ -121,7 +123,7 @@ fun JournalApp(
                 onAddWeight = weights::add,
                 modifier = Modifier.padding(padding),
             )
-            Tab.HISTORY -> HistoryPages(viewModel, weights, trends, patterns, Modifier.padding(padding))
+            Tab.HISTORY -> HistoryPages(viewModel, weights, trends, patterns, reviews, Modifier.padding(padding))
             Tab.SETTINGS -> settings(Modifier.padding(padding))
         }
     }

@@ -16,7 +16,9 @@ import io.github.jyunlion.healthhub.core.trend.TrendMetric
 import io.github.jyunlion.healthhub.core.trend.TrendPeriod
 import io.github.jyunlion.healthhub.core.trend.trend
 import io.github.jyunlion.healthhub.core.trend.trendDates
+import io.github.jyunlion.healthhub.core.weight.DailyWeight
 import io.github.jyunlion.healthhub.core.weight.Weight
+import io.github.jyunlion.healthhub.core.weight.dailyWeights
 import io.github.jyunlion.healthhub.journal.JournalRepository
 import io.github.jyunlion.healthhub.journal.KindCount
 import io.github.jyunlion.healthhub.synced.SyncedRepository
@@ -114,15 +116,12 @@ class TrendViewModel(
         manual: List<Weight>,
         readings: List<Sourced<WeightReading>>,
     ): TrendState {
-        val manualByDate = manual.groupBy(Weight::date).mapValues { (_, day) -> day.maxBy(Weight::measuredAt) }
-        val syncedByDate = readings.associateBy { it.value.date }
-        val usesManual = manualByDate.filter { (date, weight) ->
-            val reading = syncedByDate[date]
-            reading == null || weight.measuredAt >= reading.value.measuredAt
-        }
-        val usesSynced = syncedByDate - usesManual.keys
-        val daily = usesManual.mapValues { it.value.kilograms } + usesSynced.mapValues { it.value.value.kilograms }
-        return TrendState(choice.trendOf(daily), usesSynced.values.map { it.source }.toSet(), usesManual.isNotEmpty())
+        val daily = dailyWeights(manual, readings)
+        return TrendState(
+            trend = choice.trendOf(daily.associate { it.date to it.kilograms }),
+            sources = daily.mapNotNull(DailyWeight::source).toSet(),
+            hasManual = daily.any { it.source == null },
+        )
     }
 
     private fun counts(choice: TrendChoice, dates: ClosedRange<LocalDate>, kind: EntryKind): Flow<TrendState> =

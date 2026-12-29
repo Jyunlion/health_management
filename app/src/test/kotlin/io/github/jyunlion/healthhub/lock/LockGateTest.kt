@@ -19,6 +19,7 @@ import io.github.jyunlion.healthhub.journal.HomeDisplay
 import io.github.jyunlion.healthhub.journal.JournalApp
 import io.github.jyunlion.healthhub.journal.JournalViewModel
 import io.github.jyunlion.healthhub.pattern.PatternViewModel
+import io.github.jyunlion.healthhub.review.ReviewViewModel
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
 import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
@@ -46,10 +47,11 @@ class LockGateTest {
         val synced = FakeSyncedRepository()
         val journal = JournalViewModel(entries, synced, weights)
         val trends = TrendViewModel(entries, synced, weights)
+        val reviews = ReviewViewModel(entries, synced, weights)
         val patterns = PatternViewModel(entries, synced)
         val weightModel = WeightViewModel(weights)
         compose.setContent {
-            HealthHubTheme { LockGate(lock, authenticator) { JournalApp(journal, weightModel, trends, patterns, HomeDisplay(ApplicationProvider.getApplicationContext()), estimatesWith(), {}, {}) {} } }
+            HealthHubTheme { LockGate(lock, authenticator) { JournalApp(journal, weightModel, trends, patterns, reviews, HomeDisplay(ApplicationProvider.getApplicationContext()), estimatesWith(), {}, {}) {} } }
         }
     }
 

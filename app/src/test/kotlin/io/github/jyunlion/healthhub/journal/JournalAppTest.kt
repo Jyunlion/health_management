@@ -1,6 +1,8 @@
 package io.github.jyunlion.healthhub.journal
 
 import android.net.Uri
+import android.app.Application
+import android.content.Intent
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -27,6 +29,7 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Nutrients
+import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.estimate.EstimateError
@@ -36,6 +39,7 @@ import io.github.jyunlion.healthhub.estimate.estimatesWith
 import io.github.jyunlion.healthhub.estimate.sampleEstimate
 import io.github.jyunlion.healthhub.garmin.FakeApiKeyStore
 import io.github.jyunlion.healthhub.pattern.PatternViewModel
+import io.github.jyunlion.healthhub.review.ReviewViewModel
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.DatasetStatus
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
@@ -55,6 +59,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -77,7 +82,8 @@ class JournalAppTest {
         val weightModel = WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })
         val trends = TrendViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
         val patterns = PatternViewModel(repository, synced, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
-        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends, patterns, home, estimates, {}, {}) {} } }
+        val reviews = ReviewViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
+        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends, patterns, reviews, home, estimates, {}, {}) {} } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -631,5 +637,47 @@ class JournalAppTest {
         compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText("沒有符合的紀錄，或都已經填了熱量").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a week is compared with the week before and missing data is not zero`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        runBlocking {
+            val meal = EntryDetail.Meal(MealSlot.LUNCH, "便當", Energy(700, EnergyBasis.LABEL))
+            repository.save(EntryRules.entryNow("this", meal, now.minusSeconds(86_400), zone))
+            repository.save(EntryRules.entryNow("last", EntryDetail.Craving(), now.minusSeconds(7 * 86_400), zone))
+        }
+        launch()
+        tap("歷史")
+        tap("每週回顧")
+        compose.waitForIdle()
+        compose.onNodeWithText("3 月 9 日（一） 到 3 月 15 日（日）").assertIsDisplayed()
+        compose.onNode(hasText("嘴饞") and hasText("沒有記錄") and hasText("前一週：1 次")).assertIsDisplayed()
+        compose.onNode(hasText("熱量") and hasText("平均每天 700 大卡（1 天有資料）") and hasText("前一週：沒有資料")).assertIsDisplayed()
+        tap("看前一週")
+        compose.waitForIdle()
+        compose.onNode(hasText("嘴饞") and hasText("1 次")).assertIsDisplayed()
+        compose.onNodeWithText("這週還沒過完", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the visit summary shows chosen topics and leaves the phone only when shared`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        val bloated = EntryDetail.Discomfort(3, setOf(Symptom.BLOATING))
+        runBlocking { repository.save(EntryRules.entryNow("bloated", bloated, now, zone)) }
+        launch()
+        tap("歷史")
+        tap("看診摘要")
+        compose.waitForIdle()
+        compose.onNodeWithText("・脹氣 1 次", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("睡眠（裝置同步）：沒有資料", substring = true).assertIsDisplayed()
+        compose.onNode(hasText("睡眠") and isSelectable()).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("睡眠（裝置同步）", substring = true).assertDoesNotExist()
+        val app = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+        assertEquals(null, app.nextStartedActivity)
+        compose.onNodeWithText("分享文字").performScrollTo().performClick()
+        val sent = app.nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        assertEquals(true, sent?.getStringExtra(Intent.EXTRA_TEXT)?.contains("3 月 10 日（二） 12:00 脹氣、程度 3"))
     }
 }
