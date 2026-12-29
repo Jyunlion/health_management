@@ -10,8 +10,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.activity.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -22,6 +25,7 @@ import io.github.jyunlion.healthhub.backup.BackupStep
 import io.github.jyunlion.healthhub.backup.BackupViewModel
 import io.github.jyunlion.healthhub.backup.RestartNotice
 import io.github.jyunlion.healthhub.backup.SystemBackupDocuments
+import io.github.jyunlion.healthhub.estimate.EstimateViewModel
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
 import io.github.jyunlion.healthhub.journal.JournalApp
@@ -87,6 +91,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val estimates: EstimateViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as HealthHubApp
+                EstimateViewModel(app.estimateKeys, app.mealEstimator, app.mealPhotos)
+            }
+        }
+    }
+
+    private val photos by lazy { (application as HealthHubApp).mealPhotos }
+
+    private val takePhoto = registerForActivityResult(TakePicture()) { taken ->
+        val photo = photos.takenPhoto()
+        if (taken && photo != null) estimates.estimatePhoto(photo) else photos.discardTaken()
+    }
+
+    private val pickPhoto = registerForActivityResult(PickVisualMedia()) { photo ->
+        if (photo != null) estimates.estimatePhoto(photo)
+    }
+
     private val createBackup = registerForActivityResult(CreateDocument(BACKUP_TYPE)) { backup.exportTo(it) }
 
     private val pickBackup = registerForActivityResult(OpenDocument()) { backup.restoreFrom(it) }
@@ -119,10 +143,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             HealthHubTheme {
                 LockGate(lock, authenticator) {
-                    JournalApp(journal, weights, trends, home) { modifier ->
+                    JournalApp(journal, weights, trends, home, estimates, ::takeMealPhoto, ::pickMealPhoto) { modifier ->
                         SettingsScreen(
                             garmin = garmin,
                             healthConnect = healthConnect,
+                            estimates = estimates,
                             home = home,
                             lock = lock,
                             authenticator = authenticator,
@@ -165,6 +190,22 @@ class MainActivity : ComponentActivity() {
     private fun chooseBackup() {
         try {
             pickBackup.launch(arrayOf("*/*"))
+        } catch (_: ActivityNotFoundException) {
+            return
+        }
+    }
+
+    private fun takeMealPhoto() {
+        try {
+            takePhoto.launch(photos.placeForCamera())
+        } catch (_: ActivityNotFoundException) {
+            pickMealPhoto()
+        }
+    }
+
+    private fun pickMealPhoto() {
+        try {
+            pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
         } catch (_: ActivityNotFoundException) {
             return
         }

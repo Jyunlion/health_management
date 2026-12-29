@@ -18,6 +18,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.backup.BackupViewModel
+import io.github.jyunlion.healthhub.estimate.EstimateViewModel
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
 import io.github.jyunlion.healthhub.journal.HomeDisplay
@@ -28,6 +29,7 @@ import io.github.jyunlion.healthhub.lock.DeviceAuthenticator
 fun SettingsScreen(
     garmin: GarminViewModel,
     healthConnect: HealthConnectViewModel,
+    estimates: EstimateViewModel,
     home: HomeDisplay,
     lock: AppLock,
     authenticator: DeviceAuthenticator,
@@ -46,6 +48,8 @@ fun SettingsScreen(
         Heading(R.string.sources_title, MaterialTheme.typography.titleMedium)
         GarminSection(garmin)
         HealthConnectSection(healthConnect)
+        Heading(R.string.estimate_heading, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
+        EstimateSection(estimates)
         Heading(R.string.home_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
         HomeSection(home)
         Heading(R.string.privacy_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))

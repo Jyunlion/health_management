@@ -1,5 +1,8 @@
 package io.github.jyunlion.healthhub.garmin
 
+import io.github.jyunlion.healthhub.remote.ApiKeyStore
+import io.github.jyunlion.healthhub.remote.HttpAnswer
+
 class FakeGarmin : GarminHttp {
     val requests = mutableListOf<String>()
     val answers = mutableMapOf<String, (String) -> HttpAnswer>()

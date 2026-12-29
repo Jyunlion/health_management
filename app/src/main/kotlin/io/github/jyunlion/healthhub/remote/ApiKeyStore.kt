@@ -1,4 +1,4 @@
-package io.github.jyunlion.healthhub.garmin
+package io.github.jyunlion.healthhub.remote
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -25,7 +25,8 @@ interface ApiKeyStore {
 
 class EncryptedApiKeyStore(
     private val file: File,
-    private val secretKey: () -> SecretKey = ::androidKeystoreKey,
+    alias: String,
+    private val secretKey: () -> SecretKey = { androidKeystoreKey(alias) },
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ApiKeyStore {
     override suspend fun read(): String? = withContext(dispatcher) {
@@ -72,14 +73,13 @@ class EncryptedApiKeyStore(
     }
 }
 
-private const val KEY_ALIAS = "garmin-api-key"
 private const val PROVIDER = "AndroidKeyStore"
 
-private fun androidKeystoreKey(): SecretKey {
-    val existing = KeyStore.getInstance(PROVIDER).apply { load(null) }.getKey(KEY_ALIAS, null)
+private fun androidKeystoreKey(alias: String): SecretKey {
+    val existing = KeyStore.getInstance(PROVIDER).apply { load(null) }.getKey(alias, null)
     if (existing != null) return existing as SecretKey
     val spec = KeyGenParameterSpec
-        .Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        .Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
         .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
         .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
         .build()
