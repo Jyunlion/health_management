@@ -5,8 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteException
 import io.github.jyunlion.healthhub.HealthHubApp
+import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryKind
-import io.github.jyunlion.healthhub.core.reminder.isReminderDue
+import io.github.jyunlion.healthhub.core.reminder.needsReminder
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,9 +34,9 @@ class ReminderReceiver : BroadcastReceiver() {
     private suspend fun remindIfNeeded(app: HealthHubApp) {
         val time = app.eveningReminder.time.value ?: return
         val now = ZonedDateTime.now()
-        if (!isReminderDue(now, time)) return
         val today = app.journalRepository.entriesOn(now.toLocalDate()).first()
-        if (today.none { it.detail.kind == EntryKind.MEAL }) showReminder(app)
+        val meals = today.filter { it.detail.kind == EntryKind.MEAL }.map(Entry::occurredAt)
+        if (needsReminder(now, time, meals)) showReminder(app)
     }
 
     companion object {

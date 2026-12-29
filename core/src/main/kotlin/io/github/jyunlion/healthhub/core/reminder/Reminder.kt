@@ -1,5 +1,7 @@
 package io.github.jyunlion.healthhub.core.reminder
 
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
@@ -8,4 +10,10 @@ fun nextReminder(now: ZonedDateTime, time: LocalTime): ZonedDateTime {
     return if (today > now) today else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
 }
 
-fun isReminderDue(now: ZonedDateTime, time: LocalTime): Boolean = now.toLocalTime() >= time
+fun needsReminder(now: ZonedDateTime, time: LocalTime, meals: List<Instant>): Boolean {
+    val planned = now.toLocalDate().atTime(time).atZone(now.zone)
+    val since = planned.minus(MEAL_LOOKBACK).toInstant()
+    return now >= planned && meals.none { it >= since }
+}
+
+private val MEAL_LOOKBACK = Duration.ofHours(5)

@@ -41,7 +41,7 @@ class ReviewViewModel(
     private val today: () -> LocalDate = LocalDate::now,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    private val shownWeek = MutableStateFlow(today() to today())
+    private val shownWeek = MutableStateFlow(lastWeek())
     private val period = MutableStateFlow(today() to TrendPeriod.MONTH)
 
     val week: StateFlow<WeekState?> = shownWeek
@@ -61,7 +61,7 @@ class ReviewViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
     fun openWeek() {
-        shownWeek.value = today() to today()
+        shownWeek.value = lastWeek()
     }
 
     fun moveWeek(weeks: Long) = shownWeek.update { (_, day) -> today() to minOf(day.plusWeeks(weeks), today()) }
@@ -71,6 +71,8 @@ class ReviewViewModel(
     fun choose(wanted: TrendPeriod) {
         period.value = today() to wanted
     }
+
+    private fun lastWeek() = today() to today().minusWeeks(1)
 
     private fun facts(today: LocalDate, periods: List<ClosedRange<LocalDate>>): Flow<List<PeriodFacts>> {
         val dates = periods.minOf { it.start }..periods.maxOf { it.endInclusive }

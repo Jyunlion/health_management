@@ -19,8 +19,8 @@
     <string name="history_empty_kind">還沒有「%1$s」的紀錄</string>
     <string name="day_empty">這天沒有自己記的紀錄</string>
     <string name="pattern_title">不舒服的前後</string>
-    <string name="pattern_empty">最近 %1$d 週沒有不舒服的紀錄</string>
-    <string name="pattern_count">最近 %1$d 週記了 %2$d 次</string>
+    <string name="pattern_empty">最近 %1$d 個月沒有不舒服的紀錄</string>
+    <string name="pattern_count">最近 %1$d 個月記了 %2$d 次</string>
     <string name="pattern_caution">以下只是一起出現的次數，不代表原因。天數越少，越可能只是巧合；只算有記錄餐點的日子，不含今天。</string>
     <string name="pattern_meals">吃過和沒吃的日子</string>
     <string name="pattern_meals_few">同一道有名稱的餐點，吃過和沒吃都滿 %1$d 天才會列出比較。</string>
@@ -55,11 +55,14 @@
     <string name="summary_no_topic">至少選一項才會有內容</string>
     <string name="summary_header">健康紀錄整理\n%1$s\n由自己記錄和裝置同步的資料整理，不是診斷。沒記錄的不代表沒發生。</string>
     <string name="summary_discomfort">不舒服（自己記的）：%1$s</string>
+    <string name="summary_levels">程度分 1 到 5，1 最輕、5 最強</string>
+    <string name="summary_no_symptom">・沒選症狀 %1$d 次</string>
+    <string name="summary_no_detail">沒有填細節</string>
     <string name="summary_symptom">・%1$s %2$d 次</string>
     <string name="summary_line">　%1$s</string>
     <string name="summary_weight">體重：%1$s</string>
     <string name="summary_sleep">睡眠（裝置同步）：%1$s</string>
-    <string name="summary_energy">熱量（自己記的餐點）：%1$s</string>
+    <string name="summary_energy">熱量（自己記的餐點，不含今天）：%1$s</string>
     <string name="summary_change">%1$s；%2$s</string>
     <string name="summary_measured">%1$s %2$s（%3$s）</string>
     <string name="summary_caution">這是你的健康資料，分享前先確認內容和對象。</string>
@@ -244,7 +247,7 @@
     <string name="problem_weight">請輸入 %1$d 到 %2$d 之間的數字，例如 60.5</string>
 
     <string name="privacy_title">隱私</string>
-    <string name="privacy_where">紀錄存在這支手機，這個 APP 沒有自己的伺服器。除了你自己匯出的備份檔，紀錄只在兩種情況下離開手機：手機開啟 Google 備份時，加密備份到你的 Google 帳號；你按下 AI 估算時，把那一餐傳給 Claude。</string>
+    <string name="privacy_where">紀錄存在這支手機，這個 APP 沒有自己的伺服器。除了你自己匯出的備份檔，紀錄只在三種情況下離開手機：手機開啟 Google 備份時，加密備份到你的 Google 帳號；你按下 AI 估算時，把那一餐傳給 Claude；你在看診摘要按下分享時，把畫面上的文字交給你選的 APP。</string>
     <string name="estimate_heading">AI 估算餐點</string>
     <string name="estimate_intro">拍照或打一句話，由 Claude 估算熱量與營養素。結果只是估計，你確認後才會存。</string>
     <string name="estimate_set_up">設定 AI 估算</string>
@@ -300,7 +303,7 @@
     <string name="action_back">返回</string>
     <string name="trend_title">長期變化</string>
     <string name="trend_month">30 天</string>
-    <string name="trend_quarter">13 週</string>
+    <string name="trend_quarter">3 個月</string>
     <string name="trend_year">一年</string>
     <string name="trend_average">平均 %1$s</string>
     <string name="trend_average_day">平均每天 %1$s</string>
@@ -326,7 +329,7 @@
 
     <string name="reminder_title">提醒</string>
     <string name="reminder_setting">晚上提醒補記</string>
-    <string name="reminder_detail">到了時間，如果當天還沒記過吃的，會通知一次。通知不會顯示紀錄內容，時間可能晚幾分鐘，手機久放沒用時會更晚。</string>
+    <string name="reminder_detail">到了時間，如果前 5 小時沒記過吃的，會通知一次；只記過早餐也會提醒。通知不會顯示紀錄內容，時間可能晚幾分鐘，手機久放沒用時會更晚。</string>
     <string name="reminder_time">時間：%1$s</string>
     <string name="reminder_blocked">手機目前不允許這個 APP 通知，所以收不到提醒。</string>
     <string name="reminder_open_settings">開啟通知設定</string>
