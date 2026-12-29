@@ -126,4 +126,27 @@ class MealsTest {
         )
         assertEquals(setOf(EntryProblem.NUTRIENT_OUT_OF_RANGE), EntryRules.problems(entry, now))
     }
+
+    @Test
+    fun `amounts add up per day and leave days without numbers out`() {
+        val labelled = meal("優格", 0).copy(
+            detail = EntryDetail.Meal(MealSlot.SNACK, "優格", Energy(120, EnergyBasis.LABEL), Nutrients(protein = 8.0)),
+        )
+        val entries = listOf(meal("便當", 0, kcal = 700), labelled, meal("茶", 1))
+        val today = labelled.date
+        assertEquals(MealAmounts(mapOf(today to 820.0), 3, 2, includesEstimate = true), energyAmounts(entries))
+        assertEquals(MealAmounts(mapOf(today to 8.0), 3, 1, includesEstimate = false), proteinAmounts(entries))
+    }
+
+    @Test
+    fun `a saved meal needs a name of its own`() {
+        fun saved(name: String) = SavedMeal(name, null, Nutrients(), now)
+        val all = listOf(saved("便當"), saved("Milk tea"))
+        fun problems(name: String, original: SavedMeal? = null) = EntryRules.problems(saved(name), original, all)
+        assertEquals(setOf(EntryProblem.NAME_MISSING), problems(" "))
+        assertEquals(setOf(EntryProblem.NAME_TAKEN), problems("milk TEA"))
+        assertEquals(emptySet<EntryProblem>(), problems("便當", all[0]))
+        assertEquals(emptySet<EntryProblem>(), problems("Milk Tea", all[1]))
+        assertEquals(setOf(EntryProblem.NAME_TAKEN), problems("便當", all[1]))
+    }
 }

@@ -120,4 +120,26 @@ class RoomJournalRepositoryTest {
             repository.countsBetween(day..day).first().toSet(),
         )
     }
+
+    @Test
+    fun `renaming a saved meal leaves one row and a later look at the old entry keeps the correction`() = runTest {
+        val eaten = entry("1", EntryDetail.Meal(MealSlot.LUNCH, "便當", Energy(700, EnergyBasis.AI)))
+        repository.save(eaten)
+        val saved = repository.savedMeals().first().single()
+        val corrected = saved.copy(energy = Energy(800, EnergyBasis.LABEL), lastEatenAt = noon.plusSeconds(60))
+        repository.replaceMeal("便當", corrected)
+        repository.save(eaten.copy(note = "changed"))
+        assertEquals(listOf(corrected), repository.savedMeals().first())
+        repository.replaceMeal("便當", corrected.copy(name = "雞腿便當"))
+        assertEquals(listOf("雞腿便當"), repository.savedMeals().first().map { it.name })
+    }
+
+    @Test
+    fun `meals between dates leave out other kinds and days`() = runTest {
+        repository.save(entry("in", EntryDetail.Meal(MealSlot.LUNCH)))
+        repository.save(entry("other", EntryDetail.Hunger()))
+        repository.save(entry("before", EntryDetail.Meal(MealSlot.LUNCH), noon.minusSeconds(86_400)))
+        val day = LocalDate.of(2026, 3, 10)
+        assertEquals(listOf("in"), repository.mealsBetween(day..day).first().map { it.id })
+    }
 }

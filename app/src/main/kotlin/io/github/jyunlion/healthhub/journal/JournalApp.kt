@@ -73,6 +73,7 @@ fun JournalApp(
     val savedMeals by viewModel.savedMeals.collectAsStateWithLifecycle()
     var findingMeal by rememberSaveable { mutableStateOf(false) }
     val editor by viewModel.editor.collectAsStateWithLifecycle()
+    val mealEditor by viewModel.mealEditor.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val estimateSetup by estimates.setup.collectAsStateWithLifecycle()
     val estimateStep by estimates.step.collectAsStateWithLifecycle()
@@ -154,8 +155,19 @@ fun JournalApp(
             onLog = { close { viewModel.logSaved(it) } },
             onLogNamed = { close { viewModel.logNamed(it) } },
             onEstimate = if (canEstimate) { text -> close { estimates.describe(text) } } else null,
-            onForget = { close { viewModel.forgetMeal(it) } },
+            onAdd = { close { viewModel.addMeal(it) } },
+            onEdit = { close { viewModel.editMeal(it) } },
             onDismiss = { findingMeal = false },
+        )
+    }
+    mealEditor?.let { state ->
+        SavedMealEditor(
+            state = state,
+            saveFailed = message == JournalMessage.Failed,
+            onChange = viewModel::changeMeal,
+            onSave = viewModel::saveMeal,
+            onForget = viewModel::forgetMeal,
+            onDismiss = viewModel::dismissMeal,
         )
     }
     editor?.let { state ->
@@ -215,8 +227,9 @@ internal fun JournalMessageBar(
         } else {
             stringResource(R.string.message_saved_on, message.entry.date.dateText())
         }
+        is JournalMessage.MealSaved -> stringResource(R.string.message_meal_saved, message.meal.name)
         is JournalMessage.MealForgotten -> stringResource(R.string.message_meal_forgotten, message.meal.name)
-        is JournalMessage.Discarded -> stringResource(R.string.message_discarded)
+        is JournalMessage.Discarded, is JournalMessage.MealDiscarded -> stringResource(R.string.message_discarded)
         JournalMessage.Failed -> stringResource(R.string.message_failed)
     }
     MessageBar(message, text, onTimeout) {
@@ -226,8 +239,8 @@ internal fun JournalMessageBar(
                 if (onDetail != null) MessageAction(R.string.action_detail) { onDetail(message.entry) }
             }
             is JournalMessage.Deleted, is JournalMessage.MealForgotten -> MessageAction(R.string.action_undo, onUndo)
-            is JournalMessage.Discarded -> MessageAction(R.string.action_resume, onUndo)
-            is JournalMessage.Saved, JournalMessage.Failed -> Unit
+            is JournalMessage.Discarded, is JournalMessage.MealDiscarded -> MessageAction(R.string.action_resume, onUndo)
+            is JournalMessage.Saved, is JournalMessage.MealSaved, JournalMessage.Failed -> Unit
         }
     }
 }

@@ -49,6 +49,9 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE kind = 'MEAL' AND meal_name != '' AND local_date >= :from")
     fun namedMealsSince(from: String): Flow<List<EntryRow>>
 
+    @Query("SELECT * FROM entries WHERE kind = 'MEAL' AND local_date BETWEEN :from AND :to")
+    fun mealsBetween(from: String, to: String): Flow<List<EntryRow>>
+
     @Query(
         "SELECT local_date, kind, COUNT(*) AS count FROM entries WHERE local_date BETWEEN :from AND :to " +
             "GROUP BY local_date, kind",
@@ -69,6 +72,12 @@ interface EntryDao {
 
     @Query("DELETE FROM meals WHERE name = :name")
     suspend fun deleteMeal(name: String)
+
+    @Transaction
+    suspend fun replaceMeal(name: String?, meal: MealRow) {
+        if (name != null) deleteMeal(name)
+        upsertMeal(meal)
+    }
 
     @Transaction
     suspend fun save(entry: Entry) {
@@ -123,6 +132,9 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
     override fun namedMealsSince(from: LocalDate): Flow<List<Entry>> =
         dao.namedMealsSince(from.toString()).map { rows -> rows.map(EntryRow::toEntry) }
 
+    override fun mealsBetween(dates: ClosedRange<LocalDate>): Flow<List<Entry>> =
+        dao.mealsBetween(dates.start.toString(), dates.endInclusive.toString()).map { rows -> rows.map(EntryRow::toEntry) }
+
     override fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>> =
         dao.countsBetween(dates.start.toString(), dates.endInclusive.toString()).map { rows ->
             rows.map { KindCount(LocalDate.parse(it.localDate), EntryKind.valueOf(it.kind), it.count) }
@@ -131,6 +143,8 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
     override fun savedMeals(): Flow<List<SavedMeal>> = dao.meals().map { rows -> rows.map(MealRow::toSavedMeal) }
 
     override suspend fun keepMeal(meal: SavedMeal) = dao.upsertMeal(meal.toRow())
+
+    override suspend fun replaceMeal(name: String?, meal: SavedMeal) = dao.replaceMeal(name, meal.toRow())
 
     override suspend fun forgetMeal(name: String) = dao.deleteMeal(name)
 

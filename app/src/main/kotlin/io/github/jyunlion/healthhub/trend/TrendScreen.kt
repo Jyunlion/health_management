@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.EntryKind
+import io.github.jyunlion.healthhub.core.journal.MealAmounts
 import io.github.jyunlion.healthhub.core.trend.TrendMetric
 import io.github.jyunlion.healthhub.core.trend.TrendPeriod
 import io.github.jyunlion.healthhub.core.trend.TrendPoint
@@ -63,6 +64,8 @@ private val TrendMetric.label: Int
         TrendMetric.WEIGHT -> R.string.weight_label
         TrendMetric.WORKOUT -> R.string.workout_label
         TrendMetric.MEAL -> R.string.kind_meal
+        TrendMetric.ENERGY -> R.string.energy_label
+        TrendMetric.PROTEIN -> R.string.nutrient_protein
         TrendMetric.HUNGER -> R.string.kind_hunger
         TrendMetric.CRAVING -> R.string.kind_craving
         TrendMetric.DISCOMFORT -> R.string.kind_discomfort
@@ -88,6 +91,8 @@ private fun TrendMetric.valueText(value: Double): String = when (this) {
     }
     TrendMetric.STEPS -> stringResource(R.string.steps_value, value.roundToInt())
     TrendMetric.WEIGHT -> stringResource(R.string.weight_value, value)
+    TrendMetric.ENERGY -> stringResource(R.string.energy_value, value.roundToInt())
+    TrendMetric.PROTEIN -> stringResource(R.string.grams_value, value.roundToInt())
     else -> stringResource(R.string.trend_times, value.roundToInt())
 }
 
@@ -163,12 +168,21 @@ private fun Summary(state: TrendState, today: LocalDate) {
             return@Column
         }
         val value = metric.valueText(total)
-        val summary = stringResource(if (metric.isTotal) R.string.trend_total else R.string.trend_average, value)
-        val coverage = stringResource(
-            if (metric.kind == null) R.string.trend_coverage else R.string.trend_coverage_entries,
-            trend.period.days.toInt(),
-            trend.daysWithData,
-        )
+        val summaryText = when {
+            metric.isTotal -> R.string.trend_total
+            state.amounts != null -> R.string.trend_average_day
+            else -> R.string.trend_average
+        }
+        val summary = stringResource(summaryText, value)
+        val coverage = listOfNotNull(
+            stringResource(
+                if (metric.kind == null) R.string.trend_coverage else R.string.trend_coverage_entries,
+                trend.period.days.toInt(),
+                trend.daysWithData,
+            ),
+            state.amounts?.let { stringResource(R.string.trend_coverage_meals, it.meals, it.mealsWithAmount) },
+            state.amounts?.takeIf(MealAmounts::includesEstimate)?.let { stringResource(R.string.trend_estimated) },
+        ).joinToString("。")
         Text(summary, style = MaterialTheme.typography.titleMedium)
         Muted(coverage)
         val point = selected?.let(trend.points::getOrNull)
@@ -179,7 +193,7 @@ private fun Summary(state: TrendState, today: LocalDate) {
             color = if (point == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
         )
-        val color: Color = metric.kind?.color ?: MaterialTheme.colorScheme.primary
+        val color: Color = (if (state.amounts == null) metric.kind else EntryKind.MEAL)?.color ?: MaterialTheme.colorScheme.primary
         TrendChart(
             trend = trend,
             color = color,

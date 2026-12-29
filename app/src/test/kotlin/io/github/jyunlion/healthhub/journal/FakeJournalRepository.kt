@@ -36,6 +36,10 @@ class FakeJournalRepository : JournalRepository {
         all.values.filter { it.date >= from && (it.detail as? EntryDetail.Meal)?.name.orEmpty().isNotBlank() }
     }
 
+    override fun mealsBetween(dates: ClosedRange<LocalDate>): Flow<List<Entry>> = stored.map { all ->
+        all.values.filter { it.date in dates && it.detail is EntryDetail.Meal }
+    }
+
     override fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>> = stored.map { all ->
         all.values.filter { it.date in dates }.groupingBy { it.date to it.detail.kind }.eachCount()
             .map { (key, count) -> KindCount(key.first, key.second, count) }
@@ -46,6 +50,11 @@ class FakeJournalRepository : JournalRepository {
     }
 
     override suspend fun keepMeal(meal: SavedMeal) = meals.update { it + (meal.name to meal) }
+
+    override suspend fun replaceMeal(name: String?, meal: SavedMeal) {
+        if (failing) throw SQLiteException("disk full")
+        meals.update { it - name.orEmpty() + (meal.name to meal) }
+    }
 
     override suspend fun forgetMeal(name: String) = meals.update { it - name }
 

@@ -7,6 +7,8 @@ import java.time.ZoneId
 
 enum class EntryProblem {
     TIME_IN_FUTURE,
+    NAME_MISSING,
+    NAME_TAKEN,
     NAME_TOO_LONG,
     NOTE_TOO_LONG,
     ENERGY_OUT_OF_RANGE,
@@ -65,14 +67,7 @@ object EntryRules {
         if (entry.note.length > MAX_NOTE_LENGTH) add(EntryProblem.NOTE_TOO_LONG)
         val level = when (val detail = entry.detail) {
             is EntryDetail.Meal -> {
-                if (detail.name.length > MAX_NAME_LENGTH) add(EntryProblem.NAME_TOO_LONG)
-                if (detail.energy != null && detail.energy.kcal !in ENERGY_RANGE) {
-                    add(EntryProblem.ENERGY_OUT_OF_RANGE)
-                }
-                val (protein, carbs, fat) = detail.nutrients
-                if (listOfNotNull(protein, carbs, fat).any { it !in NUTRIENT_RANGE }) {
-                    add(EntryProblem.NUTRIENT_OUT_OF_RANGE)
-                }
+                addAll(mealProblems(detail.name, detail.energy, detail.nutrients))
                 null
             }
             is EntryDetail.Hunger -> detail.level
@@ -80,6 +75,20 @@ object EntryRules {
             is EntryDetail.Discomfort -> detail.level
         }
         if (level != null && level !in LEVEL_RANGE) add(EntryProblem.LEVEL_OUT_OF_RANGE)
+    }
+
+    fun problems(meal: SavedMeal, original: SavedMeal?, saved: List<SavedMeal>): Set<EntryProblem> = buildSet {
+        addAll(mealProblems(meal.name, meal.energy, meal.nutrients))
+        if (meal.name.isBlank()) add(EntryProblem.NAME_MISSING)
+        val others = saved.filter { it.name != original?.name }
+        if (meal.name.trim() != original?.name && others.named(meal.name) != null) add(EntryProblem.NAME_TAKEN)
+    }
+
+    private fun mealProblems(name: String, energy: Energy?, nutrients: Nutrients): Set<EntryProblem> = buildSet {
+        if (name.length > MAX_NAME_LENGTH) add(EntryProblem.NAME_TOO_LONG)
+        if (energy != null && energy.kcal !in ENERGY_RANGE) add(EntryProblem.ENERGY_OUT_OF_RANGE)
+        val (protein, carbs, fat) = nutrients
+        if (listOfNotNull(protein, carbs, fat).any { it !in NUTRIENT_RANGE }) add(EntryProblem.NUTRIENT_OUT_OF_RANGE)
     }
 
     private fun defaultDetail(kind: EntryKind, time: LocalTime): EntryDetail = when (kind) {

@@ -2,7 +2,11 @@ package io.github.jyunlion.healthhub.trend
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryKind
+import io.github.jyunlion.healthhub.core.journal.MealAmounts
+import io.github.jyunlion.healthhub.core.journal.energyAmounts
+import io.github.jyunlion.healthhub.core.journal.proteinAmounts
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
@@ -39,7 +43,12 @@ data class TrendChoice(
     val today: LocalDate,
 )
 
-data class TrendState(val trend: Trend, val sources: Set<Source>, val hasManual: Boolean)
+data class TrendState(
+    val trend: Trend,
+    val sources: Set<Source>,
+    val hasManual: Boolean,
+    val amounts: MealAmounts? = null,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrendViewModel(
@@ -82,6 +91,8 @@ class TrendViewModel(
                 weightState(choice, manual, days.mapNotNull(SyncedDay::weight))
             }
             TrendMetric.MEAL -> counts(choice, dates, EntryKind.MEAL)
+            TrendMetric.ENERGY -> amounts(choice, dates, ::energyAmounts)
+            TrendMetric.PROTEIN -> amounts(choice, dates, ::proteinAmounts)
             TrendMetric.HUNGER -> counts(choice, dates, EntryKind.HUNGER)
             TrendMetric.CRAVING -> counts(choice, dates, EntryKind.CRAVING)
             TrendMetric.DISCOMFORT -> counts(choice, dates, EntryKind.DISCOMFORT)
@@ -118,6 +129,15 @@ class TrendViewModel(
             val daily = counts.filter { it.kind == kind }.associate { it.date to it.count.toDouble() }
             TrendState(choice.trendOf(daily), emptySet(), daily.isNotEmpty())
         }
+
+    private fun amounts(
+        choice: TrendChoice,
+        dates: ClosedRange<LocalDate>,
+        amounts: (List<Entry>) -> MealAmounts,
+    ): Flow<TrendState> = journal.mealsBetween(dates).map { entries ->
+        val found = amounts(entries)
+        TrendState(choice.trendOf(found.daily), emptySet(), found.daily.isNotEmpty(), found)
+    }
 
     private fun TrendChoice.trendOf(daily: Map<LocalDate, Double>) = trend(metric, period, today, daily)
 

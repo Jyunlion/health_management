@@ -385,7 +385,8 @@ class JournalAppTest {
         }
         launch()
         tap("找餐點")
-        compose.onNodeWithContentDescription("從餐點庫移除「便當」").performClick()
+        compose.onNodeWithContentDescription("修改餐點庫的「便當」").performClick()
+        compose.onNodeWithText("從餐點庫移除").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(0, repository.meals.value.size)
         assertEquals(1, repository.stored.value.size)
@@ -455,5 +456,77 @@ class JournalAppTest {
         compose.onNodeWithText("60.5 公斤", substring = true).assertIsDisplayed()
         compose.onNodeWithText("睡眠").assertDoesNotExist()
         compose.onAllNodesWithText("嘴饞").assertCountEquals(1)
+    }
+
+    @Test
+    fun `correcting a saved meal changes what is brought back, not past entries`() {
+        runBlocking {
+            listOf("便當" to 700, "牛肉麵" to 650).forEach { (name, kcal) ->
+                val eaten = EntryDetail.Meal(MealSlot.LUNCH, name, Energy(kcal, EnergyBasis.ESTIMATE))
+                repository.save(EntryRules.entryNow(name, eaten, now.minusSeconds(86_400), ZoneId.of("Asia/Taipei")))
+            }
+        }
+        launch()
+        tap("找餐點")
+        compose.onNodeWithContentDescription("修改餐點庫的「便當」").performClick()
+        compose.onNodeWithText("吃了什麼").performTextReplacement("牛肉麵")
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("餐點庫已經有同名的餐點").assertExists()
+        compose.onNodeWithText("吃了什麼").performTextReplacement("雞腿便當")
+        compose.onNodeWithText("熱量（大卡）").performTextReplacement("820")
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("餐點庫已存好「雞腿便當」").assertIsDisplayed()
+        assertEquals(setOf("雞腿便當", "牛肉麵"), repository.meals.value.keys)
+        assertEquals(820, repository.meals.value.getValue("雞腿便當").energy?.kcal)
+        assertEquals("便當", (repository.stored.value.getValue("便當").detail as EntryDetail.Meal).name)
+    }
+
+    @Test
+    fun `a meal can be added to the library without logging it`() {
+        launch()
+        tap("找餐點")
+        tap("新增到餐點庫")
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("請填餐點名稱").assertExists()
+        compose.onNodeWithText("吃了什麼").performTextInput("豆漿")
+        compose.onNodeWithText("熱量（大卡）").performTextInput("150")
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(150, repository.meals.value.getValue("豆漿").energy?.kcal)
+        assertEquals(0, repository.stored.value.size)
+    }
+
+    @Test
+    fun `long term energy says how many meals have numbers`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        val meals = listOf(
+            EntryDetail.Meal(MealSlot.LUNCH, energy = Energy(700, EnergyBasis.ESTIMATE)),
+            EntryDetail.Meal(MealSlot.DINNER, energy = Energy(500, EnergyBasis.LABEL), nutrients = Nutrients(protein = 20.0)),
+            EntryDetail.Meal(MealSlot.SNACK),
+        )
+        runBlocking {
+            meals.forEachIndexed { index, meal -> repository.save(EntryRules.entryNow("$index", meal, now, zone)) }
+        }
+        launch()
+        tap("歷史")
+        tap("看長期變化")
+        tap("熱量")
+        compose.onNodeWithText("平均每天 1,200 大卡").assertIsDisplayed()
+        compose.onNodeWithText("記錄的 3 餐中有 2 餐填了數字", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("數字包含估計值", substring = true).assertIsDisplayed()
+        tap("蛋白質")
+        compose.onNodeWithText("平均每天 20 克").assertIsDisplayed()
+        compose.onNodeWithText("數字包含估計值", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `an entry without a name of its own is read out once`() {
+        launch()
+        tap("嘴饞")
+        tap("吃了東西")
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("嘴饞").assertDoesNotExist()
+        compose.onNodeWithContentDescription("吃了東西").assertExists()
     }
 }

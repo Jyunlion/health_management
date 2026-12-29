@@ -12,6 +12,8 @@ enum class TrendMetric(val isTotal: Boolean) {
     WEIGHT(false),
     WORKOUT(true),
     MEAL(true),
+    ENERGY(false),
+    PROTEIN(false),
     HUNGER(true),
     CRAVING(true),
     DISCOMFORT(true),
