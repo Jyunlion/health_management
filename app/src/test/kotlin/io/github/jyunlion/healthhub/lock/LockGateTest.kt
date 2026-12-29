@@ -17,6 +17,7 @@ import io.github.jyunlion.healthhub.journal.FakeJournalRepository
 import io.github.jyunlion.healthhub.journal.JournalApp
 import io.github.jyunlion.healthhub.journal.JournalViewModel
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
+import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import io.github.jyunlion.healthhub.weight.FakeWeightRepository
 import io.github.jyunlion.healthhub.weight.WeightViewModel
@@ -38,10 +39,13 @@ class LockGateTest {
 
     private fun launch(lock: AppLock) {
         val weights = FakeWeightRepository()
-        val journal = JournalViewModel(FakeJournalRepository(), FakeSyncedRepository(), weights)
+        val entries = FakeJournalRepository()
+        val synced = FakeSyncedRepository()
+        val journal = JournalViewModel(entries, synced, weights)
+        val trends = TrendViewModel(entries, synced, weights)
         val weightModel = WeightViewModel(weights)
         compose.setContent {
-            HealthHubTheme { LockGate(lock, authenticator) { JournalApp(journal, weightModel) {} } }
+            HealthHubTheme { LockGate(lock, authenticator) { JournalApp(journal, weightModel, trends) {} } }
         }
     }
 

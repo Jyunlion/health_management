@@ -7,6 +7,7 @@ import io.github.jyunlion.healthhub.core.journal.Energy
 import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
+import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
@@ -81,5 +82,18 @@ class RoomJournalRepositoryTest {
         repository.save(entry("1", EntryDetail.Hunger()))
         repository.delete("1")
         assertEquals(emptyList<Entry>(), repository.recentDays(1).first())
+    }
+
+    @Test
+    fun `counts entries by day and kind within a range`() = runTest {
+        repository.save(entry("1", EntryDetail.Hunger()))
+        repository.save(entry("2", EntryDetail.Hunger()))
+        repository.save(entry("3", EntryDetail.Craving()))
+        repository.save(entry("old", EntryDetail.Hunger(), noon.minusSeconds(86_400)))
+        val day = LocalDate.of(2026, 3, 10)
+        assertEquals(
+            setOf(KindCount(day, EntryKind.HUNGER, 2), KindCount(day, EntryKind.CRAVING, 1)),
+            repository.countsBetween(day..day).first().toSet(),
+        )
     }
 }

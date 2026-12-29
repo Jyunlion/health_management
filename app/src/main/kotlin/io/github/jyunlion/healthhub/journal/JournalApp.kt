@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.journal
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.trend.TrendScreen
+import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.weight.WeightEditor
 import io.github.jyunlion.healthhub.weight.WeightMessage
 import io.github.jyunlion.healthhub.weight.WeightViewModel
@@ -48,8 +51,14 @@ private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val i
 }
 
 @Composable
-fun JournalApp(viewModel: JournalViewModel, weights: WeightViewModel, settings: @Composable (Modifier) -> Unit) {
+fun JournalApp(
+    viewModel: JournalViewModel,
+    weights: WeightViewModel,
+    trends: TrendViewModel,
+    settings: @Composable (Modifier) -> Unit,
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.LOG) }
+    var showingTrends by rememberSaveable { mutableStateOf(false) }
     val today by viewModel.today.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val editor by viewModel.editor.collectAsStateWithLifecycle()
@@ -88,14 +97,23 @@ fun JournalApp(viewModel: JournalViewModel, weights: WeightViewModel, settings: 
                 onAddWeight = weights::add,
                 modifier = Modifier.padding(padding),
             )
-            Tab.HISTORY -> HistoryScreen(
-                state = history,
-                today = today?.date,
-                onOpen = viewModel::edit,
-                onOpenWeight = weights::edit,
-                onMore = viewModel::showMoreHistory,
-                modifier = Modifier.padding(padding),
-            )
+            Tab.HISTORY -> if (showingTrends) {
+                BackHandler { showingTrends = false }
+                TrendScreen(trends, { showingTrends = false }, Modifier.padding(padding))
+            } else {
+                HistoryScreen(
+                    state = history,
+                    today = today?.date,
+                    onOpen = viewModel::edit,
+                    onOpenWeight = weights::edit,
+                    onMore = viewModel::showMoreHistory,
+                    onTrends = {
+                        trends.refreshDate()
+                        showingTrends = true
+                    },
+                    modifier = Modifier.padding(padding),
+                )
+            }
             Tab.SETTINGS -> settings(Modifier.padding(padding))
         }
     }

@@ -1,13 +1,18 @@
 package io.github.jyunlion.healthhub.journal
 
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.journal.EntryKind
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+
+data class KindCount(val date: LocalDate, val kind: EntryKind, val count: Int)
 
 interface JournalRepository {
     fun entriesOn(date: LocalDate): Flow<List<Entry>>
 
     fun recentDays(days: Int): Flow<List<Entry>>
+
+    fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>>
 
     suspend fun save(entry: Entry)
 

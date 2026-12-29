@@ -1,17 +1,25 @@
 package io.github.jyunlion.healthhub.journal
 
 import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.weight.WeightDao
 import io.github.jyunlion.healthhub.weight.WeightRow
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+
+data class KindCountRow(
+    @ColumnInfo(name = "local_date") val localDate: String,
+    val kind: String,
+    val count: Int,
+)
 
 @Dao
 interface EntryDao {
@@ -24,6 +32,12 @@ interface EntryDao {
             "ORDER BY local_date DESC, occurred_at DESC, created_at DESC",
     )
     fun recentDays(days: Int): Flow<List<EntryRow>>
+
+    @Query(
+        "SELECT local_date, kind, COUNT(*) AS count FROM entries WHERE local_date BETWEEN :from AND :to " +
+            "GROUP BY local_date, kind",
+    )
+    fun countsBetween(from: String, to: String): Flow<List<KindCountRow>>
 
     @Upsert
     suspend fun upsert(row: EntryRow)
@@ -49,6 +63,11 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
 
     override fun recentDays(days: Int): Flow<List<Entry>> =
         dao.recentDays(days).map { rows -> rows.map(EntryRow::toEntry) }
+
+    override fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>> =
+        dao.countsBetween(dates.start.toString(), dates.endInclusive.toString()).map { rows ->
+            rows.map { KindCount(LocalDate.parse(it.localDate), EntryKind.valueOf(it.kind), it.count) }
+        }
 
     override suspend fun save(entry: Entry) = dao.upsert(entry.toRow())
 

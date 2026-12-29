@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,12 +21,14 @@ import io.github.jyunlion.healthhub.synced.DatasetStatus
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
 import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.sampleDay
+import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import io.github.jyunlion.healthhub.weight.FakeWeightRepository
 import io.github.jyunlion.healthhub.weight.WeightViewModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.Rule
@@ -46,7 +49,8 @@ class JournalAppTest {
     private fun launch() {
         val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") })
         val weightModel = WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })
-        compose.setContent { HealthHubTheme { JournalApp(model, weightModel) {} } }
+        val trends = TrendViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
+        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends) {} } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -150,5 +154,27 @@ class JournalAppTest {
         tap("復原")
         compose.waitForIdle()
         assertEquals(61.0, weights.stored.value.values.single().kilograms, 0.0)
+    }
+
+    @Test
+    fun `long term changes show averages, gaps and sources`() {
+        val today = LocalDate.of(2026, 3, 10)
+        synced.days.value = mapOf(
+            today to sampleDay(today),
+            today.minusDays(2) to sampleDay(today.minusDays(2)).copy(steps = Sourced(Source.HEALTH_CONNECT, 4_123)),
+        )
+        launch()
+        tap("歷史")
+        tap("看長期變化")
+        compose.onNodeWithText("平均 7 小時 12 分").assertIsDisplayed()
+        tap("步數")
+        compose.onNodeWithText("平均 6,123 步").assertIsDisplayed()
+        compose.onNodeWithText("30 天中有 2 天有資料").assertIsDisplayed()
+        compose.onNodeWithText("來源：Garmin Connect、Health Connect").assertIsDisplayed()
+        compose.onNode(hasText("3 月 9 日（一）") and hasText("沒有資料")).performScrollTo().assertIsDisplayed()
+        tap("嘴饞")
+        compose.onNodeWithText("這段期間沒有資料").assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("看長期變化").assertIsDisplayed()
     }
 }

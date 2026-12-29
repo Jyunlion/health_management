@@ -21,6 +21,11 @@ class FakeJournalRepository : JournalRepository {
         all.values.filter { it.date in dates }.sortedByDescending(Entry::occurredAt)
     }
 
+    override fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>> = stored.map { all ->
+        all.values.filter { it.date in dates }.groupingBy { it.date to it.detail.kind }.eachCount()
+            .map { (key, count) -> KindCount(key.first, key.second, count) }
+    }
+
     override suspend fun save(entry: Entry) {
         if (failing) throw SQLiteException("disk full")
         stored.update { it + (entry.id to entry) }
