@@ -82,6 +82,7 @@ fun LogScreen(
                 if (entries.any { it.detail is EntryDetail.Meal }) {
                     EnergyLine(state.energy, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                 }
+                state.synced?.let { SyncedLines(it, Modifier.padding(horizontal = 20.dp)) }
                 if (entries.isEmpty()) {
                     Text(
                         text = stringResource(R.string.today_empty),
@@ -149,27 +150,17 @@ private fun KindButton(kind: EntryKind, onClick: () -> Unit, modifier: Modifier 
 
 @Composable
 private fun EnergyLine(energy: DayEnergy, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = stringResource(R.string.energy_label),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Column {
-            Text(
-                text = energy.kcal?.let { energyText(it, energy.includesEstimate) }
-                    ?: stringResource(R.string.energy_unknown),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            if (energy.kcal != null && energy.mealsWithoutEnergy > 0) {
-                Text(
-                    text = stringResource(R.string.energy_missing, energy.mealsWithoutEnergy),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
+    FactLine(
+        label = stringResource(R.string.energy_label),
+        value = energy.kcal?.let { energyText(it, energy.includesEstimate) }
+            ?: stringResource(R.string.energy_unknown),
+        note = if (energy.kcal != null && energy.mealsWithoutEnergy > 0) {
+            stringResource(R.string.energy_missing, energy.mealsWithoutEnergy)
+        } else {
+            null
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable

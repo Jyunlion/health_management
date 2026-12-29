@@ -1,0 +1,168 @@
+package io.github.jyunlion.healthhub.garmin
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.jyunlion.healthhub.synced.Dataset
+import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
+import io.github.jyunlion.healthhub.synced.SyncBatch
+import io.github.jyunlion.healthhub.synced.SyncError
+import java.io.IOException
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class GarminSyncTest {
+    private val garmin = FakeGarmin()
+    private val repository = FakeSyncedRepository()
+    private var now = Instant.parse("2026-03-10T04:00:00Z")
+    private val today = LocalDate.of(2026, 3, 10)
+
+    private fun sync(keys: ApiKeyStore = FakeApiKeyStore("good")) = GarminSync(
+        GarminClient(garmin, Dispatchers.Unconfined), keys, repository, { now }, { ZoneId.of("Asia/Taipei") },
+    )
+
+    private fun errors() = repository.states.value.mapValues { it.value.error }
+
+    @Test
+    fun `a working key is stored and a wrong one is not`() = runTest {
+        val keys = FakeApiKeyStore()
+        val sync = sync(keys)
+        assertEquals(SyncError.KEY_REJECTED, sync.connect("bad"))
+        assertNull(keys.stored)
+        assertNull(sync.connect("good"))
+        assertEquals("good", keys.stored)
+        assertEquals(Connection.CONNECTED, sync.connection.value)
+    }
+
+    @Test
+    fun `a key that cannot be a header is rejected without a request`() = runTest {
+        assertEquals(SyncError.KEY_REJECTED, sync().connect("bad\nkey"))
+        assertEquals(emptyList<String>(), garmin.requests)
+    }
+
+    @Test
+    fun `a key that cannot be stored is reported`() = runTest {
+        assertEquals(SyncError.NOT_STORED, sync(FakeApiKeyStore(writable = false)).connect("good"))
+    }
+
+    @Test
+    fun `first sync reads ninety days and the next one only the last week`() = runTest {
+        val sync = sync()
+        sync.sync()
+        assertEquals(Dataset.entries.toList(), repository.batches.map(SyncBatch::dataset))
+        assertEquals(today.minusDays(89)..today, repository.batches.first().dates)
+        assertEquals(3, garmin.requests.count { "sleep-service" in it })
+        repository.batches.clear()
+        sync.sync()
+        assertEquals(today.minusDays(7)..today, repository.batches.first().dates)
+        assertEquals(1, garmin.requests.count { it.startsWith("POST") })
+    }
+
+    @Test
+    fun `an expired token is renewed once`() = runTest {
+        val sync = sync()
+        sync.sync()
+        garmin.validToken = "a.b.2"
+        sync.sync()
+        assertEquals(setOf<SyncError?>(null), errors().values.toSet())
+        assertEquals(2, garmin.requests.count { it.startsWith("POST") })
+    }
+
+    @Test
+    fun `one unreadable kind of data does not block the others`() = runTest {
+        garmin.answers["sleep-service"] = { HttpAnswer(200, "<html>") }
+        garmin.answers["weight-service"] = { HttpAnswer(403, "") }
+        sync().sync()
+        assertEquals(
+            mapOf(
+                Dataset.SLEEP to SyncError.UNEXPECTED_RESPONSE,
+                Dataset.ACTIVITY to null,
+                Dataset.WORKOUT to null,
+                Dataset.WEIGHT to SyncError.NOT_ALLOWED,
+            ),
+            errors(),
+        )
+    }
+
+    @Test
+    fun `no connection and rate limits stop the remaining requests`() = runTest {
+        garmin.answers["sleep-service"] = { throw IOException("offline") }
+        sync().sync()
+        assertEquals(setOf<SyncError?>(SyncError.OFFLINE), errors().values.toSet())
+        assertEquals(2, garmin.requests.size)
+        garmin.answers["sleep-service"] = { HttpAnswer(429, "") }
+        sync().sync()
+        assertEquals(setOf<SyncError?>(SyncError.RATE_LIMITED), errors().values.toSet())
+        assertEquals(0, repository.batches.size)
+    }
+
+    @Test
+    fun `opening the app syncs at most once an hour but retries after being offline`() = runTest {
+        val sync = sync()
+        sync.syncIfStale()
+        val first = garmin.requests.size
+        now = now.plusSeconds(600)
+        sync.syncIfStale()
+        assertEquals(first, garmin.requests.size)
+
+        now = now.plusSeconds(3600)
+        garmin.answers["sleep-service"] = { throw IOException("offline") }
+        sync.syncIfStale()
+        garmin.answers.clear()
+        sync.syncIfStale()
+        assertEquals(setOf<SyncError?>(null), errors().values.toSet())
+    }
+
+    @Test
+    fun `a rejected key is not tried again until the user acts`() = runTest {
+        garmin.keyAccepted = false
+        val sync = sync()
+        sync.sync()
+        val requests = garmin.requests.size
+        now = now.plusSeconds(86_400)
+        sync.syncIfStale()
+        assertEquals(requests, garmin.requests.size)
+    }
+
+    @Test
+    fun `a long list of workouts is read page by page`() = runTest {
+        fun item(id: Int) = """{"activityId":$id,"startTimeGMT":"2026-03-10 00:00:00",
+            "startTimeLocal":"2026-03-10 08:00:00","activityType":{"typeKey":"running"}}"""
+        garmin.answers["activitylist-service"] = { path ->
+            val ids = if ("start=0&" in path) 1..100 else 101..105
+            HttpAnswer(200, ids.joinToString(",", "[", "]", transform = ::item))
+        }
+        sync().sync()
+        assertEquals(105, repository.batches.filterIsInstance<SyncBatch.Workouts>().single().items.size)
+    }
+
+    @Test
+    fun `a full disk is reported and does not crash`() = runTest {
+        repository.failing = true
+        val sync = sync()
+        sync.sync()
+        assertEquals(true, sync.storageFailed.value)
+        assertEquals(false, sync.syncing.value)
+    }
+
+    @Test
+    fun `disconnecting removes the key and only deletes data when asked`() = runTest {
+        val keys = FakeApiKeyStore("good")
+        val sync = sync(keys)
+        sync.sync()
+        sync.disconnect(deleteData = false)
+        assertNull(keys.stored)
+        assertEquals(4, repository.states.value.size)
+        sync.disconnect(deleteData = true)
+        assertEquals(0, repository.states.value.size)
+        val requests = garmin.requests.size
+        sync.syncIfStale()
+        assertEquals(requests, garmin.requests.size)
+    }
+}

@@ -5,6 +5,8 @@
     <string name="tab_log">記錄</string>
     <string name="tab_history">歷史</string>
 
+    <string name="tab_settings">設定</string>
+
     <string name="log_title">現在怎麼了？</string>
     <string name="kind_meal">吃了東西</string>
     <string name="kind_hunger">肚子餓</string>
@@ -71,4 +73,56 @@
     <string name="problem_note">最多 %1$d 個字</string>
     <string name="problem_energy">請輸入 %1$d 到 %2$d 之間的整數</string>
     <string name="level_summary">程度 %1$d</string>
+
+    <string name="no_data">沒有資料</string>
+    <string name="sleep_label">睡眠</string>
+    <string name="steps_label">步數</string>
+    <string name="weight_label">體重</string>
+    <string name="workout_label">運動</string>
+    <string name="resting_heart_rate_label">靜止心率</string>
+    <string name="steps_value">%1$,d 步</string>
+    <string name="weight_value">%1$.1f 公斤</string>
+    <string name="heart_rate_value">每分鐘 %1$d 下</string>
+    <string name="duration_hours">%1$d 小時 %2$d 分</string>
+    <string name="duration_minutes">%1$d 分</string>
+    <string name="distance_value">%1$.1f 公里</string>
+    <string name="sleep_range">%1$s 到 %2$s</string>
+    <string name="sleep_score">Garmin 睡眠分數 %1$d</string>
+    <string name="measured_on">%1$s測量</string>
+    <string name="workout_run">跑步</string>
+    <string name="workout_ride">騎車</string>
+    <string name="workout_walk">走路</string>
+    <string name="workout_swim">游泳</string>
+    <string name="workout_strength">肌力訓練</string>
+    <string name="workout_other">其他運動</string>
+    <string name="synced_source">來源：Garmin，%1$s更新</string>
+    <string name="synced_never">來源：Garmin，還沒同步成功</string>
+    <string name="history_source">睡眠、步數、心率、運動和體重來自 Garmin</string>
+    <string name="synced_problem">有資料沒更新成功，原因在「設定」裡</string>
+
+    <string name="sources_title">資料來源</string>
+    <string name="garmin_name">Garmin Connect</string>
+    <string name="garmin_intro">把睡眠、步數、運動和體重同步到這支手機。先到 Garmin 網站建立個人 API 金鑰，再貼到下面。</string>
+    <string name="garmin_open_page">到 Garmin 建立金鑰</string>
+    <string name="garmin_key">Garmin 金鑰</string>
+    <string name="garmin_key_storage">金鑰加密存在這支手機，不會備份到雲端。</string>
+    <string name="garmin_connect">連結</string>
+    <string name="garmin_connecting">正在連結…</string>
+    <string name="garmin_sync">立即同步</string>
+    <string name="garmin_syncing">正在同步…</string>
+    <string name="garmin_updated">%1$s更新</string>
+    <string name="garmin_never_updated">還沒同步成功</string>
+    <string name="garmin_latest">最近一筆：%1$s</string>
+    <string name="garmin_disconnect">解除連結</string>
+    <string name="garmin_disconnect_title">解除 Garmin 連結？</string>
+    <string name="garmin_disconnect_text">手機裡的金鑰會刪除。已經同步的資料要留著嗎？</string>
+    <string name="garmin_keep_data">保留資料</string>
+    <string name="garmin_delete_data">一併刪除資料</string>
+    <string name="error_offline">連不上 Garmin，請檢查網路後再試一次</string>
+    <string name="error_key_rejected">Garmin 不接受這組金鑰，可能貼錯或已過期，請重新建立</string>
+    <string name="error_rate_limited">Garmin 暫時限制了讀取次數，請晚點再試</string>
+    <string name="error_not_allowed">這組金鑰沒有讀取這項資料的權限</string>
+    <string name="error_server">Garmin 目前無法提供資料，請晚點再試</string>
+    <string name="error_unexpected_response">讀不懂 Garmin 傳來的內容，原有資料沒有變動</string>
+    <string name="error_not_stored">手機沒有存成功，請確認剩餘空間後再試一次</string>
 </resources>

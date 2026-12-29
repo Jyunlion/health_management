@@ -1,17 +1,25 @@
 package io.github.jyunlion.healthhub.journal
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
+import io.github.jyunlion.healthhub.synced.Dataset
+import io.github.jyunlion.healthhub.synced.DatasetStatus
+import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
+import io.github.jyunlion.healthhub.synced.SyncError
+import io.github.jyunlion.healthhub.synced.sampleDay
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -26,11 +34,12 @@ class JournalAppTest {
     val compose = createComposeRule()
 
     private val repository = FakeJournalRepository()
+    private val synced = FakeSyncedRepository()
     private val now = Instant.parse("2026-03-10T04:00:00Z")
 
     private fun launch() {
-        val model = JournalViewModel(repository, { now }, { ZoneId.of("Asia/Taipei") })
-        compose.setContent { HealthHubTheme { JournalApp(model) } }
+        val model = JournalViewModel(repository, synced, { now }, { ZoneId.of("Asia/Taipei") })
+        compose.setContent { HealthHubTheme { JournalApp(model) {} } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -65,5 +74,36 @@ class JournalAppTest {
         compose.waitForIdle()
         assertEquals(0, repository.stored.value.size)
         compose.onNodeWithText("今天還沒有紀錄").assertIsDisplayed()
+    }
+
+    @Test
+    fun `synced data shows on home and in history with its source`() {
+        val today = LocalDate.of(2026, 3, 10)
+        val yesterday = sampleDay(today.minusDays(1))
+        synced.days.value = mapOf(
+            today to sampleDay(today).copy(weight = null, workouts = emptyList()),
+            yesterday.date to yesterday,
+        )
+        synced.states.value = mapOf(
+            Dataset.SLEEP to DatasetStatus(now, now, today, null, today),
+            Dataset.WEIGHT to DatasetStatus(now, null, null, SyncError.SERVER, null),
+        )
+        launch()
+        compose.onNodeWithText("7 小時 12 分").assertIsDisplayed()
+        compose.onNodeWithText("8,123 步").assertIsDisplayed()
+        compose.onNodeWithText("60.5 公斤").assertIsDisplayed()
+        compose.onNodeWithText("3 月 9 日（一）測量", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("沒有資料").assertIsDisplayed()
+        compose.onNodeWithText("來源：Garmin", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("有資料沒更新成功", substring = true).assertIsDisplayed()
+
+        tap("歷史")
+        compose.onNodeWithText("跑步　5.2 公里　32 分").assertIsDisplayed()
+    }
+
+    @Test
+    fun `home stays quiet when nothing was ever synced`() {
+        launch()
+        compose.onAllNodesWithText("沒有資料").assertCountEquals(0)
     }
 }

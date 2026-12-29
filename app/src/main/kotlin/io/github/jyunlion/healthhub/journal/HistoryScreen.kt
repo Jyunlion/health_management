@@ -38,6 +38,14 @@ fun HistoryScreen(
                     .padding(horizontal = 20.dp)
                     .semantics { heading() },
             )
+            if (state?.days?.any { it.synced != null } == true) {
+                Text(
+                    text = stringResource(R.string.history_source),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp),
+                )
+            }
         }
         if (state != null && state.days.isEmpty()) {
             item {
@@ -49,7 +57,7 @@ fun HistoryScreen(
                 )
             }
         }
-        state?.days?.forEach { (date, entries) ->
+        state?.days?.forEach { (date, entries, synced) ->
             item(key = date.toString()) {
                 Text(
                     text = date.dateText(today ?: date),
@@ -58,6 +66,9 @@ fun HistoryScreen(
                         .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp)
                         .semantics { heading() },
                 )
+            }
+            if (synced != null) {
+                item(key = "synced-$date") { SyncedDayLines(synced, Modifier.padding(horizontal = 20.dp)) }
             }
             items(entries, key = Entry::id) { EntryLine(it, onOpen) }
         }
