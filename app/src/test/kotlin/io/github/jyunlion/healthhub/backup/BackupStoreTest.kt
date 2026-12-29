@@ -45,6 +45,7 @@ class BackupStoreTest {
     private val now = Instant.parse("2026-03-10T04:00:00Z")
     private val day = LocalDate.of(2026, 3, 10)
     private val files = BackupFiles(context)
+    private val exports = ExportLog(context) { now }
     private val archive = BackupArchive(iterations = 1_000)
     private var journal = journal("journal.db")
     private var synced = synced("synced.db")
@@ -184,17 +185,18 @@ class BackupStoreTest {
         val documents = FakeBackupDocuments().apply { writable = false }
         val document = Uri.parse("content://synthetic/backup")
         documents.stored[document] = ByteArray(0)
-        val model = BackupViewModel(store(), documents) {}
+        val model = BackupViewModel(store(), documents, exports) {}
         model.choosePassword("password")
         model.exportTo(document)
         assertEquals(BackupStep.Failed(BackupProblem.NOT_WRITTEN), model.step.value)
         assertEquals(0, documents.stored.size)
+        assertEquals(null, model.lastExport.value)
     }
 
     @Test
     fun `deleting stops the sources before clearing`() = runBlocking {
         fill()
-        val model = BackupViewModel(store(), FakeBackupDocuments()) {
+        val model = BackupViewModel(store(), FakeBackupDocuments(), exports) {
             RoomJournalRepository(journal.entries()).save(entry("written while stopping"))
         }
         model.confirmDelete()
@@ -205,7 +207,7 @@ class BackupStoreTest {
 
     @Test
     fun `an incomplete deletion is reported as such`() {
-        val model = BackupViewModel(store(), FakeBackupDocuments()) { throw SQLiteException("synthetic") }
+        val model = BackupViewModel(store(), FakeBackupDocuments(), exports) { throw SQLiteException("synthetic") }
         model.confirmDelete()
         assertEquals(BackupStep.Failed(BackupProblem.NOT_DELETED), model.step.value)
     }

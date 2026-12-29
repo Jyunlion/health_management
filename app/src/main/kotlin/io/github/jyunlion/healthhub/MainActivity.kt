@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as HealthHubApp
-                BackupViewModel(app.backupStore, SystemBackupDocuments(app.contentResolver), app::forgetEverything)
+                BackupViewModel(app.backupStore, SystemBackupDocuments(app.contentResolver), app.exportLog, app::forgetEverything)
             }
         }
     }

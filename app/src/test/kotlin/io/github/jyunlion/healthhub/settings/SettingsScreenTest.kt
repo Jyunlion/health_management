@@ -21,6 +21,7 @@ import io.github.jyunlion.healthhub.backup.BackupFiles
 import io.github.jyunlion.healthhub.backup.BackupStep
 import io.github.jyunlion.healthhub.backup.BackupStore
 import io.github.jyunlion.healthhub.backup.BackupViewModel
+import io.github.jyunlion.healthhub.backup.ExportLog
 import io.github.jyunlion.healthhub.backup.FakeBackupDocuments
 import io.github.jyunlion.healthhub.backup.RestartNotice
 import io.github.jyunlion.healthhub.estimate.estimatesWith
@@ -68,6 +69,7 @@ class SettingsScreenTest {
     private val lock = AppLock(FakeLockSetting()) { 0 }
     private val documents = FakeBackupDocuments()
     private lateinit var home: HomeDisplay
+    private lateinit var exports: ExportLog
     private lateinit var reminder: EveningReminder
     private lateinit var backup: BackupViewModel
     private var forgotten = 0
@@ -83,7 +85,8 @@ class SettingsScreenTest {
         healthConnect.syncIfStale()
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = BackupStore(BackupFiles(context), emptyList(), 1, BackupArchive(1_000), { Instant.EPOCH }, Dispatchers.Unconfined)
-        backup = BackupViewModel(store, documents) { forgotten++ }
+        exports = ExportLog(context)
+        backup = BackupViewModel(store, documents, exports) { forgotten++ }
         home = HomeDisplay(context)
         reminder = EveningReminder(context) { ZonedDateTime.parse("2026-03-10T20:00+08:00[Asia/Taipei]") }
         compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect, estimatesWith(keys = claudeKeys), home, reminder, lock, authenticator, backup, {}) } }
@@ -189,6 +192,7 @@ class SettingsScreenTest {
         val document = Uri.parse("content://synthetic/backup")
         backup.exportTo(document)
         compose.waitForIdle()
+        compose.onNodeWithText("上次匯出：", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("備份檔已經存好").performScrollTo().assertIsDisplayed()
 
         backup.restoreFrom(document)

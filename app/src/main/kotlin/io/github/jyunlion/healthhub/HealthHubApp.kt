@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import io.github.jyunlion.healthhub.backup.BackupFiles
 import io.github.jyunlion.healthhub.backup.BackupStore
+import io.github.jyunlion.healthhub.backup.ExportLog
 import io.github.jyunlion.healthhub.backup.StoredDatabase
 import io.github.jyunlion.healthhub.estimate.ClaudeMealEstimator
 import io.github.jyunlion.healthhub.estimate.MealEstimator
@@ -58,6 +59,8 @@ class HealthHubApp : Application() {
 
     val homeDisplay: HomeDisplay by lazy { HomeDisplay(this) }
 
+    val exportLog: ExportLog by lazy { ExportLog(this) }
+
     val eveningReminder: EveningReminder by lazy { EveningReminder(this) }
 
     val garminSync: GarminSync by lazy {
@@ -91,6 +94,7 @@ class HealthHubApp : Application() {
         estimateKeys.clear()
         mealPhotos.discardTaken()
         homeDisplay.reset()
+        exportLog.reset()
         eveningReminder.setTime(null)
         appLock.setEnabled(false)
     }
