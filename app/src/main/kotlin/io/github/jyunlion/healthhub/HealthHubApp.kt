@@ -5,7 +5,10 @@ import androidx.room.Room
 import io.github.jyunlion.healthhub.backup.BackupFiles
 import io.github.jyunlion.healthhub.backup.BackupStore
 import io.github.jyunlion.healthhub.backup.StoredDatabase
-import io.github.jyunlion.healthhub.garmin.EncryptedApiKeyStore
+import io.github.jyunlion.healthhub.estimate.ClaudeMealEstimator
+import io.github.jyunlion.healthhub.estimate.MealEstimator
+import io.github.jyunlion.healthhub.estimate.MealPhotos
+import io.github.jyunlion.healthhub.estimate.UrlConnectionClaudeHttp
 import io.github.jyunlion.healthhub.garmin.GarminClient
 import io.github.jyunlion.healthhub.garmin.GarminSync
 import io.github.jyunlion.healthhub.garmin.UrlConnectionGarminHttp
@@ -18,6 +21,8 @@ import io.github.jyunlion.healthhub.journal.JournalRepository
 import io.github.jyunlion.healthhub.journal.RoomJournalRepository
 import io.github.jyunlion.healthhub.lock.AppLock
 import io.github.jyunlion.healthhub.lock.StoredLockSetting
+import io.github.jyunlion.healthhub.remote.ApiKeyStore
+import io.github.jyunlion.healthhub.remote.EncryptedApiKeyStore
 import io.github.jyunlion.healthhub.synced.RoomSyncedRepository
 import io.github.jyunlion.healthhub.synced.SyncedDatabase
 import io.github.jyunlion.healthhub.synced.SyncedRepository
@@ -55,7 +60,7 @@ class HealthHubApp : Application() {
     val garminSync: GarminSync by lazy {
         GarminSync(
             client = GarminClient(UrlConnectionGarminHttp()),
-            keys = EncryptedApiKeyStore(noBackupFilesDir.resolve("garmin-key")),
+            keys = EncryptedApiKeyStore(noBackupFilesDir.resolve("garmin-key"), "garmin-api-key"),
             repository = syncedRepository,
         )
     }
@@ -63,6 +68,14 @@ class HealthHubApp : Application() {
     val healthConnectSync: HealthConnectSync by lazy {
         HealthConnectSync(SystemHealthConnectReader(this), StoredHealthConnectLink(this), syncedRepository)
     }
+
+    val estimateKeys: ApiKeyStore by lazy {
+        EncryptedApiKeyStore(noBackupFilesDir.resolve("claude-key"), "claude-api-key")
+    }
+
+    val mealEstimator: MealEstimator by lazy { ClaudeMealEstimator(UrlConnectionClaudeHttp()) }
+
+    val mealPhotos: MealPhotos by lazy { MealPhotos(this) }
 
     override fun onCreate() {
         super.onCreate()
@@ -72,6 +85,8 @@ class HealthHubApp : Application() {
     suspend fun forgetEverything() {
         garminSync.disconnect(deleteData = true)
         healthConnectSync.disconnect(deleteData = true)
+        estimateKeys.clear()
+        mealPhotos.discardTaken()
         homeDisplay.reset()
         appLock.setEnabled(false)
     }

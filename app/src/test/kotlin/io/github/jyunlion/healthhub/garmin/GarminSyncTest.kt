@@ -1,6 +1,8 @@
 package io.github.jyunlion.healthhub.garmin
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.jyunlion.healthhub.remote.ApiKeyStore
+import io.github.jyunlion.healthhub.remote.HttpAnswer
 import io.github.jyunlion.healthhub.synced.Connection
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository

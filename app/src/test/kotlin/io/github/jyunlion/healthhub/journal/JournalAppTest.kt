@@ -1,7 +1,8 @@
 package io.github.jyunlion.healthhub.journal
 
-import androidx.compose.ui.test.assertIsDisplayed
+import android.net.Uri
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -24,6 +25,12 @@ import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
+import io.github.jyunlion.healthhub.estimate.EstimateError
+import io.github.jyunlion.healthhub.estimate.EstimateResult
+import io.github.jyunlion.healthhub.estimate.FakeEstimator
+import io.github.jyunlion.healthhub.estimate.estimatesWith
+import io.github.jyunlion.healthhub.estimate.sampleEstimate
+import io.github.jyunlion.healthhub.garmin.FakeApiKeyStore
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.DatasetStatus
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
@@ -40,8 +47,8 @@ import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Test
 import org.junit.Rule
+import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
@@ -56,11 +63,15 @@ class JournalAppTest {
     private val weights = FakeWeightRepository()
     private val now = Instant.parse("2026-03-10T04:00:00Z")
 
+    private val home by lazy { HomeDisplay(ApplicationProvider.getApplicationContext()) }
+    private val estimator = FakeEstimator()
+    private var estimates = estimatesWith()
+
     private fun launch() {
         val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") })
         val weightModel = WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })
         val trends = TrendViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
-        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends, HomeDisplay(ApplicationProvider.getApplicationContext())) {} } }
+        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends, home, estimates, {}, {}) {} } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -264,5 +275,69 @@ class JournalAppTest {
         compose.waitForIdle()
         val meal = repository.stored.value.values.single().detail as EntryDetail.Meal
         assertEquals(Nutrients(protein = 12.5), meal.nutrients)
+    }
+
+    @Test
+    fun `an estimate is saved only after it is confirmed`() {
+        estimates = estimatesWith(estimator, FakeApiKeyStore("good"))
+        launch()
+        repeat(2) { estimator.results += EstimateResult.Estimated(sampleEstimate) }
+        tap("打字估算")
+        compose.onNodeWithText("餐點與份量").performTextInput("一碗牛肉麵")
+        tap("估算")
+        compose.waitForIdle()
+        assertEquals("一碗牛肉麵", estimator.inputs.single().text)
+        compose.onNodeWithText("AI 估計：大約 500 到 800 大卡").assertIsDisplayed()
+        compose.onNode(hasText("不儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(0, repository.stored.value.size)
+
+        compose.runOnIdle { estimates.estimatePhoto(Uri.parse("content://photos/ok")) }
+        compose.waitForIdle()
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(
+            EntryDetail.Meal(MealSlot.LUNCH, "牛肉麵", Energy(650, EnergyBasis.AI), sampleEstimate.nutrients),
+            repository.stored.value.values.single().detail,
+        )
+        compose.onNodeWithText("記下了「牛肉麵」").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an estimate fills a meal that is being edited and typing over it makes it your own`() {
+        estimates = estimatesWith(estimator, FakeApiKeyStore("good"))
+        launch()
+        estimator.results += EstimateResult.Failed(EstimateError.OFFLINE)
+        estimator.results += EstimateResult.Estimated(sampleEstimate)
+        tap("吃了東西")
+        tap("補充")
+        compose.onNodeWithText("吃了什麼").performTextInput("自己取的名字")
+        compose.onNode(hasText("用 AI 估算") and hasClickAction()).performScrollTo().performClick()
+        tap("估算")
+        compose.waitForIdle()
+        compose.onNodeWithText("連不上 Claude，請檢查網路後再試一次").assertIsDisplayed()
+        tap("再試一次")
+        compose.waitForIdle()
+        compose.onNodeWithText("650").performScrollTo().performTextReplacement("700")
+        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(
+            EntryDetail.Meal(
+                MealSlot.LUNCH,
+                "自己取的名字",
+                Energy(700, EnergyBasis.ESTIMATE),
+                sampleEstimate.nutrients,
+            ),
+            repository.stored.value.values.single().detail,
+        )
+    }
+
+    @Test
+    fun `without a key nothing about estimating is on home`() {
+        launch()
+        compose.onNodeWithText("拍照估算").assertDoesNotExist()
+        tap("吃了東西")
+        tap("補充")
+        compose.onNodeWithText("用 AI 估算").assertDoesNotExist()
     }
 }

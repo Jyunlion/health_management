@@ -1,4 +1,4 @@
-package io.github.jyunlion.healthhub.garmin
+package io.github.jyunlion.healthhub.remote
 
 import java.security.KeyStoreException
 import javax.crypto.KeyGenerator
@@ -21,7 +21,7 @@ class EncryptedApiKeyStoreTest {
     @Test
     fun `stores the key encrypted and forgets it on clear`() = runTest {
         val secret = newKey()
-        val store = EncryptedApiKeyStore(file, { secret })
+        val store = EncryptedApiKeyStore(file, "alias", { secret })
         assertNull(store.read())
         assertEquals(true, store.write("synthetic-key"))
         assertFalse(file.readBytes().toString(Charsets.ISO_8859_1).contains("synthetic-key"))
@@ -32,14 +32,14 @@ class EncryptedApiKeyStoreTest {
 
     @Test
     fun `an unreadable file counts as no key`() = runTest {
-        EncryptedApiKeyStore(file, ::newKey).write("synthetic-key")
-        assertNull(EncryptedApiKeyStore(file, ::newKey).read())
+        EncryptedApiKeyStore(file, "alias", ::newKey).write("synthetic-key")
+        assertNull(EncryptedApiKeyStore(file, "alias", ::newKey).read())
         file.writeBytes(byteArrayOf(1, 2))
-        assertNull(EncryptedApiKeyStore(file, ::newKey).read())
+        assertNull(EncryptedApiKeyStore(file, "alias", ::newKey).read())
     }
 
     @Test
     fun `a broken key store is reported`() = runTest {
-        assertEquals(false, EncryptedApiKeyStore(file, { throw KeyStoreException() }).write("synthetic-key"))
+        assertEquals(false, EncryptedApiKeyStore(file, "alias", { throw KeyStoreException() }).write("synthetic-key"))
     }
 }

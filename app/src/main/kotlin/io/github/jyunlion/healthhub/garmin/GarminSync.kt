@@ -1,6 +1,7 @@
 package io.github.jyunlion.healthhub.garmin
 
 import io.github.jyunlion.healthhub.core.synced.Source
+import io.github.jyunlion.healthhub.remote.ApiKeyStore
 import io.github.jyunlion.healthhub.synced.Connection
 import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.SyncException

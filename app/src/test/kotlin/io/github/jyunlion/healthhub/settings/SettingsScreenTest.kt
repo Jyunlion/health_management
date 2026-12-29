@@ -8,8 +8,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -22,12 +22,12 @@ import io.github.jyunlion.healthhub.backup.BackupStore
 import io.github.jyunlion.healthhub.backup.BackupViewModel
 import io.github.jyunlion.healthhub.backup.FakeBackupDocuments
 import io.github.jyunlion.healthhub.backup.RestartNotice
+import io.github.jyunlion.healthhub.estimate.estimatesWith
 import io.github.jyunlion.healthhub.garmin.FakeApiKeyStore
 import io.github.jyunlion.healthhub.garmin.FakeGarmin
 import io.github.jyunlion.healthhub.garmin.GarminClient
 import io.github.jyunlion.healthhub.garmin.GarminSync
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
-import io.github.jyunlion.healthhub.garmin.HttpAnswer
 import io.github.jyunlion.healthhub.healthconnect.Availability
 import io.github.jyunlion.healthhub.healthconnect.FakeHealthConnectLink
 import io.github.jyunlion.healthhub.healthconnect.FakeHealthConnectReader
@@ -39,6 +39,7 @@ import io.github.jyunlion.healthhub.journal.HomeNumbers
 import io.github.jyunlion.healthhub.lock.AppLock
 import io.github.jyunlion.healthhub.lock.FakeAuthenticator
 import io.github.jyunlion.healthhub.lock.FakeLockSetting
+import io.github.jyunlion.healthhub.remote.HttpAnswer
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
 import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import java.time.Instant
@@ -58,6 +59,7 @@ class SettingsScreenTest {
 
     private val garmin = FakeGarmin()
     private val keys = FakeApiKeyStore()
+    private val claudeKeys = FakeApiKeyStore()
     private val authenticator = FakeAuthenticator()
     private val lock = AppLock(FakeLockSetting()) { 0 }
     private val documents = FakeBackupDocuments()
@@ -78,7 +80,7 @@ class SettingsScreenTest {
         val store = BackupStore(BackupFiles(context), emptyList(), 1, BackupArchive(1_000), { Instant.EPOCH }, Dispatchers.Unconfined)
         backup = BackupViewModel(store, documents) { forgotten++ }
         home = HomeDisplay(context)
-        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect, home, lock, authenticator, backup, {}) } }
+        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect, estimatesWith(keys = claudeKeys), home, lock, authenticator, backup, {}) } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -218,5 +220,26 @@ class SettingsScreenTest {
         assertEquals(HomeNumbers(weight = false, energy = true), HomeDisplay(ApplicationProvider.getApplicationContext()).numbers.value)
         home.reset()
         assertEquals(HomeNumbers(), HomeDisplay(ApplicationProvider.getApplicationContext()).numbers.value)
+    }
+
+    @Test
+    fun `estimating starts only with a working key and stopping deletes it`() {
+        launch()
+        fun press(text: String) {
+            compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+            compose.waitForIdle()
+        }
+        press("設定 AI 估算")
+        compose.onNodeWithText("只有你按下估算時", substring = true).assertExists()
+        type("Claude API 金鑰", "bad")
+        press("開始使用")
+        compose.onNodeWithText("Claude 不接受這組金鑰，請到設定重新輸入").assertExists()
+        assertNull(claudeKeys.stored)
+        type("Claude API 金鑰", " good ")
+        press("開始使用")
+        assertEquals("good", claudeKeys.stored)
+        press("停用並刪除金鑰")
+        assertNull(claudeKeys.stored)
+        compose.onNodeWithText("設定 AI 估算").assertExists()
     }
 }

@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.garmin
 
+import io.github.jyunlion.healthhub.remote.HttpAnswer
 import java.net.InetAddress
 import java.net.ServerSocket
 import kotlin.concurrent.thread

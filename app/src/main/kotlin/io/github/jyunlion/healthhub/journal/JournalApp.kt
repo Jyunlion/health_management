@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -16,7 +17,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.estimate.EstimateDialog
+import io.github.jyunlion.healthhub.estimate.EstimateStep
+import io.github.jyunlion.healthhub.estimate.EstimateViewModel
 import io.github.jyunlion.healthhub.trend.TrendScreen
 import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.weight.WeightEditor
@@ -56,6 +59,9 @@ fun JournalApp(
     weights: WeightViewModel,
     trends: TrendViewModel,
     home: HomeDisplay,
+    estimates: EstimateViewModel,
+    onTakePhoto: () -> Unit,
+    onPickPhoto: () -> Unit,
     settings: @Composable (Modifier) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.LOG) }
@@ -66,8 +72,17 @@ fun JournalApp(
     val meals by viewModel.frequentMeals.collectAsStateWithLifecycle()
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val estimateSetup by estimates.setup.collectAsStateWithLifecycle()
+    val estimateStep by estimates.step.collectAsStateWithLifecycle()
     val weightDraft by weights.draft.collectAsStateWithLifecycle()
     val weightMessage by weights.message.collectAsStateWithLifecycle()
+
+    val canEstimate = estimateSetup.ready == true
+    LaunchedEffect(estimateStep) {
+        val done = estimateStep as? EstimateStep.Done ?: return@LaunchedEffect
+        viewModel.review(done.estimate)
+        estimates.cancel()
+    }
 
     Scaffold(
         bottomBar = {
@@ -99,6 +114,7 @@ fun JournalApp(
                 meals = meals,
                 onLog = viewModel::log,
                 onLogAgain = viewModel::logAgain,
+                estimating = if (canEstimate) EstimateActions(onTakePhoto) { estimates.describe() } else null,
                 onOpen = viewModel::edit,
                 onAddWeight = weights::add,
                 modifier = Modifier.padding(padding),
@@ -130,10 +146,27 @@ fun JournalApp(
             state = state,
             meals = meals,
             saveFailed = message == JournalMessage.Failed,
+            onEstimate = if (canEstimate) estimates::describe else null,
             onChange = viewModel::change,
             onSave = viewModel::saveEdit,
             onDelete = viewModel::deleteEdited,
             onDismiss = viewModel::dismissEdit,
+        )
+    }
+    estimateStep?.let { step ->
+        EstimateDialog(
+            step = step,
+            onEstimate = estimates::estimateText,
+            onTakePhoto = { text ->
+                estimates.describe(text)
+                onTakePhoto()
+            },
+            onPickPhoto = { text ->
+                estimates.describe(text)
+                onPickPhoto()
+            },
+            onRetry = estimates::retry,
+            onCancel = estimates::cancel,
         )
     }
     weightDraft?.let { draft ->

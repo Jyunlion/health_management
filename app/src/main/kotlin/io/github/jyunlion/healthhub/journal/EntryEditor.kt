@@ -24,11 +24,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,6 +56,7 @@ import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
+import io.github.jyunlion.healthhub.estimate.MealEstimate
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -72,6 +74,7 @@ fun EntryEditor(
     state: EditorState,
     meals: List<EntryDetail.Meal>,
     saveFailed: Boolean,
+    onEstimate: ((String) -> Unit)?,
     onChange: (Entry) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -84,7 +87,7 @@ fun EntryEditor(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        EntryForm(state, meals, saveFailed, onChange, onSave, onDelete)
+        EntryForm(state, meals, saveFailed, onEstimate, onChange, onSave, onDelete)
     }
 }
 
@@ -93,6 +96,7 @@ fun EntryForm(
     state: EditorState,
     meals: List<EntryDetail.Meal>,
     saveFailed: Boolean,
+    onEstimate: ((String) -> Unit)?,
     onChange: (Entry) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -114,7 +118,10 @@ fun EntryForm(
             onChange(draft.copy(occurredAt = it))
         }
         when (val detail = draft.detail) {
-            is EntryDetail.Meal -> MealFields(detail, meals, state.problems) { onChange(draft.copy(detail = it)) }
+            is EntryDetail.Meal -> {
+                state.estimate?.let { EstimateNote(it) }
+                MealFields(detail, meals, state.problems, onEstimate) { onChange(draft.copy(detail = it)) }
+            }
             is EntryDetail.Hunger -> LevelField(detail.level) {
                 onChange(draft.copy(detail = detail.copy(level = it)))
             }
@@ -161,7 +168,7 @@ fun EntryForm(
                 onClick = onDelete,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) {
-                Text(stringResource(R.string.action_delete))
+                Text(stringResource(if (state.isNew) R.string.action_discard else R.string.action_delete))
             }
             Button(onClick = onSave, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.action_save))
@@ -171,10 +178,36 @@ fun EntryForm(
 }
 
 @Composable
+private fun EstimateNote(estimate: MealEstimate) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = estimate.range?.let { stringResource(R.string.estimate_range, it.first, it.last) }
+                    ?: stringResource(R.string.estimate_no_range),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (estimate.assumptions.isNotEmpty()) {
+                Text(estimate.assumptions, style = MaterialTheme.typography.bodyMedium)
+            }
+            Text(
+                text = stringResource(R.string.estimate_check),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
 private fun MealFields(
     meal: EntryDetail.Meal,
     meals: List<EntryDetail.Meal>,
     problems: Set<EntryProblem>,
+    onEstimate: ((String) -> Unit)?,
     onChange: (EntryDetail.Meal) -> Unit,
 ) {
     ChipField(
@@ -208,6 +241,9 @@ private fun MealFields(
                 }
             }
         }
+    }
+    if (onEstimate != null) {
+        OutlinedButton(onClick = { onEstimate(meal.name) }) { Text(stringResource(R.string.estimate_from_editor)) }
     }
     val energyInvalid = EntryProblem.ENERGY_OUT_OF_RANGE in problems
     OutlinedTextField(

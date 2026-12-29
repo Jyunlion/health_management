@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jyunlion.healthhub.core.journal.DayEnergy
 import io.github.jyunlion.healthhub.core.journal.DayNutrients
+import io.github.jyunlion.healthhub.core.journal.Energy
+import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
@@ -18,9 +20,10 @@ import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.WeightReading
+import io.github.jyunlion.healthhub.core.weight.Weight
+import io.github.jyunlion.healthhub.estimate.MealEstimate
 import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.SyncedRepository
-import io.github.jyunlion.healthhub.core.weight.Weight
 import io.github.jyunlion.healthhub.weight.WeightRepository
 import java.time.Instant
 import java.time.LocalDate
@@ -74,7 +77,13 @@ data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val weights
 
 data class HistoryState(val days: List<HistoryDay>, val hasMore: Boolean, val filter: EntryKind? = null)
 
-data class EditorState(val original: Entry, val draft: Entry, val problems: Set<EntryProblem> = emptySet())
+data class EditorState(
+    val original: Entry,
+    val draft: Entry,
+    val problems: Set<EntryProblem> = emptySet(),
+    val isNew: Boolean = false,
+    val estimate: MealEstimate? = null,
+)
 
 sealed interface JournalMessage {
     data class Logged(val entry: Entry) : JournalMessage
@@ -155,6 +164,21 @@ class JournalViewModel(
         _editor.value = EditorState(entry, entry)
     }
 
+    fun review(estimate: MealEstimate) {
+        val editor = _editor.value?.takeIf { it.draft.detail is EntryDetail.Meal }
+            ?: newMeal().let { EditorState(it, it, isNew = true) }
+        val meal = editor.draft.detail as EntryDetail.Meal
+        val estimated = meal.copy(
+            name = meal.name.ifBlank { estimate.name },
+            energy = Energy(estimate.kcal, EnergyBasis.AI),
+            nutrients = estimate.nutrients,
+        )
+        _message.value = null
+        _editor.value = editor.copy(draft = editor.draft.copy(detail = estimated), estimate = estimate)
+    }
+
+    private fun newMeal(): Entry = EntryRules.quickEntry(newId(), EntryKind.MEAL, now(), zone())
+
     fun change(draft: Entry) {
         _editor.update { editor ->
             editor?.copy(
@@ -171,12 +195,14 @@ class JournalViewModel(
             _editor.value = editor.copy(problems = problems)
             return
         }
-        if (editor.draft == editor.original) {
+        if (!editor.isNew && editor.draft == editor.original) {
             _editor.value = null
             return
         }
-        write(null, onSaved = { _editor.value = null }) {
-            repository.save(editor.draft.copy(updatedAt = now()))
+        val saved = editor.draft.copy(updatedAt = now())
+        refreshDate()
+        write(JournalMessage.Logged(saved).takeIf { editor.isNew }, onSaved = { _editor.value = null }) {
+            repository.save(saved)
         }
     }
 
@@ -187,8 +213,10 @@ class JournalViewModel(
     }
 
     fun deleteEdited() {
-        val entry = _editor.value?.original ?: return
+        val editor = _editor.value ?: return
+        val entry = editor.original
         _editor.value = null
+        if (editor.isNew) return
         write(JournalMessage.Deleted(entry)) { repository.delete(entry.id) }
     }
 
