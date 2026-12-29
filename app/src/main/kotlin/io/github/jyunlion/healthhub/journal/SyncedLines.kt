@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -186,16 +186,17 @@ fun LatestWeightLine(
     val measured = weight?.date?.takeIf { it != today }
         ?.let { stringResource(R.string.measured_on, it.dateText(today)) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        FactLine(
-            label = stringResource(R.string.weight_label),
-            value = when {
-                !shown -> stringResource(R.string.weight_hidden)
-                weight == null -> stringResource(R.string.weight_none)
-                else -> stringResource(R.string.weight_value, weight.kilograms)
-            },
-            note = if (shown) notes(measured, source) else null,
-            modifier = Modifier.weight(1f),
-        )
+        if (shown) {
+            FactLine(
+                label = stringResource(R.string.weight_label),
+                value = weight?.let { stringResource(R.string.weight_value, it.kilograms) }
+                    ?: stringResource(R.string.weight_none),
+                note = notes(measured, source),
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
         TextButton(onClick = onAdd) { Text(stringResource(R.string.weight_add)) }
     }
 }

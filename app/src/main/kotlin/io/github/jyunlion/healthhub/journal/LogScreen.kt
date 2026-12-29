@@ -48,8 +48,6 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 private const val SINGLE_COLUMN_FONT_SCALE = 1.5f
 private const val TINT_ALPHA = 0.16f
 
-class EstimateActions(val onPhoto: () -> Unit, val onText: () -> Unit)
-
 @Composable
 fun LogScreen(
     state: TodayState?,
@@ -57,7 +55,8 @@ fun LogScreen(
     meals: List<EntryDetail.Meal>,
     onLog: (EntryKind) -> Unit,
     onLogAgain: (EntryDetail.Meal) -> Unit,
-    estimating: EstimateActions?,
+    onEstimatePhoto: (() -> Unit)?,
+    onFindMeal: () -> Unit,
     onOpen: (Entry) -> Unit,
     onAddWeight: () -> Unit,
     modifier: Modifier = Modifier,
@@ -77,7 +76,7 @@ fun LogScreen(
             )
             Spacer(Modifier.height(16.dp))
             KindButtons(onLog, Modifier.padding(horizontal = 20.dp))
-            if (estimating != null) EstimateButtons(estimating, Modifier.padding(horizontal = 20.dp))
+            MealButtons(onEstimatePhoto, onFindMeal, Modifier.padding(horizontal = 20.dp))
             if (meals.isNotEmpty()) MealShortcuts(meals, onLogAgain, Modifier.padding(horizontal = 20.dp))
             Spacer(Modifier.height(28.dp))
         }
@@ -144,10 +143,12 @@ private fun KindButtons(onLog: (EntryKind) -> Unit, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun EstimateButtons(actions: EstimateActions, modifier: Modifier = Modifier) {
+private fun MealButtons(onEstimatePhoto: (() -> Unit)?, onFindMeal: () -> Unit, modifier: Modifier = Modifier) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.padding(top = 12.dp)) {
-        OutlinedButton(onClick = actions.onPhoto) { Text(stringResource(R.string.estimate_by_photo)) }
-        OutlinedButton(onClick = actions.onText) { Text(stringResource(R.string.estimate_by_text)) }
+        OutlinedButton(onClick = onFindMeal) { Text(stringResource(R.string.meals_find)) }
+        if (onEstimatePhoto != null) {
+            OutlinedButton(onClick = onEstimatePhoto) { Text(stringResource(R.string.estimate_by_photo)) }
+        }
     }
 }
 

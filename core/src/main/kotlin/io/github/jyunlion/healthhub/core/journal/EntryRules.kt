@@ -36,6 +36,18 @@ object EntryRules {
         updatedAt = now,
     )
 
+    fun moved(entry: Entry, at: Instant): Entry {
+        val meal = entry.detail as? EntryDetail.Meal
+        val detail = if (meal != null && meal.slot == mealSlotAt(entry.localTime())) {
+            meal.copy(slot = mealSlotAt(at.atZone(entry.zone).toLocalTime()))
+        } else {
+            entry.detail
+        }
+        return entry.copy(occurredAt = at, detail = detail)
+    }
+
+    private fun Entry.localTime(): LocalTime = occurredAt.atZone(zone).toLocalTime()
+
     fun isAccidentalRepeat(previous: Entry?, next: Entry): Boolean =
         previous != null &&
             previous.detail == next.detail &&

@@ -10,6 +10,7 @@ import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Nutrients
+import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.Trigger
 import io.github.jyunlion.healthhub.weight.RoomWeightRepository
 import io.github.jyunlion.healthhub.weight.weightAt
@@ -50,6 +51,31 @@ class JournalMigrationTest {
             )
             database.version = 1
         }
+    }
+
+    @Test
+    fun `meals eaten before become the library`() = runTest {
+        createVersionOne()
+        val file = context.getDatabasePath("journal.db")
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
+            val later = noon.toEpochMilli() + 1_000
+            listOf("'便當 ', NULL, NULL" to "again", "'', NULL, NULL" to "blank", "'湯', NULL, NULL" to "soup").forEach { (values, id) ->
+                database.execSQL(
+                    "INSERT INTO entries VALUES ('$id', 'MEAL', $later, 'Asia/Taipei', '2026-03-10', 'LUNCH', $values, " +
+                        "NULL, NULL, '', $later, $later)",
+                )
+            }
+        }
+        val database = Room.databaseBuilder(context, JournalDatabase::class.java, "journal.db").build()
+        val later = noon.plusSeconds(1)
+        assertEquals(
+            setOf(
+                SavedMeal("便當", Energy(700, EnergyBasis.LABEL), Nutrients(), later),
+                SavedMeal("湯", null, Nutrients(), later),
+            ),
+            RoomJournalRepository(database.entries()).savedMeals().first().toSet(),
+        )
+        database.close()
     }
 
     @Test

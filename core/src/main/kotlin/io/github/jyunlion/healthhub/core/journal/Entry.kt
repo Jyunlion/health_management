@@ -12,7 +12,7 @@ enum class EnergyBasis { ESTIMATE, LABEL, AI }
 
 enum class Trigger { SAW_FOOD, BORED, STRESSED, TIRED, SOCIAL, HABIT }
 
-enum class Symptom { REFLUX, BLOATING, STOMACH_PAIN, NAUSEA, OTHER }
+enum class Symptom { REFLUX, BLOATING, STOMACH_PAIN, NAUSEA, HEADACHE, FATIGUE, OTHER }
 
 data class Energy(val kcal: Int, val basis: EnergyBasis) {
     val isEstimate: Boolean get() = basis != EnergyBasis.LABEL

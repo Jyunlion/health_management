@@ -52,6 +52,20 @@ class RoomJournalRepositoryTest {
     }
 
     @Test
+    fun `a named meal enters the library and can be removed without touching entries`() = runTest {
+        val eaten = entry("1", EntryDetail.Meal(MealSlot.LUNCH, "便當", Energy(700, EnergyBasis.AI)))
+        repository.save(eaten)
+        repository.save(entry("2", EntryDetail.Meal(MealSlot.LUNCH)))
+        val saved = repository.savedMeals().first().single()
+        assertEquals("便當" to 700, saved.name to saved.energy?.kcal)
+        repository.forgetMeal("便當")
+        assertEquals(0, repository.savedMeals().first().size)
+        assertEquals(2, repository.recentDays(1).first().size)
+        repository.keepMeal(saved)
+        assertEquals(listOf(saved), repository.savedMeals().first())
+    }
+
+    @Test
     fun `saving the same id twice does not duplicate`() = runTest {
         repository.save(entry("1", EntryDetail.Hunger()))
         repository.save(entry("1", EntryDetail.Hunger(5)))

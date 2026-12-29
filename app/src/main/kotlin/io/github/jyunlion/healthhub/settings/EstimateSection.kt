@@ -56,6 +56,7 @@ fun EstimateSection(estimates: EstimateViewModel) {
 @Composable
 private fun KeyForm(setup: EstimateSetup, onOpenPage: () -> Unit, onStart: (String) -> Unit) {
     val key = remember { TextFieldState() }
+    Secondary(stringResource(R.string.estimate_steps))
     OutlinedButton(onClick = onOpenPage) { Text(stringResource(R.string.estimate_open_page)) }
     OutlinedSecureTextField(
         state = key,
