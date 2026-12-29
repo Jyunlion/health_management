@@ -235,7 +235,7 @@
     <string name="trend_source">來源：%1$s</string>
 
     <string name="backup_title">備份檔</string>
-    <string name="backup_detail">把所有紀錄和同步資料存成一個加密檔案，可以自己保存或搬到新手機。不包含 Garmin 金鑰。</string>
+    <string name="backup_detail">把所有紀錄和同步資料存成一個加密檔案，可以自己保存或搬到新手機。不包含 Garmin 和 Claude 的金鑰。</string>
     <string name="backup_export">匯出備份檔</string>
     <string name="backup_restore">從備份檔還原</string>
     <string name="backup_file_name">健康紀錄 %1$s.healthhub</string>
