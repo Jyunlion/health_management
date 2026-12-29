@@ -13,6 +13,7 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.dayEnergy
 import io.github.jyunlion.healthhub.core.journal.dayNutrients
@@ -91,10 +92,19 @@ data class EditorState(
     val estimate: MealEstimate? = null,
 )
 
+data class MealEditorState(
+    val original: SavedMeal?,
+    val opened: SavedMeal,
+    val draft: SavedMeal = opened,
+    val problems: Set<EntryProblem> = emptySet(),
+)
+
 sealed interface JournalMessage {
     data class Logged(val entry: Entry) : JournalMessage
     data class Deleted(val entry: Entry) : JournalMessage
     data class Saved(val entry: Entry, val isToday: Boolean) : JournalMessage
+    data class MealSaved(val meal: SavedMeal) : JournalMessage
+    data class MealDiscarded(val editor: MealEditorState) : JournalMessage
     data class MealForgotten(val meal: SavedMeal) : JournalMessage
     data class Discarded(val editor: EditorState) : JournalMessage
     data object Failed : JournalMessage
@@ -117,6 +127,9 @@ class JournalViewModel(
 
     private val _editor = MutableStateFlow<EditorState?>(null)
     val editor: StateFlow<EditorState?> = _editor.asStateFlow()
+
+    private val _mealEditor = MutableStateFlow<MealEditorState?>(null)
+    val mealEditor: StateFlow<MealEditorState?> = _mealEditor.asStateFlow()
 
     private val _message = MutableStateFlow<JournalMessage?>(null)
     val message: StateFlow<JournalMessage?> = _message.asStateFlow()
@@ -174,7 +187,53 @@ class JournalViewModel(
 
     fun logNamed(name: String) = logAgain(EntryDetail.Meal(currentSlot(), name.trim().take(EntryRules.MAX_NAME_LENGTH)))
 
+    fun addMeal(name: String) {
+        _message.value = null
+        val named = SavedMeal(name.trim().take(EntryRules.MAX_NAME_LENGTH), null, Nutrients(), now())
+        _mealEditor.value = MealEditorState(original = null, opened = named)
+    }
+
+    fun editMeal(meal: SavedMeal) {
+        _message.value = null
+        _mealEditor.value = MealEditorState(original = meal, opened = meal)
+    }
+
+    fun changeMeal(draft: SavedMeal) {
+        _mealEditor.update { editor ->
+            editor?.copy(
+                draft = draft,
+                problems = if (editor.problems.isEmpty()) emptySet() else editor.copy(draft = draft).findProblems(),
+            )
+        }
+    }
+
+    fun saveMeal() {
+        val editor = _mealEditor.value ?: return
+        val problems = editor.findProblems()
+        if (problems.isNotEmpty()) {
+            _mealEditor.value = editor.copy(problems = problems)
+            return
+        }
+        if (editor.original != null && editor.draft == editor.original) {
+            _mealEditor.value = null
+            return
+        }
+        val meal = editor.draft.copy(name = editor.draft.name.trim(), lastEatenAt = now())
+        write(JournalMessage.MealSaved(meal), onSaved = { _mealEditor.value = null }) {
+            repository.replaceMeal(editor.original?.name, meal)
+        }
+    }
+
+    fun dismissMeal() {
+        val editor = _mealEditor.value ?: return
+        _mealEditor.value = null
+        if (editor.draft != editor.opened) _message.value = JournalMessage.MealDiscarded(editor)
+    }
+
+    private fun MealEditorState.findProblems() = EntryRules.problems(draft, original, savedMeals.value)
+
     fun forgetMeal(meal: SavedMeal) {
+        _mealEditor.value = null
         write(JournalMessage.MealForgotten(meal)) { repository.forgetMeal(meal.name) }
     }
 
@@ -264,7 +323,11 @@ class JournalViewModel(
                 _message.value = null
                 _editor.value = message.editor
             }
-            is JournalMessage.Saved, JournalMessage.Failed, null -> Unit
+            is JournalMessage.MealDiscarded -> {
+                _message.value = null
+                _mealEditor.value = message.editor
+            }
+            is JournalMessage.Saved, is JournalMessage.MealSaved, JournalMessage.Failed, null -> Unit
         }
     }
 

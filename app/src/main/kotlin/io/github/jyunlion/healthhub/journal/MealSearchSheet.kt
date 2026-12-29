@@ -41,7 +41,8 @@ fun MealSearchSheet(
     onLog: (SavedMeal) -> Unit,
     onLogNamed: (String) -> Unit,
     onEstimate: ((String) -> Unit)?,
-    onForget: (SavedMeal) -> Unit,
+    onAdd: (String) -> Unit,
+    onEdit: (SavedMeal) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val keyword = rememberTextFieldState()
@@ -80,8 +81,8 @@ fun MealSearchSheet(
                     }
                 }
             }
-            items(found, key = SavedMeal::name) { meal -> SavedMealLine(meal, onLog, onForget) }
-            item { NewMealButtons(typed, meals.named(typed) != null, onLogNamed, onEstimate) }
+            items(found, key = SavedMeal::name) { meal -> SavedMealLine(meal, onLog, onEdit) }
+            item { NewMealButtons(typed, meals.named(typed) != null, onLogNamed, onEstimate, onAdd) }
         }
     }
 }
@@ -92,6 +93,7 @@ private fun NewMealButtons(
     isSaved: Boolean,
     onLogNamed: (String) -> Unit,
     onEstimate: ((String) -> Unit)?,
+    onAdd: (String) -> Unit,
 ) {
     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
         if (onEstimate != null) {
@@ -110,12 +112,13 @@ private fun NewMealButtons(
                 Text(stringResource(R.string.meals_log_named, typed))
             }
         }
+        TextButton(onClick = { onAdd(if (isSaved) "" else typed) }) { Text(stringResource(R.string.meals_add)) }
     }
 }
 
 @Composable
-private fun SavedMealLine(meal: SavedMeal, onLog: (SavedMeal) -> Unit, onForget: (SavedMeal) -> Unit) {
-    val forget = stringResource(R.string.meals_forget_named, meal.name)
+private fun SavedMealLine(meal: SavedMeal, onLog: (SavedMeal) -> Unit, onEdit: (SavedMeal) -> Unit) {
+    val edit = stringResource(R.string.meals_edit_named, meal.name)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Surface(onClick = { onLog(meal) }, color = Color.Transparent, modifier = Modifier.weight(1f)) {
             Column(
@@ -136,12 +139,12 @@ private fun SavedMealLine(meal: SavedMeal, onLog: (SavedMeal) -> Unit, onForget:
             }
         }
         TextButton(
-            onClick = { onForget(meal) },
+            onClick = { onEdit(meal) },
             modifier = Modifier
                 .padding(end = 8.dp)
-                .semantics { contentDescription = forget },
+                .semantics { contentDescription = edit },
         ) {
-            Text(stringResource(R.string.meals_forget))
+            Text(stringResource(R.string.meals_edit))
         }
     }
 }

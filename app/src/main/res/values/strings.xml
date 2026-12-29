@@ -29,6 +29,7 @@
     <string name="message_logged">記下了「%1$s」</string>
     <string name="message_saved">已儲存</string>
     <string name="message_saved_on">已存到 %1$s</string>
+    <string name="message_meal_saved">餐點庫已存好「%1$s」</string>
     <string name="message_meal_forgotten">從餐點庫移除了「%1$s」，紀錄不受影響</string>
     <string name="message_deleted">刪除了「%1$s」</string>
     <string name="message_discarded">沒有儲存修改</string>
@@ -54,8 +55,12 @@
     <string name="meals_library_empty">記過名稱的餐點會存在這裡，下次打關鍵字就能帶出熱量與營養素。</string>
     <string name="meals_no_match">還沒存過這道餐點</string>
     <string name="meals_no_numbers">還沒填熱量</string>
-    <string name="meals_forget">移除</string>
-    <string name="meals_forget_named">從餐點庫移除「%1$s」</string>
+    <string name="meals_forget">從餐點庫移除</string>
+    <string name="meals_edit">修改</string>
+    <string name="meals_edit_named">修改餐點庫的「%1$s」</string>
+    <string name="meals_edit_title">修改餐點</string>
+    <string name="meals_add">新增到餐點庫</string>
+    <string name="meals_edit_detail">請填一份的數字。這裡的修改只影響之後帶出的資料，已經記下的紀錄不會變。</string>
     <string name="meals_log_named">只記下「%1$s」</string>
     <string name="meals_estimate_named">用 AI 估算「%1$s」</string>
     <string name="meals_saved">存過的餐點</string>
@@ -69,6 +74,7 @@
     <string name="nutrient_protein_value">蛋白質 %1$d</string>
     <string name="nutrient_carbs_value">碳水 %1$d</string>
     <string name="nutrient_fat_value">脂肪 %1$d</string>
+    <string name="grams_value">%1$d 克</string>
     <string name="nutrients_grams">%1$s 克</string>
     <string name="problem_nutrient">請輸入 0 到 %1$d 克之間的數字</string>
     <string name="field_portion">份量（會換算下面的數字）</string>
@@ -106,6 +112,8 @@
     <string name="symptom_other">其他</string>
 
     <string name="problem_future">時間不能晚於現在</string>
+    <string name="problem_name_missing">請填餐點名稱</string>
+    <string name="problem_name_taken">餐點庫已經有同名的餐點</string>
     <string name="problem_name">最多 %1$d 個字</string>
     <string name="problem_note">最多 %1$d 個字</string>
     <string name="problem_energy">請輸入 %1$d 到 %2$d 之間的整數</string>
@@ -244,10 +252,13 @@
     <string name="trend_quarter">13 週</string>
     <string name="trend_year">一年</string>
     <string name="trend_average">平均 %1$s</string>
+    <string name="trend_average_day">平均每天 %1$s</string>
     <string name="trend_total">總共 %1$s</string>
     <string name="trend_times">%1$d 次</string>
     <string name="trend_coverage">%1$d 天中有 %2$d 天有資料</string>
     <string name="trend_coverage_entries">%1$d 天中有 %2$d 天有記錄；沒記錄的日子不代表沒有發生</string>
+    <string name="trend_coverage_meals">記錄的 %1$d 餐中有 %2$d 餐填了數字，只計算有填的餐</string>
+    <string name="trend_estimated">數字包含估計值</string>
     <string name="trend_week">%1$s 到 %2$s</string>
     <string name="trend_empty">這段期間沒有資料</string>
     <string name="trend_hint">點圖表看單日或單週的數值</string>
@@ -279,7 +290,7 @@
     <string name="password_enter_title">輸入備份檔密碼</string>
     <string name="password_enter_confirm">檢查備份檔</string>
     <string name="restore_title">用備份取代目前資料？</string>
-    <string name="restore_text">備份時間：%1$s。\n\n還原後，手機裡目前的紀錄和同步資料會全部換成備份的內容，無法復原。APP 會重新開啟。換到新手機時，需要重新連結 Garmin 和 Health Connect。</string>
+    <string name="restore_text">備份時間：%1$s。\n\n還原後，手機裡目前的紀錄和同步資料會全部換成備份的內容，無法復原。APP 會重新開啟。換到新手機時，需要重新連結 Garmin 和 Health Connect；有用 AI 估算的話，也要重新輸入 Claude 金鑰。</string>
     <string name="restore_confirm">取代並重新開啟</string>
     <string name="restore_done">已經還原備份</string>
     <string name="delete_title">刪除資料</string>

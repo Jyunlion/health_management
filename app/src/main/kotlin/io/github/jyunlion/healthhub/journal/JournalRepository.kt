@@ -17,11 +17,15 @@ interface JournalRepository {
 
     fun namedMealsSince(from: LocalDate): Flow<List<Entry>>
 
+    fun mealsBetween(dates: ClosedRange<LocalDate>): Flow<List<Entry>>
+
     fun countsBetween(dates: ClosedRange<LocalDate>): Flow<List<KindCount>>
 
     fun savedMeals(): Flow<List<SavedMeal>>
 
     suspend fun keepMeal(meal: SavedMeal)
+
+    suspend fun replaceMeal(name: String?, meal: SavedMeal)
 
     suspend fun forgetMeal(name: String)
 

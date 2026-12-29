@@ -242,7 +242,7 @@ fun EntryLine(
             Text(entry.occurredAt.timeText(entry.zone), style = MaterialTheme.typography.bodyLarge)
             Icon(
                 painter = painterResource(entry.detail.kind.icon),
-                contentDescription = stringResource(entry.detail.kind.label),
+                contentDescription = if (entry.detail is EntryDetail.Meal) stringResource(R.string.kind_meal) else null,
                 tint = entry.detail.kind.color,
                 modifier = Modifier.size(20.dp),
             )
