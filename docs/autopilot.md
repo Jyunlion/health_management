@@ -30,8 +30,12 @@
 | 12 | 記錄與回顧 | 功能 | 以照片或一句話估算餐點營養（選用） | 高 | 高 | 完成 | [#15](https://github.com/Jyunlion/health_management/pull/15) |
 | 13 | 記錄與回顧 | 功能 | 餐點庫：打關鍵字帶出熱量與營養素 | 高 | 中 | 完成 | [#16](https://github.com/Jyunlion/health_management/pull/16) |
 | 14 | 品質與基礎設施 | 品質 | 第一輪模擬使用者回饋修正 | 高 | 中 | 完成 | [#16](https://github.com/Jyunlion/health_management/pull/16) |
-| 15 | 記錄與回顧 | 功能 | 餐點可選份量 | 中 | 中 | 進行中 | [#17](https://github.com/Jyunlion/health_management/pull/17) |
-| 16 | 記錄與回顧 | 功能 | 歷史可只看體重 | 低 | 低 | 進行中 | [#17](https://github.com/Jyunlion/health_management/pull/17) |
+| 15 | 記錄與回顧 | 功能 | 餐點可選份量 | 中 | 中 | 完成 | [#17](https://github.com/Jyunlion/health_management/pull/17) |
+| 16 | 記錄與回顧 | 功能 | 歷史可只看體重 | 低 | 低 | 完成 | [#17](https://github.com/Jyunlion/health_management/pull/17) |
+| 17 | 記錄與回顧 | 功能 | 長期變化可看熱量與蛋白質，並註明有填寫的餐數 | 中 | 中 | 待辦 |  |
+| 18 | 記錄與回顧 | 功能 | 可直接新增或修改餐點庫的一份數字 | 中 | 低 | 待辦 |  |
+| 19 | 品質與基礎設施 | 無障礙 | 螢幕閱讀器不重複念類別名稱 | 低 | 低 | 待辦 |  |
+| 20 | 隱私與資料安全 | 品質 | 從備份還原後，提醒重新輸入 Claude 金鑰 | 低 | 低 | 待辦 |  |
 
 ### #1 多來源資料不重複累計
 - 使用者故事：身為同時使用多個健康服務的人，我想要同一筆睡眠、步數或運動只算一次，以便數字可信。
@@ -167,6 +171,7 @@
 | 3 | #8、#9、#10 | [#14](https://github.com/Jyunlion/health_management/pull/14) | 21:45 | 21:51 | 22:00 | 0 | #8 圖示快速記錄 | |
 | 4 | #11、#12 | [#15](https://github.com/Jyunlion/health_management/pull/15) | 22:00 | 22:47 | 22:59 | 0 | #12 AI 估算（測試輸入框卡住） | 記憶體不足時完整測試會逾時，模擬器與測試要分開跑 |
 | 5 | #13、#14 | [#16](https://github.com/Jyunlion/health_management/pull/16) | 23:17 | 23:41 | 23:50 | 0 | #13 餐點庫 | |
+| 6 | #15、#16 | [#17](https://github.com/Jyunlion/health_management/pull/17) | 23:43 | 23:48 | 23:53 | 0 | #15 份量 | |
 
 ## 需要你處理
 - 建立 Claude API 金鑰並在 APP「設定」輸入，試拍幾餐確認估算是否合理。
