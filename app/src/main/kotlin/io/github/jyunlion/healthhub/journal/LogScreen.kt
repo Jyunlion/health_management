@@ -46,6 +46,7 @@ private const val TINT_ALPHA = 0.16f
 @Composable
 fun LogScreen(
     state: TodayState?,
+    numbers: HomeNumbers,
     onLog: (EntryKind) -> Unit,
     onOpen: (Entry) -> Unit,
     onAddWeight: () -> Unit,
@@ -80,10 +81,16 @@ fun LogScreen(
                 Spacer(Modifier.height(4.dp))
                 DayStrip(entries, Modifier.padding(horizontal = 20.dp))
                 Spacer(Modifier.height(12.dp))
-                if (entries.any { it.detail is EntryDetail.Meal }) {
+                if (numbers.energy && entries.any { it.detail is EntryDetail.Meal }) {
                     EnergyLine(state.energy, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                 }
-                LatestWeightLine(state.weight, state.date, onAddWeight, Modifier.padding(start = 20.dp, end = 8.dp))
+                LatestWeightLine(
+                    weight = state.weight,
+                    shown = numbers.weight,
+                    today = state.date,
+                    onAdd = onAddWeight,
+                    modifier = Modifier.padding(start = 20.dp, end = 8.dp),
+                )
                 state.synced?.let { SyncedLines(it, Modifier.padding(horizontal = 20.dp)) }
                 if (entries.isEmpty()) {
                     Text(
@@ -95,7 +102,7 @@ fun LogScreen(
                 }
             }
             items(entries, key = Entry::id) { entry ->
-                EntryLine(entry, onOpen, Modifier.animateItem())
+                EntryLine(entry, onOpen, Modifier.animateItem(), showsEnergy = numbers.energy)
             }
         }
     }
@@ -166,7 +173,12 @@ private fun EnergyLine(energy: DayEnergy, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun EntryLine(entry: Entry, onOpen: (Entry) -> Unit, modifier: Modifier = Modifier) {
+fun EntryLine(
+    entry: Entry,
+    onOpen: (Entry) -> Unit,
+    modifier: Modifier = Modifier,
+    showsEnergy: Boolean = true,
+) {
     Surface(onClick = { onOpen(entry) }, color = MaterialTheme.colorScheme.surface, modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -185,7 +197,7 @@ fun EntryLine(entry: Entry, onOpen: (Entry) -> Unit, modifier: Modifier = Modifi
             )
             Column(Modifier.weight(1f)) {
                 Text(entry.title(), style = MaterialTheme.typography.bodyLarge)
-                val summary = entry.summary()
+                val summary = entry.summary(showsEnergy)
                 if (summary.isNotEmpty()) {
                     Text(
                         text = summary,

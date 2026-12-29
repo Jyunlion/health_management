@@ -143,12 +143,17 @@
     <string name="health_connect_rationale">健康紀錄會讀取你允許的睡眠、步數、靜止心率、運動、距離和體重，用來顯示在首頁和歷史。\n\n資料只存在這支手機，以及你自己的 Google 備份；不會傳給開發者或其他服務，也不會寫入 Health Connect。\n\n你可以隨時在 Health Connect 或本 APP 的「設定」停止讀取。</string>
 
     <string name="source_manual">自己記錄</string>
+    <string name="weight_hidden">已隱藏</string>
     <string name="weight_none">還沒記錄</string>
     <string name="weight_add">記錄體重</string>
     <string name="field_weight">體重（公斤）</string>
     <string name="problem_weight">請輸入 %1$d 到 %2$d 之間的數字，例如 60.5</string>
 
     <string name="privacy_title">隱私</string>
+    <string name="home_title">首頁</string>
+    <string name="home_show_weight">顯示體重</string>
+    <string name="home_show_energy">顯示熱量</string>
+    <string name="home_detail">隱藏後仍然可以記錄，也可以在歷史查看。</string>
     <string name="lock_setting">開啟 APP 時需要解鎖</string>
     <string name="lock_setting_detail">離開超過 1 分鐘後，要用指紋或手機密碼解鎖。開啟後也不能截圖。</string>
     <string name="lock_needs_screen_lock">要先在手機設定螢幕鎖，才能使用這項功能。</string>

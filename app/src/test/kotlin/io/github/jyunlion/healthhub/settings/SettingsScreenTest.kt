@@ -34,6 +34,8 @@ import io.github.jyunlion.healthhub.healthconnect.FakeHealthConnectReader
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectPermissions
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectSync
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
+import io.github.jyunlion.healthhub.journal.HomeDisplay
+import io.github.jyunlion.healthhub.journal.HomeNumbers
 import io.github.jyunlion.healthhub.lock.AppLock
 import io.github.jyunlion.healthhub.lock.FakeAuthenticator
 import io.github.jyunlion.healthhub.lock.FakeLockSetting
@@ -59,6 +61,7 @@ class SettingsScreenTest {
     private val authenticator = FakeAuthenticator()
     private val lock = AppLock(FakeLockSetting()) { 0 }
     private val documents = FakeBackupDocuments()
+    private lateinit var home: HomeDisplay
     private lateinit var backup: BackupViewModel
     private var forgotten = 0
     private val reader = FakeHealthConnectReader()
@@ -74,7 +77,8 @@ class SettingsScreenTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = BackupStore(BackupFiles(context), emptyList(), 1, BackupArchive(1_000), { Instant.EPOCH }, Dispatchers.Unconfined)
         backup = BackupViewModel(store, documents) { forgotten++ }
-        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect, lock, authenticator, backup, {}) } }
+        home = HomeDisplay(context)
+        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect, home, lock, authenticator, backup, {}) } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -204,5 +208,15 @@ class SettingsScreenTest {
         compose.waitForIdle()
         assertEquals(1, forgotten)
         assertEquals(BackupStep.Restarting(RestartNotice.DELETED), backup.step.value)
+    }
+
+    @Test
+    fun `home numbers can be hidden one by one and the choice is kept`() {
+        launch()
+        compose.onNodeWithText("顯示體重").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(HomeNumbers(weight = false, energy = true), HomeDisplay(ApplicationProvider.getApplicationContext()).numbers.value)
+        home.reset()
+        assertEquals(HomeNumbers(), HomeDisplay(ApplicationProvider.getApplicationContext()).numbers.value)
     }
 }

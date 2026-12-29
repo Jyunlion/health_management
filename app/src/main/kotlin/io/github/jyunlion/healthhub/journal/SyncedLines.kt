@@ -171,7 +171,13 @@ private fun StepsLine(steps: Sourced<Int>?, missing: String?, withSource: Boolea
 }
 
 @Composable
-fun LatestWeightLine(weight: ShownWeight?, today: LocalDate, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+fun LatestWeightLine(
+    weight: ShownWeight?,
+    shown: Boolean,
+    today: LocalDate,
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val source = when (weight) {
         is ShownWeight.Manual -> stringResource(R.string.source_manual)
         is ShownWeight.Synced -> stringResource(weight.reading.source.label)
@@ -182,9 +188,12 @@ fun LatestWeightLine(weight: ShownWeight?, today: LocalDate, onAdd: () -> Unit, 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         FactLine(
             label = stringResource(R.string.weight_label),
-            value = weight?.let { stringResource(R.string.weight_value, it.kilograms) }
-                ?: stringResource(R.string.weight_none),
-            note = notes(measured, source),
+            value = when {
+                !shown -> stringResource(R.string.weight_hidden)
+                weight == null -> stringResource(R.string.weight_none)
+                else -> stringResource(R.string.weight_value, weight.kilograms)
+            },
+            note = if (shown) notes(measured, source) else null,
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = onAdd) { Text(stringResource(R.string.weight_add)) }

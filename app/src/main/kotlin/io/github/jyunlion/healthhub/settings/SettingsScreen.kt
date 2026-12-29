@@ -20,6 +20,7 @@ import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.backup.BackupViewModel
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
+import io.github.jyunlion.healthhub.journal.HomeDisplay
 import io.github.jyunlion.healthhub.lock.AppLock
 import io.github.jyunlion.healthhub.lock.DeviceAuthenticator
 
@@ -27,6 +28,7 @@ import io.github.jyunlion.healthhub.lock.DeviceAuthenticator
 fun SettingsScreen(
     garmin: GarminViewModel,
     healthConnect: HealthConnectViewModel,
+    home: HomeDisplay,
     lock: AppLock,
     authenticator: DeviceAuthenticator,
     backup: BackupViewModel,
@@ -44,6 +46,8 @@ fun SettingsScreen(
         Heading(R.string.sources_title, MaterialTheme.typography.titleMedium)
         GarminSection(garmin)
         HealthConnectSection(healthConnect)
+        Heading(R.string.home_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
+        HomeSection(home)
         Heading(R.string.privacy_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
         LockSection(lock, authenticator)
         BackupSection(backup, onPickBackup)

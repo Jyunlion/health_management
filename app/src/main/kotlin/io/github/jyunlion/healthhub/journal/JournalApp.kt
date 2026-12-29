@@ -55,12 +55,14 @@ fun JournalApp(
     viewModel: JournalViewModel,
     weights: WeightViewModel,
     trends: TrendViewModel,
+    home: HomeDisplay,
     settings: @Composable (Modifier) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.LOG) }
     var showingTrends by rememberSaveable { mutableStateOf(false) }
     val today by viewModel.today.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val numbers by home.numbers.collectAsStateWithLifecycle()
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val weightDraft by weights.draft.collectAsStateWithLifecycle()
@@ -92,6 +94,7 @@ fun JournalApp(
         when (tab) {
             Tab.LOG -> LogScreen(
                 state = today,
+                numbers = numbers,
                 onLog = viewModel::log,
                 onOpen = viewModel::edit,
                 onAddWeight = weights::add,
