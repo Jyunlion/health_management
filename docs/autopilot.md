@@ -62,10 +62,10 @@
 | 44 | 記錄與回顧 | 品質 | 每週回顧與看診摘要的熱量只平均每餐都有填的日子 | 高 | 低 | 完成 | [#27](https://github.com/Jyunlion/health_management/pull/27) |
 | 45 | 記錄與回顧 | 功能 | 「找餐點」補記時可先選日期與時間 | 高 | 低 | 完成 | [#27](https://github.com/Jyunlion/health_management/pull/27) |
 | 46 | 記錄與回顧 | 品質 | 長期變化的餐數不含今天 | 低 | 低 | 完成 | [#27](https://github.com/Jyunlion/health_management/pull/27) |
-| 47 | 記錄與回顧 | 功能 | 掃條碼帶出營養資訊：掃過的商品 → Open Food Facts → 拍營養標示（擁有者要求，優先） | 高 | 高 | 進行中 | `feat/scan-barcode` |
-| 48 | 記錄與回顧 | 功能 | 「不舒服的前後」可選更長的期間 | 中 | 低 | 待辦 |  |
-| 49 | 記錄與回顧 | 功能 | 長期變化的每週一列可展開看是哪幾天 | 低 | 中 | 待辦 |  |
-| 50 | 記錄與回顧 | 功能 | 每週回顧可和最近 3 個月的平常比較 | 中 | 中 | 待辦 |  |
+| 47 | 記錄與回顧 | 功能 | 掃條碼帶出營養資訊：掃過的商品 → Open Food Facts → 拍營養標示（擁有者要求，優先） | 高 | 高 | 完成 | [#28](https://github.com/Jyunlion/health_management/pull/28) |
+| 48 | 記錄與回顧 | 功能 | 「不舒服的前後」可選更長的期間 | 中 | 低 | 進行中 | `feat/longer-comparisons` |
+| 49 | 記錄與回顧 | 功能 | 長期變化的每週一列可展開看是哪幾天 | 低 | 中 | 進行中 | `feat/longer-comparisons` |
+| 50 | 記錄與回顧 | 功能 | 每週回顧可和最近 3 個月的平常比較 | 中 | 中 | 進行中 | `feat/longer-comparisons` |
 
 ### #1 多來源資料不重複累計
 - 使用者故事：身為同時使用多個健康服務的人，我想要同一筆睡眠、步數或運動只算一次，以便數字可信。
@@ -290,6 +290,8 @@
 | 2026-12-30 | 一次記多樣時各存一筆，不合併成一餐 | 熱量與不舒服對照要能逐項計算 | [#25](https://github.com/Jyunlion/health_management/pull/25) |
 | 2026-12-30 | 常一起吃的組合由紀錄自動推算，不另外儲存或命名 | 不增加維護工作，資料庫不變 | [#26](https://github.com/Jyunlion/health_management/pull/26) |
 | 2026-12-30 | 「有吃」的日子改計當天任何不舒服，不分先後 | 兩組算法相同，可自行核對；逐筆清單仍列之前 8 小時吃的 | [#27](https://github.com/Jyunlion/health_management/pull/27) |
+| 2026-12-30 | 掃條碼使用 Google code scanner 與 Open Food Facts；第一次上網查詢前詢問一次 | 不需相機權限、免費；只送出條碼 | [#28](https://github.com/Jyunlion/health_management/pull/28) |
+| 2026-12-30 | 熱量允許填 0 大卡 | 零卡飲料才能如實記錄；沒填仍是沒有資料 | [#28](https://github.com/Jyunlion/health_management/pull/28) |
 
 ## 交件前檢查
 | 改到什麼 | 要先跑的檢查 |
@@ -297,6 +299,7 @@
 | 任何 `app` 變更 | `:app:testDebugUnitTest :app:lintDebug`（警告視為錯誤） |
 | 鬧鐘、廣播或背景工作 | 在模擬器用 `dumpsys alarm` 看實際時間範圍，並改時間、重新開機各試一次 |
 | 桌面小工具 | 在模擬器以 130% 與 200% 字級各看一次 |
+| 新增或更新相依套件、R8 規則 | 在模擬器裝正式版，實際走一次用到該套件的功能 |
 
 ## 批次紀錄
 | 批次 | 需求 | PR | 開始 | 開 PR | 合併 | CI 失敗次數 | 最慢的一項（分鐘、原因） | 備註 |
@@ -317,11 +320,13 @@
 | 14 | #37、#38、#39 | [#25](https://github.com/Jyunlion/health_management/pull/25) | 06:18 | 06:33 | 06:38 | 0 | #38 200% 字級檢查 | 小工具在放大字級時被切字，已修正 |
 | 15 | #40、#41、#42 | [#26](https://github.com/Jyunlion/health_management/pull/26) | 08:18 | 08:34 | 08:38 | 0 | #42 升級 Kotlin 後的編譯檢查 | 接著進行第四輪試用 |
 | 16 | #43、#44、#45、#46 | [#27](https://github.com/Jyunlion/health_management/pull/27) | 09:06 | 09:36 | 09:40 | 0 | 測試執行一度卡住 | 新測試失敗後拖住後面的測試，修正後兩次完整執行都通過 |
+| 17 | #47 | [#28](https://github.com/Jyunlion/health_management/pull/28) | 09:40 | 10:35 | 10:41 | 0 | #47 正式版按下掃描會閃退 | R8 移除 ML Kit 需要的建構子；單元測試測不到，在模擬器的正式版才發現 |
 
 ## 需要你處理
 - 建立 Claude API 金鑰並在 APP「設定」輸入，試拍幾餐確認估算是否合理。
 - 安裝最新版並連結 Garmin，確認真實資料能同步。
 - 安裝新版後，在「設定」連結 Health Connect、試用 APP 鎖，確認實機可用。
+- 在實機掃幾樣台灣包裝食品，確認掃描器可用、Open Food Facts 查得到多少；或在開發環境的網路設定允許 `world.openfoodfacts.org`，就能先在這裡測試查詢。
 - 匯出一次備份檔並試著還原，確認實機可用（Android 12 模擬器已通過匯出、刪除、還原、APP 鎖與長按圖示）。
 - 儲存庫目前是公開的；建議改為私人。
 
