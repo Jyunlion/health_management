@@ -7,6 +7,7 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Symptom
+import io.github.jyunlion.healthhub.core.synced.EnergyBurned
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
@@ -48,6 +49,16 @@ class PeriodFactsTest {
         assertNull(facts.steps)
         assertNull(facts.energy)
         assertNull(facts.lastWeight)
+    }
+
+    @Test
+    fun `the recent average of burned energy covers seven finished days`() {
+        val dates = recentDates(tuesday)
+        assertEquals(tuesday.minusDays(7)..tuesday.minusDays(1), dates)
+        val days = listOf(0L to 500, 1L to 2_000, 7L to 2_200, 8L to 9_000)
+            .map { (ago, kcal) -> SyncedDay(tuesday.minusDays(ago), burned = Sourced(Source.GARMIN, EnergyBurned(kcal))) } + SyncedDay(tuesday.minusDays(2))
+        assertEquals(DayAverage(2_100.0, 2), periodFacts(dates, tuesday, emptyList(), days, emptyList()).burned)
+        assertNull(periodFacts(week, tuesday, emptyList(), emptyList(), emptyList()).burned)
     }
 
     @Test

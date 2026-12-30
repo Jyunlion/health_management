@@ -29,6 +29,10 @@ import io.github.jyunlion.healthhub.core.journal.named
 import io.github.jyunlion.healthhub.core.journal.serving
 import io.github.jyunlion.healthhub.core.journal.usualSets
 import io.github.jyunlion.healthhub.core.product.ScannedProduct
+import io.github.jyunlion.healthhub.core.review.PeriodFacts
+import io.github.jyunlion.healthhub.core.review.periodFacts
+import io.github.jyunlion.healthhub.core.review.recentDates
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
@@ -89,6 +93,8 @@ data class TodayState(
     val nutrients: DayNutrients?,
     val weight: ShownWeight?,
     val synced: SyncedSummary?,
+    val energyGoal: Sourced<EnergyGoal>? = null,
+    val recent: PeriodFacts? = null,
 )
 
 data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val weights: List<Weight>, val synced: SyncedDay?)
@@ -170,8 +176,14 @@ class JournalViewModel(
 
     val today: StateFlow<TodayState?> = date
         .flatMapLatest { day ->
-            combine(repository.entriesOn(day), latestWeight(), syncedSummary(day)) { entries, weight, synced ->
-                TodayState(day, entries, dayEnergy(entries), dayNutrients(entries), weight, synced)
+            combine(
+                repository.entriesOn(day),
+                latestWeight(),
+                syncedSummary(day),
+                syncedRepository.energyGoal(),
+                recentFacts(day),
+            ) { entries, weight, synced, goal, recent ->
+                TodayState(day, entries, dayEnergy(entries), dayNutrients(entries), weight, synced, goal, recent)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
@@ -550,6 +562,13 @@ class JournalViewModel(
         garminKeyEnds,
     ) { synced, updates, keyEnds ->
         if (updates.isEmpty()) null else SyncedSummary(synced, updates, keyEnds?.takeIf { it.isNearExpiry(day) })
+    }
+
+    private fun recentFacts(day: LocalDate): Flow<PeriodFacts> {
+        val dates = recentDates(day)
+        return combine(repository.entriesBetween(dates), syncedRepository.between(dates)) { entries, days ->
+            periodFacts(dates, day, entries, days, emptyList())
+        }
     }
 
     private fun latestWeight(): Flow<ShownWeight?> = combine(

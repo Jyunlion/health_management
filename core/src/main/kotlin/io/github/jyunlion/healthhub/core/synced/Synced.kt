@@ -9,7 +9,16 @@ enum class Source { GARMIN, HEALTH_CONNECT }
 
 enum class WorkoutKind { RUN, RIDE, WALK, SWIM, STRENGTH, OTHER }
 
-data class DailyActivity(val date: LocalDate, val steps: Int?, val restingHeartRate: Int?)
+data class EnergyBurned(val total: Int, val active: Int? = null, val resting: Int? = null)
+
+data class EnergyGoal(val date: LocalDate, val kcal: Int)
+
+data class DailyActivity(
+    val date: LocalDate,
+    val steps: Int?,
+    val restingHeartRate: Int?,
+    val burned: EnergyBurned? = null,
+)
 
 data class Sleep(
     val date: LocalDate,
@@ -54,4 +63,5 @@ data class SyncedDay(
     val sleep: Sourced<Sleep>? = null,
     val workouts: List<Sourced<Workout>> = emptyList(),
     val weight: Sourced<WeightReading>? = null,
+    val burned: Sourced<EnergyBurned>? = null,
 )

@@ -3,7 +3,10 @@ package io.github.jyunlion.healthhub.synced
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
+import androidx.room.PrimaryKey
 import io.github.jyunlion.healthhub.core.synced.DailyActivity
+import io.github.jyunlion.healthhub.core.synced.EnergyBurned
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.core.synced.Sleep
 import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.core.synced.Workout
@@ -19,6 +22,16 @@ data class DailyActivityRow(
     @ColumnInfo(name = "local_date") val localDate: String,
     val steps: Int?,
     @ColumnInfo(name = "resting_heart_rate") val restingHeartRate: Int?,
+    @ColumnInfo(name = "burned_kcal") val burnedKcal: Int?,
+    @ColumnInfo(name = "burned_active_kcal") val burnedActiveKcal: Int?,
+    @ColumnInfo(name = "burned_resting_kcal") val burnedRestingKcal: Int?,
+)
+
+@Entity(tableName = "energy_goals")
+data class EnergyGoalRow(
+    @PrimaryKey val source: String,
+    @ColumnInfo(name = "local_date") val localDate: String,
+    val kcal: Int,
 )
 
 @Entity(tableName = "sleeps", primaryKeys = ["source", "local_date"])
@@ -70,9 +83,26 @@ data class SyncStateRow(
     val error: String?,
 )
 
-fun DailyActivity.toRow(source: String) = DailyActivityRow(source, date.toString(), steps, restingHeartRate)
+fun DailyActivity.toRow(source: String) = DailyActivityRow(
+    source = source,
+    localDate = date.toString(),
+    steps = steps,
+    restingHeartRate = restingHeartRate,
+    burnedKcal = burned?.total,
+    burnedActiveKcal = burned?.active,
+    burnedRestingKcal = burned?.resting,
+)
 
-fun DailyActivityRow.toModel() = DailyActivity(LocalDate.parse(localDate), steps, restingHeartRate)
+fun DailyActivityRow.toModel() = DailyActivity(
+    date = LocalDate.parse(localDate),
+    steps = steps,
+    restingHeartRate = restingHeartRate,
+    burned = burnedKcal?.let { EnergyBurned(it, burnedActiveKcal, burnedRestingKcal) },
+)
+
+fun EnergyGoal.toRow(source: String) = EnergyGoalRow(source, date.toString(), kcal)
+
+fun EnergyGoalRow.toModel() = EnergyGoal(LocalDate.parse(localDate), kcal)
 
 fun Sleep.toRow(source: String) = SleepRow(
     source = source,

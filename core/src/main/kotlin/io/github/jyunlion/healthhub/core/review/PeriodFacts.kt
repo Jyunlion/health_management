@@ -11,6 +11,8 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 
+const val RECENT_DAYS = 7L
+
 data class DayAverage(val value: Double, val days: Int)
 
 data class PeriodFacts(
@@ -25,6 +27,7 @@ data class PeriodFacts(
     val mealsWithoutEnergy: Int,
     val firstWeight: DailyWeight?,
     val lastWeight: DailyWeight?,
+    val burned: DayAverage?,
 ) {
     val symptoms: Map<Symptom, Int>
         get() = discomforts
@@ -37,6 +40,8 @@ fun weekOf(date: LocalDate): ClosedRange<LocalDate> {
     val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     return monday..monday.plusDays(6)
 }
+
+fun recentDates(today: LocalDate): ClosedRange<LocalDate> = today.minusDays(RECENT_DAYS)..today.minusDays(1)
 
 fun periodFacts(
     dates: ClosedRange<LocalDate>,
@@ -63,6 +68,7 @@ fun periodFacts(
         mealsWithoutEnergy = missing.values.sum(),
         firstWeight = measured.minByOrNull(DailyWeight::date),
         lastWeight = measured.maxByOrNull(DailyWeight::date),
+        burned = average(synced.filter { it.date < today }.mapNotNull { it.burned?.value?.total?.toDouble() }),
     )
 }
 

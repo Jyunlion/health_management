@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.garmin.ConnectForm
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
 import io.github.jyunlion.healthhub.garmin.KEY_VALID_DAYS
@@ -57,7 +58,7 @@ fun GarminSection(garmin: GarminViewModel) {
     SectionTitle(R.string.garmin_name)
     state?.let { shown ->
         if (shown.connection == Connection.CONNECTED) {
-            SourceStatus(shown.statuses, shown.syncing, shown.storageFailed, ::errorLabel)
+            SourceStatus(Source.GARMIN, shown.statuses, shown.syncing, shown.storageFailed, ::errorLabel)
             shown.keyEnds?.takeUnless { shown.keyRejected }?.let {
                 Secondary(stringResource(if (shown.keyEndsSoon) R.string.garmin_key_ends_soon else R.string.garmin_key_ends, it.dateText(shown.today)))
             }

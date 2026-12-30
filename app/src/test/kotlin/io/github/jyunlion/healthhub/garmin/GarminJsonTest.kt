@@ -2,6 +2,8 @@ package io.github.jyunlion.healthhub.garmin
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.core.synced.DailyActivity
+import io.github.jyunlion.healthhub.core.synced.EnergyBurned
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.core.synced.Sleep
 import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.core.synced.Workout
@@ -31,6 +33,30 @@ class GarminJsonTest {
             listOf(DailyActivity(day, 8123, 55), DailyActivity(day.minusDays(1), 0, null)),
             GarminJson.dailyActivities(body),
         )
+    }
+
+    @Test
+    fun `reads burned energy and treats a missing total as missing`() {
+        val body = """{"data":[
+            {"calendarDate":"2026-03-10","calories":{"burnedTotal":2150.0,"burnedActive":400.4,"burnedResting":1750}},
+            {"calendarDate":"2026-03-09","calories":{"burnedTotal":1800,"burnedActive":0}},
+            {"calendarDate":"2026-03-08","calories":{"burnedTotal":0,"burnedResting":null}},
+            {"calendarDate":"2026-03-07","calories":null}]}"""
+        assertEquals(
+            listOf(
+                DailyActivity(day, null, null, EnergyBurned(2_150, 400, 1_750)),
+                DailyActivity(day.minusDays(1), null, null, EnergyBurned(1_800, 0, null)),
+            ),
+            GarminJson.dailyActivities(body),
+        )
+    }
+
+    @Test
+    fun `reads the goal that does not move with exercise`() {
+        val body = """{"mealDate":"2026-03-10","dailyNutritionGoals":{"calories":2000,"adjustedCalories":2400}}"""
+        assertEquals(EnergyGoal(day, 2_000), GarminJson.energyGoal(body, day))
+        listOf("", "{}", """{"mealDate":"2026-03-10"}""", """{"dailyNutritionGoals":null}""", """{"dailyNutritionGoals":{"calories":null}}""", """{"dailyNutritionGoals":{"protein":80.0}}""")
+            .forEach { assertEquals(null, GarminJson.energyGoal(it, day)) }
     }
 
     @Test
@@ -95,7 +121,7 @@ class GarminJsonTest {
 
     @Test
     fun `a changed format is an error instead of an empty result`() {
-        listOf<() -> Any>(
+        listOf<() -> Any?>(
             { GarminJson.dailyActivities("{}") },
             { GarminJson.dailyActivities("""{"data":[{"date":"2026-03-10"}]}""") },
             { GarminJson.sleeps("""{"message":"x"}""") },
@@ -103,6 +129,7 @@ class GarminJsonTest {
             { GarminJson.workouts("""[{"activityId":11}]""") },
             { GarminJson.weights("""{"items":[]}""") },
             { GarminJson.weights("<html>") },
+            { GarminJson.energyGoal("""{"message":"x"}""", day) },
         ).forEach { read -> assertEquals(JSONException::class.java, runCatching(read).exceptionOrNull()?.javaClass) }
     }
 

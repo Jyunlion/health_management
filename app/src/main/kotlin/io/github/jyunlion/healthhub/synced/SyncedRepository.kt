@@ -1,6 +1,7 @@
 package io.github.jyunlion.healthhub.synced
 
 import io.github.jyunlion.healthhub.core.synced.DailyActivity
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.core.synced.Sleep
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
@@ -11,7 +12,13 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
-enum class Dataset { SLEEP, ACTIVITY, WORKOUT, WEIGHT }
+enum class Dataset { SLEEP, ACTIVITY, WORKOUT, WEIGHT, ENERGY_GOAL }
+
+val Source.datasets: List<Dataset>
+    get() = when (this) {
+        Source.GARMIN -> Dataset.entries
+        Source.HEALTH_CONNECT -> Dataset.entries - Dataset.ENERGY_GOAL
+    }
 
 enum class SyncError { OFFLINE, KEY_REJECTED, RATE_LIMITED, NOT_ALLOWED, SERVER, UNEXPECTED_RESPONSE, NOT_STORED }
 
@@ -42,6 +49,10 @@ sealed interface SyncBatch {
     data class Weights(override val dates: ClosedRange<LocalDate>, val items: List<WeightReading>) : SyncBatch {
         override val dataset get() = Dataset.WEIGHT
     }
+
+    data class Goal(override val dates: ClosedRange<LocalDate>, val item: EnergyGoal?) : SyncBatch {
+        override val dataset get() = Dataset.ENERGY_GOAL
+    }
 }
 
 interface SyncedRepository {
@@ -54,6 +65,8 @@ interface SyncedRepository {
     fun between(dates: ClosedRange<LocalDate>): Flow<List<SyncedDay>>
 
     fun latestWeight(): Flow<Sourced<WeightReading>?>
+
+    fun energyGoal(): Flow<Sourced<EnergyGoal>?>
 
     fun statuses(source: Source): Flow<Map<Dataset, DatasetStatus>>
 

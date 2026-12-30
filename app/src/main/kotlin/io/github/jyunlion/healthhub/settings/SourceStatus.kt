@@ -20,12 +20,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.journal.FactLine
 import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.journal.momentText
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.DatasetStatus
 import io.github.jyunlion.healthhub.synced.SyncError
+import io.github.jyunlion.healthhub.synced.datasets
 import java.time.LocalDate
 
 @get:StringRes
@@ -35,6 +37,7 @@ val Dataset.label: Int
         Dataset.ACTIVITY -> R.string.steps_label
         Dataset.WORKOUT -> R.string.workout_label
         Dataset.WEIGHT -> R.string.weight_label
+        Dataset.ENERGY_GOAL -> R.string.energy_goal_label
     }
 
 @Composable
@@ -67,6 +70,7 @@ fun ErrorText(@StringRes text: Int) {
 
 @Composable
 fun SourceStatus(
+    source: Source,
     statuses: Map<Dataset, DatasetStatus>,
     syncing: Boolean,
     storageFailed: Boolean,
@@ -81,11 +85,11 @@ fun SourceStatus(
             else -> stringResource(R.string.garmin_never_updated)
         },
     )
-    val shared = Dataset.entries.map { statuses[it]?.error }.distinct().singleOrNull()
+    val shared = source.datasets.map { statuses[it]?.error }.distinct().singleOrNull()
     if (storageFailed) ErrorText(R.string.error_not_stored)
     if (shared != null) ErrorText(errorLabel(shared))
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Dataset.entries.forEach { dataset ->
+        source.datasets.forEach { dataset ->
             val status = statuses[dataset]
             FactLine(
                 label = stringResource(dataset.label),

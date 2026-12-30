@@ -1,6 +1,8 @@
 package io.github.jyunlion.healthhub.garmin
 
 import io.github.jyunlion.healthhub.core.synced.DailyActivity
+import io.github.jyunlion.healthhub.core.synced.EnergyBurned
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.core.synced.Sleep
 import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.core.synced.Workout
@@ -29,8 +31,22 @@ object GarminJson {
             val date = item.date("calendarDate")
             val steps = item.optJSONObject("movement")?.optJSONObject("steps")?.count("value")
             val restingHeartRate = item.optJSONObject("heartRate")?.positiveInt("restingValue")
-            if (steps == null && restingHeartRate == null) null else DailyActivity(date, steps, restingHeartRate)
+            val burned = item.optJSONObject("calories")?.burned()
+            if (steps == null && restingHeartRate == null && burned == null) {
+                null
+            } else {
+                DailyActivity(date, steps, restingHeartRate, burned)
+            }
         }
+    }
+
+    fun energyGoal(body: String, date: LocalDate): EnergyGoal? {
+        if (body.isBlank()) return null
+        val day = JSONObject(body)
+        if (day.length() == 0) return null
+        if (!day.has("dailyNutritionGoals") && !day.has("mealDate")) throw JSONException("dailyNutritionGoals")
+        val goals = day.optJSONObject("dailyNutritionGoals") ?: return null
+        return goals.positiveInt("calories")?.let { EnergyGoal(date, it) }
     }
 
     fun sleeps(body: String): List<Sleep> {
@@ -106,6 +122,9 @@ object GarminJson {
         typeKey == "strength_training" -> WorkoutKind.STRENGTH
         else -> WorkoutKind.OTHER
     }
+
+    private fun JSONObject.burned(): EnergyBurned? =
+        positiveInt("burnedTotal")?.let { EnergyBurned(it, count("burnedActive"), positiveInt("burnedResting")) }
 
     private fun offset(gmt: Instant?, local: Instant?): ZoneOffset? {
         if (gmt == null || local == null) return null

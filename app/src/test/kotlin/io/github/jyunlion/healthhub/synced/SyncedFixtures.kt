@@ -1,6 +1,7 @@
 package io.github.jyunlion.healthhub.synced
 
 import android.database.sqlite.SQLiteException
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.core.synced.Sleep
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
@@ -53,6 +54,7 @@ class FakeSyncedRepository : SyncedRepository {
     val states = MutableStateFlow<Map<Dataset, DatasetStatus>>(emptyMap())
     val otherStates = MutableStateFlow<Map<Dataset, DatasetStatus>>(emptyMap())
     val batches = mutableListOf<SyncBatch>()
+    val goal = MutableStateFlow<Sourced<EnergyGoal>?>(null)
     var failing = false
 
     override fun day(date: LocalDate): Flow<SyncedDay> = days.map { it[date] ?: SyncedDay(date) }
@@ -69,6 +71,8 @@ class FakeSyncedRepository : SyncedRepository {
 
     override fun latestWeight(): Flow<Sourced<WeightReading>?> =
         days.map { all -> all.values.mapNotNull(SyncedDay::weight).maxByOrNull { it.value.measuredAt } }
+
+    override fun energyGoal(): Flow<Sourced<EnergyGoal>?> = goal
 
     override fun statuses(source: Source): Flow<Map<Dataset, DatasetStatus>> = statesOf(source)
 

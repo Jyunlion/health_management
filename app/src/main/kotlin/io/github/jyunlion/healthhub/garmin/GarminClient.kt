@@ -1,6 +1,7 @@
 package io.github.jyunlion.healthhub.garmin
 
 import io.github.jyunlion.healthhub.core.synced.DailyActivity
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.core.synced.Sleep
 import io.github.jyunlion.healthhub.core.synced.SyncWindow
 import io.github.jyunlion.healthhub.core.synced.WeightReading
@@ -35,6 +36,7 @@ class GarminClient(
         Dataset.ACTIVITY -> SyncBatch.Activities(dates, activities(apiKey, dates))
         Dataset.WORKOUT -> SyncBatch.Workouts(dates, workouts(apiKey, dates))
         Dataset.WEIGHT -> SyncBatch.Weights(dates, weights(apiKey, dates))
+        Dataset.ENERGY_GOAL -> SyncBatch.Goal(dates, energyGoal(apiKey, dates.endInclusive))
     }
 
     private suspend fun activities(apiKey: String, dates: ClosedRange<LocalDate>): List<DailyActivity> =
@@ -81,13 +83,22 @@ class GarminClient(
             parse { GarminJson.weights(body) }
         }.within(dates, WeightReading::date)
 
-    private suspend fun get(apiKey: String, path: String): String {
+    private suspend fun energyGoal(apiKey: String, date: LocalDate): EnergyGoal? {
+        val answer = answer(apiKey, "/nutrition-service/food/logs/$date")
+        if (answer.status == NOT_FOUND) return null
+        val body = success(answer)
+        return parse { GarminJson.energyGoal(body, date) }
+    }
+
+    private suspend fun get(apiKey: String, path: String): String = success(answer(apiKey, path))
+
+    private suspend fun answer(apiKey: String, path: String): HttpAnswer {
         val known = session?.takeIf { it.apiKey == apiKey }
         var answer = send("GET", path, "Bearer ${known?.token ?: token(apiKey)}")
         if (answer.status == UNAUTHORIZED && known != null) {
             answer = send("GET", path, "Bearer ${token(apiKey)}")
         }
-        return success(answer)
+        return answer
     }
 
     private suspend fun token(apiKey: String): String {
@@ -134,6 +145,7 @@ class GarminClient(
         const val PAGE = 100
         const val UNAUTHORIZED = 401
         const val FORBIDDEN = 403
+        const val NOT_FOUND = 404
         const val TOO_MANY_REQUESTS = 429
     }
 }

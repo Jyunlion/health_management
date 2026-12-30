@@ -32,7 +32,7 @@ class SyncRunner(
     suspend fun isDue(): Boolean {
         val statuses = repository.statuses(source).first()
         if (statuses.values.any { it.error == SyncError.KEY_REJECTED }) return false
-        return Dataset.entries.any { isDue(statuses[it]) }
+        return source.datasets.any { isDue(statuses[it]) }
     }
 
     suspend fun run(
@@ -44,7 +44,7 @@ class SyncRunner(
         try {
             val statuses = repository.statuses(source).first()
             var blocked: SyncError? = null
-            Dataset.entries.forEach { dataset ->
+            source.datasets.forEach { dataset ->
                 val window = SyncWindow.dates(statuses[dataset]?.syncedThrough, today())
                 val dates = maxOf(window.start, earliest)..window.endInclusive
                 val error = blocked ?: update(dataset, dates, fetch)

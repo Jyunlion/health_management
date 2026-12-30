@@ -38,8 +38,11 @@ import io.github.jyunlion.healthhub.core.product.NutritionFacts
 import io.github.jyunlion.healthhub.core.product.PackageLabel
 import io.github.jyunlion.healthhub.core.product.ProductOrigin
 import io.github.jyunlion.healthhub.core.product.ScannedProduct
+import io.github.jyunlion.healthhub.core.synced.EnergyBurned
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
+import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.estimate.EstimateError
 import io.github.jyunlion.healthhub.estimate.EstimateResult
 import io.github.jyunlion.healthhub.estimate.EstimateStep
@@ -683,6 +686,37 @@ class JournalAppTest {
         compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText("沒有符合的紀錄，或都已經填了熱量").assertIsDisplayed()
+    }
+
+    @Test
+    fun `logged energy stands next to the reference, burned energy and the average without a verdict`() {
+        val today = LocalDate.of(2026, 3, 10)
+        val zone = ZoneId.of("Asia/Taipei")
+        fun meal(name: String, kcal: Int?) = EntryDetail.Meal(MealSlot.LUNCH, name, kcal?.let { Energy(it, EnergyBasis.LABEL) })
+        runBlocking {
+            repository.save(EntryRules.entryNow("a", meal("便當", 2_600), now, zone))
+            repository.save(EntryRules.entryNow("b", meal("湯", null), now, zone))
+            repository.save(EntryRules.entryNow("c", meal("便當", 1_900), now.minusSeconds(86_400), zone))
+        }
+        fun burned(date: LocalDate, total: Int) = date to SyncedDay(date, burned = Sourced(Source.GARMIN, EnergyBurned(total, 300, 1_300)))
+        synced.days.value = mapOf(burned(today, 1_600), burned(today.minusDays(1), 2_300), burned(today.minusDays(8), 9_000))
+        synced.states.value = mapOf(Dataset.ACTIVITY to DatasetStatus(now, now, today, null, today))
+        synced.goal.value = Sourced(Source.GARMIN, EnergyGoal(today, 2_000))
+        launch()
+        fun line(vararg texts: String) = compose.onNode(texts.map { hasText(it, substring = true) }.reduce { all, next -> all and next })
+        line("已記錄熱量", "2,600 大卡", "1 樣沒填熱量，實際吃的可能更多").assertExists()
+        line("參考熱量", "2,000 大卡", "Garmin Connect 的每日目標，不隨運動增減").assertExists()
+        line("消耗熱量", "約 1,600 大卡", "活動 300、基礎代謝 1,300").assertExists()
+        line("近 7 天平均", "記錄 1,900 大卡（1 天）", "消耗 約 2,300 大卡（1 天）").assertExists()
+        listOf("超", "剩").forEach { compose.onAllNodesWithText(it, substring = true).assertCountEquals(0) }
+
+        compose.runOnIdle { home.setReference(2_200) }
+        line("參考熱量", "2,200 大卡", "自己填的").assertExists()
+        compose.runOnIdle { home.showComparison(false) }
+        compose.onNodeWithText("參考熱量").assertDoesNotExist()
+        compose.onNodeWithText("消耗熱量").assertDoesNotExist()
+        compose.onNodeWithText("近 7 天平均").assertDoesNotExist()
+        line("已記錄熱量", "2,600 大卡").assertExists()
     }
 
     @Test

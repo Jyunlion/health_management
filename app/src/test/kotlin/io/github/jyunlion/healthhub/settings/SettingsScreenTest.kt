@@ -96,28 +96,30 @@ class SettingsScreenTest {
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
 
+    private fun garminKey() = compose.onNode(hasText("Garmin 金鑰") and hasSetTextAction())
+
     @Test
     fun `connect after a mistyped key then disconnect`() {
         launch()
-        compose.onNode(hasSetTextAction()).performTextReplacement("bad")
-        tap("連結")
-        compose.onNodeWithText("Garmin 不接受這組金鑰，可能貼錯或已過期，請重新建立").assertIsDisplayed()
+        garminKey().performScrollTo().performTextReplacement("bad")
+        compose.onNode(hasText("連結") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("Garmin 不接受這組金鑰，可能貼錯或已過期，請重新建立").performScrollTo().assertIsDisplayed()
 
-        compose.onNode(hasSetTextAction()).performTextReplacement(" good ")
-        tap("90 天")
-        tap("連結")
+        garminKey().performScrollTo().performTextReplacement(" good ")
+        compose.onNode(hasText("90 天") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("連結") and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals("good", keys.stored)
-        compose.onNodeWithText("金鑰大約在", substring = true).assertIsDisplayed()
-        assertEquals(4, repository.batches.size)
-        compose.onNodeWithText("立即同步").assertIsDisplayed()
+        compose.onNodeWithText("金鑰大約在", substring = true).performScrollTo().assertIsDisplayed()
+        assertEquals(5, repository.batches.size)
+        compose.onNodeWithText("立即同步").performScrollTo().assertIsDisplayed()
 
-        tap("解除連結")
+        compose.onNode(hasText("解除連結") and hasClickAction()).performScrollTo().performClick()
         tap("一併刪除資料")
         compose.waitForIdle()
         assertNull(keys.stored)
         assertEquals(0, repository.states.value.size)
-        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+        garminKey().performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -125,8 +127,8 @@ class SettingsScreenTest {
         keys.stored = "good"
         garmin.answers["weight-service"] = { HttpAnswer(403, "") }
         launch()
-        compose.onNodeWithText("這組金鑰沒有讀取這項資料的權限", substring = true).assertIsDisplayed()
-        compose.onAllNodesWithText("沒有資料", substring = true).fetchSemanticsNodes().let { assertEquals(4, it.size) }
+        compose.onNodeWithText("這組金鑰沒有讀取這項資料的權限", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("沒有資料", substring = true).fetchSemanticsNodes().let { assertEquals(5, it.size) }
     }
 
     @Test
@@ -134,7 +136,7 @@ class SettingsScreenTest {
         keys.stored = "old"
         launch()
         compose.onNodeWithText("Garmin 不接受這組金鑰，可能貼錯或已過期，請重新建立").assertIsDisplayed()
-        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+        garminKey().performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -234,6 +236,26 @@ class SettingsScreenTest {
         assertEquals(HomeNumbers(weight = false, energy = true), HomeDisplay(ApplicationProvider.getApplicationContext()).numbers.value)
         home.reset()
         assertEquals(HomeNumbers(), HomeDisplay(ApplicationProvider.getApplicationContext()).numbers.value)
+    }
+
+    @Test
+    fun `an own reference is kept, checked and can be removed`() {
+        launch()
+        fun stored() = HomeDisplay(ApplicationProvider.getApplicationContext()).numbers.value.reference
+        fun type(text: String) = compose.onNode(hasText("每日參考熱量", substring = true) and hasSetTextAction()).performScrollTo().performTextReplacement(text)
+        fun save() = compose.onNodeWithText("套用參考熱量").performScrollTo().performClick()
+        type("900")
+        save()
+        compose.onNodeWithText("請輸入 1200 到 6000", substring = true).assertExists()
+        assertNull(stored())
+        type("2000")
+        save()
+        compose.waitForIdle()
+        assertEquals(2_000, stored())
+        type("")
+        save()
+        compose.waitForIdle()
+        assertNull(stored())
     }
 
     @Test

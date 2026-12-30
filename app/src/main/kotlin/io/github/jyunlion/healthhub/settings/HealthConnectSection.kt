@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.healthconnect.Availability
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectPermissions
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
@@ -56,7 +57,7 @@ fun HealthConnectSection(healthConnect: HealthConnectViewModel) {
     }
     if (shown.connection == Connection.CONNECTED) {
         val available = shown.availability == Availability.AVAILABLE
-        SourceStatus(shown.statuses, shown.syncing, shown.storageFailed, ::errorLabel)
+        SourceStatus(Source.HEALTH_CONNECT, shown.statuses, shown.syncing, shown.storageFailed, ::errorLabel)
         if (available && shown.statuses.values.any { it.error == SyncError.NOT_ALLOWED }) {
             OutlinedButton(onClick = { permissions.launch(HealthConnectPermissions.all) }) {
                 Text(stringResource(R.string.health_connect_allow))

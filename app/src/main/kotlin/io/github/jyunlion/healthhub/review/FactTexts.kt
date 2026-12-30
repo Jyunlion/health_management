@@ -37,6 +37,10 @@ internal fun PeriodFacts.stepsText(): String =
     steps.averageText { stringResource(R.string.steps_value, it.roundToInt()) }
 
 @Composable
+internal fun PeriodFacts.burnedText(): String =
+    burned.averageText { stringResource(R.string.energy_value_estimate, it.roundToInt()) }
+
+@Composable
 internal fun PeriodFacts.energyAverageText(): String {
     val average = energy?.let {
         stringResource(R.string.week_energy, energyText(it.value.roundToInt(), energyIsEstimate), it.days)
