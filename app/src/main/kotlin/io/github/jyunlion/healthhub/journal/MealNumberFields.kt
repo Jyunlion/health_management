@@ -18,6 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
@@ -26,6 +29,7 @@ import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.Nutrients
+import io.github.jyunlion.healthhub.core.journal.unlikelyEnergy
 import java.math.BigDecimal
 
 private const val ENERGY_DIGITS = 6
@@ -67,6 +71,13 @@ internal fun MealNumberFields(
         )
     }
     NutrientFields(nutrients, EntryProblem.NUTRIENT_OUT_OF_RANGE in problems, onNutrients)
+    unlikelyEnergy(energy, nutrients)?.let { expected ->
+        Text(
+            text = stringResource(R.string.energy_unlikely, expected),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
 }
 
 @Composable
@@ -82,11 +93,11 @@ private fun NutrientFields(nutrients: Nutrients, outOfRange: Boolean, onChange: 
             { GramsField(R.string.nutrient_protein, nutrients.protein, outOfRange, it) { value ->
                 onChange(nutrients.copy(protein = value))
             } },
-            { GramsField(R.string.nutrient_carbs, nutrients.carbs, outOfRange, it) { value ->
-                onChange(nutrients.copy(carbs = value))
-            } },
             { GramsField(R.string.nutrient_fat, nutrients.fat, outOfRange, it) { value ->
                 onChange(nutrients.copy(fat = value))
+            } },
+            { GramsField(R.string.nutrient_carbs, nutrients.carbs, outOfRange, it) { value ->
+                onChange(nutrients.copy(carbs = value))
             } },
         )
         if (LocalDensity.current.fontScale >= STACKED_FONT_SCALE) {

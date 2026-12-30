@@ -37,7 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,7 +55,6 @@ import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
 import io.github.jyunlion.healthhub.core.journal.searchMeals
-import io.github.jyunlion.healthhub.core.journal.withPortion
 import io.github.jyunlion.healthhub.core.product.ScannedProduct
 import io.github.jyunlion.healthhub.estimate.MealEstimate
 import io.github.jyunlion.healthhub.product.label
@@ -76,6 +77,7 @@ fun EntryEditor(
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
     onChange: (Entry) -> Unit,
+    onServing: (EntryDetail.Meal) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
@@ -87,7 +89,7 @@ fun EntryEditor(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        EntryForm(state, meals, savedMeals, saveFailed, onEstimate, onChange, onSave, onDelete)
+        EntryForm(state, meals, savedMeals, saveFailed, onEstimate, onChange, onServing, onSave, onDelete)
     }
 }
 
@@ -99,6 +101,7 @@ fun EntryForm(
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
     onChange: (Entry) -> Unit,
+    onServing: (EntryDetail.Meal) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -121,9 +124,9 @@ fun EntryForm(
         when (val detail = draft.detail) {
             is EntryDetail.Meal -> {
                 state.estimate?.let { EstimateNote(it) }
-                state.product?.let { product -> ProductNote(product, detail) { onChange(draft.copy(detail = it)) } }
-                val typedBasis = if (state.product == null) EnergyBasis.ESTIMATE else EnergyBasis.LABEL
-                MealFields(detail, meals, savedMeals, state.problems, typedBasis, onEstimate) { onChange(draft.copy(detail = it)) }
+                val serving = state.serving ?: detail
+                state.product?.let { product -> ProductNote(product, serving, onServing) }
+                MealFields(state, serving, detail, meals, savedMeals, onEstimate, onServing)
             }
             is EntryDetail.Hunger -> LevelField(detail.level) {
                 onChange(draft.copy(detail = detail.copy(level = it)))
@@ -215,12 +218,11 @@ private fun ProductNote(product: ScannedProduct, meal: EntryDetail.Meal, onChang
         Text(stringResource(product.origin.note), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
     }
     if (product.amounts.size > 1) {
-        val single = meal.withPortion(1.0)
         ChipField(
             label = R.string.product_amount,
             options = product.amounts,
             text = { it.label() },
-            isSelected = { it.energy == single.energy && it.nutrients == single.nutrients },
+            isSelected = { it.energy == meal.energy && it.nutrients == meal.nutrients },
             onSelect = { onChange(meal.copy(energy = it.energy, nutrients = it.nutrients, portion = 1.0)) },
         )
     }
@@ -228,11 +230,11 @@ private fun ProductNote(product: ScannedProduct, meal: EntryDetail.Meal, onChang
 
 @Composable
 private fun MealFields(
+    state: EditorState,
     meal: EntryDetail.Meal,
+    eaten: EntryDetail.Meal,
     meals: List<EntryDetail.Meal>,
     savedMeals: List<SavedMeal>,
-    problems: Set<EntryProblem>,
-    typedBasis: EnergyBasis,
     onEstimate: ((String) -> Unit)?,
     onChange: (EntryDetail.Meal) -> Unit,
 ) {
@@ -243,7 +245,7 @@ private fun MealFields(
         isSelected = { it == meal.slot },
         onSelect = { onChange(meal.copy(slot = it)) },
     )
-    val nameProblem = nameProblem(problems)
+    val nameProblem = nameProblem(state.problems)
     OutlinedTextField(
         value = meal.name,
         onValueChange = { onChange(meal.copy(name = it)) },
@@ -257,7 +259,7 @@ private fun MealFields(
         meals
     } else {
         searchMeals(savedMeals, meal.name).map { it.toDetail(meal.slot) }
-            .filter { it.withPortion(meal.portion) != meal }.take(MAX_SUGGESTIONS)
+            .filter { it.copy(portion = meal.portion) != meal }.take(MAX_SUGGESTIONS)
     }
     if (suggestions.isNotEmpty()) {
         Column {
@@ -275,22 +277,44 @@ private fun MealFields(
     if (onEstimate != null) {
         OutlinedButton(onClick = { onEstimate(meal.name) }) { Text(stringResource(R.string.estimate_from_editor)) }
     }
-    if (meal.energy != null || !meal.nutrients.isEmpty) {
+    val hasPortion = state.product != null || meal.energy != null || !meal.nutrients.isEmpty
+    if (hasPortion) {
         ChipField(
             label = R.string.field_portion,
             options = PORTIONS,
             text = { portionText(it) },
             isSelected = { it == meal.portion },
-            onSelect = { onChange(meal.withPortion(it)) },
+            onSelect = { onChange(meal.copy(portion = it)) },
         )
+        if (meal.portion != 1.0) EatenTotal(eaten)
     }
     MealNumberFields(
         energy = meal.energy,
         nutrients = meal.nutrients,
-        problems = problems,
-        typedBasis = typedBasis,
+        problems = state.problems,
+        typedBasis = state.typedBasis,
         onEnergy = { onChange(meal.copy(energy = it)) },
         onNutrients = { onChange(meal.copy(nutrients = it)) },
+    )
+}
+
+private val EditorState.typedBasis: EnergyBasis
+    get() {
+        val before = (original.detail as? EntryDetail.Meal)?.energy?.basis
+        return if (product != null || before == EnergyBasis.LABEL) EnergyBasis.LABEL else EnergyBasis.ESTIMATE
+    }
+
+@Composable
+private fun EatenTotal(eaten: EntryDetail.Meal) {
+    val parts = listOfNotNull(
+        eaten.energy?.let { energyText(it.kcal, it.isEstimate) },
+        eaten.nutrients.text().takeIf(String::isNotEmpty),
+    )
+    if (parts.isEmpty()) return
+    Text(
+        text = stringResource(R.string.portion_total, portionText(eaten.portion), parts.joinToString("；")),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 

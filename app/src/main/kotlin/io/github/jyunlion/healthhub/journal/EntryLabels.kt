@@ -125,10 +125,18 @@ fun Entry.loggedName(): String =
     (detail as? EntryDetail.Meal)?.name?.takeIf(String::isNotBlank) ?: stringResource(detail.kind.label)
 
 @Composable
+fun Entry.loggedNumbers(showsEnergy: Boolean): String {
+    val meal = detail as? EntryDetail.Meal ?: return ""
+    val energy = meal.energy?.takeIf { showsEnergy }?.let { energyText(it.kcal, it.isEstimate) }
+    val portion = meal.portion.takeIf { it != 1.0 }?.let { portionText(it) }
+    return listOfNotNull(portion, energy).joinToString("、")
+}
+
+@Composable
 fun Nutrients.text(): String = listOfNotNull(
     protein?.let { stringResource(R.string.nutrient_protein_value, it.roundToInt()) },
-    carbs?.let { stringResource(R.string.nutrient_carbs_value, it.roundToInt()) },
     fat?.let { stringResource(R.string.nutrient_fat_value, it.roundToInt()) },
+    carbs?.let { stringResource(R.string.nutrient_carbs_value, it.roundToInt()) },
 ).joinToString("、").let { if (it.isEmpty()) it else stringResource(R.string.nutrients_grams, it) }
 
 @Composable

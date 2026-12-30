@@ -141,7 +141,7 @@
     <string name="meals_saved">存過的餐點</string>
     <string name="meals_recent">最近吃過</string>
     <string name="nutrients_label">營養素（克）</string>
-    <string name="nutrients_add">加上蛋白質、碳水、脂肪</string>
+    <string name="nutrients_add">加上蛋白質、脂肪、碳水</string>
     <string name="nutrients_of_meals">%1$d 餐的營養素：%2$s</string>
     <string name="nutrient_protein">蛋白質</string>
     <string name="nutrient_carbs">碳水</string>
@@ -152,7 +152,9 @@
     <string name="grams_value">%1$d 克</string>
     <string name="nutrients_grams">%1$s 克</string>
     <string name="problem_nutrient">請輸入 0 到 %1$d 克之間的數字</string>
-    <string name="field_portion">份量（會換算下面的數字）</string>
+    <string name="field_portion">吃了幾份（下面填一份的數字）</string>
+    <string name="portion_total">這次吃 %1$s，共 %2$s</string>
+    <string name="energy_unlikely">照蛋白質、脂肪、碳水推算，一份大約 %1$d 大卡，和填的差很多。請再核對一次，沒錯就直接儲存。</string>
     <string name="portion_half">半份</string>
     <string name="portion_value">%1$s 份</string>
     <string name="field_energy_basis">熱量來源</string>
@@ -268,7 +270,7 @@
     <string name="problem_weight">請輸入 %1$d 到 %2$d 之間的數字，例如 60.5</string>
 
     <string name="privacy_title">隱私</string>
-    <string name="privacy_where">紀錄存在這支手機，這個 APP 沒有自己的伺服器。除了你自己匯出的備份檔，紀錄只在三種情況下離開手機：手機開啟 Google 備份時，加密備份到你的 Google 帳號；你按下 AI 估算時，把那一餐傳給 Claude；你在看診摘要按下分享時，把畫面上的文字交給你選的 APP。掃條碼時，如果你同意上網查詢，只會送出條碼編號。</string>
+    <string name="privacy_where">紀錄存在這支手機，這個 APP 沒有自己的伺服器。除了你自己匯出的備份檔，紀錄只在三種情況下離開手機：手機開啟 Google 備份時，加密備份到你的 Google 帳號；你按下 AI 估算時，把那一餐傳給 Claude；你在看診摘要按下分享時，把畫面上的文字交給你選的 APP。掃條碼時不會送出紀錄；上網查詢會送出條碼編號，其他會被看到的資料寫在上面的「掃條碼」。</string>
     <string name="scan_button">掃條碼</string>
     <string name="scan_heading">掃條碼</string>
     <string name="scan_online">上網查沒掃過的商品</string>
@@ -284,10 +286,10 @@
     <string name="scan_type_wrong">這不是商品條碼，請核對條碼下方的數字</string>
     <string name="scan_type_find">查詢</string>
     <string name="scan_missing_title">還沒有這個商品</string>
-    <string name="scan_missing_unknown">Open Food Facts 沒有這個商品的資料。</string>
-    <string name="scan_missing_numbers">Open Food Facts 有這個商品，但沒有營養資料。</string>
-    <string name="scan_missing_offline">連不上 Open Food Facts，請檢查網路。</string>
-    <string name="scan_missing_unavailable">Open Food Facts 目前無法回應。</string>
+    <string name="scan_missing_unknown">公開的食品資料庫 Open Food Facts 沒有這個商品。</string>
+    <string name="scan_missing_numbers">公開的食品資料庫 Open Food Facts 有這個商品，但沒有營養資料。</string>
+    <string name="scan_missing_offline">連不上公開的食品資料庫 Open Food Facts，請檢查網路。</string>
+    <string name="scan_missing_unavailable">公開的食品資料庫 Open Food Facts 目前無法回應。</string>
     <string name="scan_missing_not_looked_up">你選擇不上網查詢，可到設定更改。</string>
     <string name="scan_label_detail">拍下包裝上的營養標示，照片會傳給 Claude 讀出數字；也可以自己填。存好後，下次掃就直接帶出。</string>
     <string name="scan_fill_detail">照包裝填一次，下次掃就直接帶出。在設定啟用 AI 估算後，也能拍營養標示來填。</string>
@@ -296,7 +298,7 @@
     <string name="product_from_saved">掃過的商品，以下是上次存的一份。</string>
     <string name="product_from_online">來自 Open Food Facts，由網友填寫，可能有誤，請和包裝核對後再儲存。</string>
     <string name="product_from_label">以下是 AI 從照片讀出的數字，請和包裝核對後再儲存。</string>
-    <string name="product_from_typed">請照包裝填寫，存好後下次掃這個條碼就會帶出。</string>
+    <string name="product_from_typed">請填包裝上「每份」的數字，再選吃了幾份。存好後，下次掃這個條碼就會帶出。</string>
     <string name="product_amount">吃了多少</string>
     <string name="product_serving">一份</string>
     <string name="product_package">整包</string>

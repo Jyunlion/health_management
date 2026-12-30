@@ -1,6 +1,7 @@
 package io.github.jyunlion.healthhub.journal
 
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import java.time.LocalDate
@@ -31,9 +32,9 @@ interface JournalRepository {
 
     suspend fun forgetMeal(name: String)
 
-    suspend fun save(entry: Entry)
+    suspend fun save(entry: Entry, serving: EntryDetail.Meal? = null)
 
-    suspend fun saveProduct(entry: Entry, barcode: String)
+    suspend fun saveProduct(entry: Entry, barcode: String, serving: EntryDetail.Meal? = null)
 
     suspend fun saveAll(entries: List<Entry>)
 

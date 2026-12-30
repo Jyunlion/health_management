@@ -123,7 +123,7 @@ fun JournalApp(
             if (shownWeight != null) {
                 WeightMessageBar(shownWeight, weights::undo) { weights.clearMessage(shownWeight) }
             } else if (shown != null) {
-                JournalMessageBar(shown, viewModel::undo, viewModel::edit) { viewModel.clearMessage(shown) }
+                JournalMessageBar(shown, viewModel::undo, viewModel::edit, numbers.energy) { viewModel.clearMessage(shown) }
             }
         },
     ) { padding: PaddingValues ->
@@ -182,6 +182,7 @@ fun JournalApp(
             saveFailed = message == JournalMessage.Failed,
             onEstimate = if (canEstimate) estimates::describe else null,
             onChange = viewModel::change,
+            onServing = viewModel::changeServing,
             onSave = viewModel::saveEdit,
             onDelete = viewModel::deleteEdited,
             onDismiss = viewModel::dismissEdit,
@@ -241,14 +242,18 @@ internal fun JournalMessageBar(
     message: JournalMessage,
     onUndo: () -> Unit,
     onDetail: ((Entry) -> Unit)?,
+    showsEnergy: Boolean = false,
     onTimeout: () -> Unit,
 ) {
     val text = when (message) {
-        is JournalMessage.Logged -> if (message.isToday) {
-            stringResource(R.string.message_logged, message.entry.loggedName())
-        } else {
-            stringResource(R.string.message_logged_on, message.entry.loggedName(), message.entry.date.dateText())
-        }
+        is JournalMessage.Logged -> listOf(
+            if (message.isToday) {
+                stringResource(R.string.message_logged, message.entry.loggedName())
+            } else {
+                stringResource(R.string.message_logged_on, message.entry.loggedName(), message.entry.date.dateText())
+            },
+            message.entry.loggedNumbers(showsEnergy),
+        ).filter(String::isNotEmpty).joinToString("：")
         is JournalMessage.LoggedMeals -> if (message.isToday) {
             stringResource(R.string.message_logged_meals, message.entries.size)
         } else {

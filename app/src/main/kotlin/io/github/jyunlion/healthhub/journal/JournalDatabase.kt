@@ -80,10 +80,10 @@ interface EntryDao {
     }
 
     @Transaction
-    suspend fun save(entry: Entry) {
+    suspend fun save(entry: Entry, serving: EntryDetail.Meal? = null) {
         upsert(entry.toRow())
         val name = (entry.detail as? EntryDetail.Meal)?.name?.trim().orEmpty()
-        if (name.isNotEmpty()) savedMealAfter(meal(name)?.toSavedMeal(), entry)?.let { upsertMeal(it.toRow()) }
+        if (name.isNotEmpty()) savedMealAfter(meal(name)?.toSavedMeal(), entry, serving)?.let { upsertMeal(it.toRow()) }
     }
 
     @Query("SELECT * FROM meals WHERE barcode = :barcode ORDER BY last_eaten_at DESC LIMIT 1")
@@ -93,8 +93,8 @@ interface EntryDao {
     suspend fun linkBarcode(name: String, barcode: String)
 
     @Transaction
-    suspend fun saveProduct(entry: Entry, barcode: String) {
-        save(entry)
+    suspend fun saveProduct(entry: Entry, barcode: String, serving: EntryDetail.Meal?) {
+        save(entry, serving)
         linkBarcode((entry.detail as EntryDetail.Meal).name.trim(), barcode)
     }
 
@@ -170,9 +170,10 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
 
     override suspend fun forgetMeal(name: String) = dao.deleteMeal(name)
 
-    override suspend fun save(entry: Entry) = dao.save(entry)
+    override suspend fun save(entry: Entry, serving: EntryDetail.Meal?) = dao.save(entry, serving)
 
-    override suspend fun saveProduct(entry: Entry, barcode: String) = dao.saveProduct(entry, barcode)
+    override suspend fun saveProduct(entry: Entry, barcode: String, serving: EntryDetail.Meal?) =
+        dao.saveProduct(entry, barcode, serving)
 
     override suspend fun saveAll(entries: List<Entry>) = dao.saveAll(entries)
 
