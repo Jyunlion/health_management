@@ -39,4 +39,14 @@ class UsualWeekTest {
         val mondays = listOf(0L, 1L, 2L, 3L, 14L).map(week.start::minusWeeks)
         assertNull(usual(*mondays.toTypedArray()))
     }
+
+    @Test
+    fun `differences are rounded and need enough days on both sides`() {
+        fun average(value: Double, days: Int = 3) = DayAverage(value, days)
+        assertEquals(700, difference(average(7_649.0), average(6_951.0, 80), 100))
+        assertEquals(-25, difference(average(401.0), average(427.0), 5))
+        assertEquals(0, difference(average(402.0), average(400.0), 5))
+        assertNull(difference(average(402.0, 2), average(300.0), 5))
+        assertNull(difference(average(402.0), null, 5))
+    }
 }

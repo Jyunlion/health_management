@@ -7,6 +7,7 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.review.DayAverage
 import io.github.jyunlion.healthhub.core.review.PeriodFacts
 import io.github.jyunlion.healthhub.core.review.UsualWeek
+import io.github.jyunlion.healthhub.core.review.difference
 import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.journal.energyText
 import io.github.jyunlion.healthhub.journal.text
@@ -55,3 +56,29 @@ internal fun PeriodFacts.lastWeightText(today: LocalDate): String = lastWeight?.
 @Composable
 private fun DayAverage?.averageText(value: @Composable (Double) -> String): String =
     if (this == null) stringResource(R.string.no_data) else stringResource(R.string.week_average, value(this.value), days)
+
+@Composable
+internal fun WeekState.sleepDifference(): String? =
+    differenceText(week.sleepMinutes, usual?.facts?.sleepMinutes, SLEEP_STEP) { Duration.ofMinutes(it.toLong()).text() }
+
+@Composable
+internal fun WeekState.stepsDifference(): String? =
+    differenceText(week.steps, usual?.facts?.steps, STEPS_STEP) { stringResource(R.string.steps_value, it) }
+
+@Composable
+internal fun WeekState.energyDifference(): String? =
+    differenceText(week.energy, usual?.facts?.energy, ENERGY_STEP) { stringResource(R.string.energy_value, it) }
+
+@Composable
+private fun differenceText(week: DayAverage?, usual: DayAverage?, step: Int, value: @Composable (Int) -> String): String? {
+    val difference = difference(week, usual, step) ?: return null
+    return when {
+        difference == 0 -> stringResource(R.string.week_same)
+        difference > 0 -> stringResource(R.string.week_more, value(difference))
+        else -> stringResource(R.string.week_less, value(-difference))
+    }
+}
+
+private const val SLEEP_STEP = 5
+private const val STEPS_STEP = 100
+private const val ENERGY_STEP = 10

@@ -48,9 +48,9 @@ fun WeekScreen(viewModel: ReviewViewModel, onBack: () -> Unit, modifier: Modifie
             Compared(stringResource(kind.label), shown, usual) { countText(kind) }
         }
         item { SectionTitle(stringResource(R.string.week_numbers)) }
-        item { Compared(stringResource(R.string.sleep_label), shown, shown.usual?.facts?.sleepText()) { sleepText() } }
-        item { Compared(stringResource(R.string.steps_label), shown, shown.usual?.facts?.stepsText()) { stepsText() } }
-        item { Compared(stringResource(R.string.energy_label), shown, shown.usual?.facts?.energyAverageText()) { energyAverageText() } }
+        item { Compared(stringResource(R.string.sleep_label), shown, shown.usual?.facts?.sleepText(), shown.sleepDifference()) { sleepText() } }
+        item { Compared(stringResource(R.string.steps_label), shown, shown.usual?.facts?.stepsText(), shown.stepsDifference()) { stepsText() } }
+        item { Compared(stringResource(R.string.energy_label), shown, shown.usual?.facts?.energyAverageText(), shown.energyDifference()) { energyAverageText() } }
         item { Compared(stringResource(R.string.weight_label), shown, null) { lastWeightText(shown.today) } }
     }
 }
@@ -72,7 +72,13 @@ private fun WeekChoice(state: WeekState, onMove: (Long) -> Unit) {
 }
 
 @Composable
-private fun Compared(label: String, state: WeekState, usual: String?, text: @Composable PeriodFacts.() -> String) {
+private fun Compared(
+    label: String,
+    state: WeekState,
+    usual: String?,
+    difference: String? = null,
+    text: @Composable PeriodFacts.() -> String,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
@@ -90,6 +96,7 @@ private fun Compared(label: String, state: WeekState, usual: String?, text: @Com
             Text(state.week.text(), style = MaterialTheme.typography.bodyLarge)
             Muted(stringResource(R.string.week_before, state.before.text()))
             if (usual != null) Muted(stringResource(R.string.week_usual, usual))
+            if (difference != null) Muted(difference)
         }
     }
 }
