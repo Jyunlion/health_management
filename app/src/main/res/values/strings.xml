@@ -30,6 +30,9 @@
     <string name="pattern_nights">當晚平均睡 %1$s（%2$d 晚）</string>
     <string name="pattern_sleep">當晚的睡眠</string>
     <string name="pattern_sleep_few">兩種日子都滿 %1$d 晚有睡眠資料才會列出比較。</string>
+    <string name="pattern_energy">當天的熱量</string>
+    <string name="pattern_energy_few">兩種日子都滿 %1$d 天、而且每一餐都填了熱量，才會列出比較。</string>
+    <string name="pattern_energy_average">平均 %1$s（%2$d 天）</string>
     <string name="pattern_with">不舒服</string>
     <string name="pattern_without">其他天</string>
     <string name="pattern_episodes">每一次，以及之前 %1$d 小時吃的</string>
@@ -117,6 +120,8 @@
     <string name="meals_add">新增到餐點庫</string>
     <string name="meals_edit_detail">請填一份的數字。這裡的修改只影響之後帶出的資料，已經記下的紀錄不會變。</string>
     <string name="meals_log_chosen">記下這 %1$d 樣</string>
+    <string name="meals_together">常一起吃，點一下全部記下</string>
+    <string name="meals_total">合計 %1$s</string>
     <string name="meals_choose_named">一起記「%1$s」</string>
     <string name="meals_log_named">只記下「%1$s」</string>
     <string name="meals_estimate_named">用 AI 估算「%1$s」</string>

@@ -12,6 +12,7 @@ import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
+import io.github.jyunlion.healthhub.core.journal.MealSet
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
@@ -19,6 +20,7 @@ import io.github.jyunlion.healthhub.core.journal.dayEnergy
 import io.github.jyunlion.healthhub.core.journal.dayNutrients
 import io.github.jyunlion.healthhub.core.journal.frequentMeals
 import io.github.jyunlion.healthhub.core.journal.hasKeywords
+import io.github.jyunlion.healthhub.core.journal.usualSets
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
@@ -180,6 +182,12 @@ class JournalViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), emptyList())
 
     val savedMeals: StateFlow<List<SavedMeal>> = repository.savedMeals()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), emptyList())
+
+    val usualSets: StateFlow<List<MealSet>> = date
+        .flatMapLatest { day -> repository.namedMealsSince(day.minusDays(FREQUENT_MEAL_DAYS)) }
+        .combine(repository.savedMeals(), ::Pair)
+        .combine(slot) { (eaten, saved), current -> usualSets(eaten, saved, current, USUAL_SETS) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), emptyList())
 
     fun refreshDate() {
@@ -489,6 +497,7 @@ class JournalViewModel(
         const val HISTORY_PAGE = 30
         const val FREQUENT_MEAL_DAYS = 60L
         const val FREQUENT_MEALS = 6
+        const val USUAL_SETS = 3
         const val STOP_AFTER_MILLIS = 5_000L
     }
 }

@@ -713,4 +713,26 @@ class JournalAppTest {
         compose.waitForIdle()
         assertEquals(3, repository.stored.value.size)
     }
+
+    @Test
+    fun `meals usually eaten together are logged with one tap`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        runBlocking {
+            listOf("便當" to 700, "豆漿" to 130).forEach { (name, kcal) ->
+                val eaten = EntryDetail.Meal(MealSlot.LUNCH, name, Energy(kcal, EnergyBasis.LABEL))
+                (1L..2).forEach { day ->
+                    repository.save(EntryRules.entryNow("$name$day", eaten, now.minusSeconds(day * 86_400), zone))
+                }
+            }
+        }
+        launch()
+        tap("找餐點")
+        compose.onNodeWithText("合計 830 大卡", substring = true).performClick()
+        compose.waitForIdle()
+        assertEquals(6, repository.stored.value.size)
+        compose.onNodeWithText("記下了 2 樣餐點").assertIsDisplayed()
+        tap("復原")
+        compose.waitForIdle()
+        assertEquals(4, repository.stored.value.size)
+    }
 }
