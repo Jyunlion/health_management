@@ -21,6 +21,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.garmin.ConnectForm
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
+import io.github.jyunlion.healthhub.garmin.KEY_VALID_DAYS
+import io.github.jyunlion.healthhub.journal.ChipField
+import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.synced.Connection
 import io.github.jyunlion.healthhub.synced.SyncError
 
@@ -55,7 +58,10 @@ fun GarminSection(garmin: GarminViewModel) {
     state?.let { shown ->
         if (shown.connection == Connection.CONNECTED) {
             SourceStatus(shown.statuses, shown.syncing, shown.storageFailed, ::errorLabel)
-            if (shown.keyRejected) GarminForm(form, garmin::connect)
+            shown.keyEnds?.takeUnless { shown.keyRejected }?.let {
+                Secondary(stringResource(if (shown.keyEndsSoon) R.string.garmin_key_ends_soon else R.string.garmin_key_ends, it.dateText(shown.today)))
+            }
+            if (shown.keyRejected || shown.keyEndsSoon) GarminForm(form, garmin::connect)
             SyncButtons(
                 syncing = shown.syncing,
                 onSync = garmin::syncNow.takeUnless { shown.keyRejected },
@@ -83,9 +89,10 @@ fun GarminSection(garmin: GarminViewModel) {
 }
 
 @Composable
-private fun GarminForm(form: ConnectForm, onConnect: (String) -> Unit) {
+private fun GarminForm(form: ConnectForm, onConnect: (String, Int?) -> Unit) {
     val links = LocalUriHandler.current
     val key = remember { TextFieldState() }
+    var validDays by rememberSaveable { mutableStateOf<Int?>(null) }
     OutlinedButton(onClick = { links.open(KEY_PAGE) }) {
         Text(stringResource(R.string.garmin_open_page))
     }
@@ -99,7 +106,14 @@ private fun GarminForm(form: ConnectForm, onConnect: (String) -> Unit) {
         enabled = !form.connecting,
         modifier = Modifier.fillMaxWidth(),
     )
-    Button(onClick = { onConnect(key.text.toString()) }, enabled = key.text.isNotBlank() && !form.connecting) {
+    ChipField(
+        label = R.string.garmin_key_valid,
+        options = KEY_VALID_DAYS,
+        text = { stringResource(R.string.garmin_key_valid_days, it) },
+        isSelected = { it == validDays },
+        onSelect = { validDays = it.takeIf { chosen -> chosen != validDays } },
+    )
+    Button(onClick = { onConnect(key.text.toString(), validDays) }, enabled = key.text.isNotBlank() && !form.connecting) {
         Text(stringResource(if (form.connecting) R.string.garmin_connecting else R.string.garmin_connect))
     }
 }

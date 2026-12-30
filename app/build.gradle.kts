@@ -20,8 +20,8 @@ android {
         applicationId = "io.github.jyunlion.healthhub"
         minSdk = 31
         targetSdk = 37
-        versionCode = 24
-        versionName = "0.22.0"
+        versionCode = 25
+        versionName = "0.23.0"
     }
 
     buildTypes {

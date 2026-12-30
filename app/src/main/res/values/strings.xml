@@ -240,6 +240,7 @@
     <string name="workout_other">其他運動</string>
     <string name="synced_source">來源：%1$s，%2$s更新</string>
     <string name="synced_never">來源：%1$s，還沒同步成功</string>
+    <string name="synced_key_ends">Garmin 金鑰大約在 %1$s到期，請到「設定」換新的</string>
     <string name="synced_problem">有資料沒更新成功，原因在「設定」裡</string>
 
     <string name="sources_title">資料來源</string>
@@ -249,6 +250,10 @@
     <string name="garmin_open_page">到 Garmin 建立金鑰</string>
     <string name="garmin_key">Garmin 金鑰</string>
     <string name="garmin_key_storage">金鑰加密存在這支手機，不會備份到雲端。</string>
+    <string name="garmin_key_valid">在 Garmin 選的有效期（選填，到期前會提醒）</string>
+    <string name="garmin_key_valid_days">%1$d 天</string>
+    <string name="garmin_key_ends">金鑰大約在 %1$s到期</string>
+    <string name="garmin_key_ends_soon">金鑰大約在 %1$s到期，到期後不會再更新。請到 Garmin 建立新的金鑰，貼到下面。</string>
     <string name="garmin_connect">連結</string>
     <string name="garmin_connecting">正在連結…</string>
     <string name="garmin_sync">立即同步</string>

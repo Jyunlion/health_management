@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as HealthHubApp
-                JournalViewModel(app.journalRepository, app.syncedRepository, app.weightRepository, foodTable = app.foodTable)
+                JournalViewModel(app.journalRepository, app.syncedRepository, app.weightRepository, foodTable = app.foodTable, garminKeyEnds = app.garminSync.keyEnds)
             }
         }
     }

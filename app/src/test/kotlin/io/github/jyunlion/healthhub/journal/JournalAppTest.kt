@@ -67,6 +67,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -97,12 +98,13 @@ class JournalAppTest {
     private val scans by lazy { scansWith(repository, lookup, products) }
     private var barcode = "4006381333931"
     private var foods = emptyList<Food>()
+    private val garminKeyEnds = MutableStateFlow<LocalDate?>(null)
     private var labelPhotos = 0
 
     private lateinit var journal: JournalViewModel
 
     private fun launch() {
-        val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") }, foodTable = { foods })
+        val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") }, foodTable = { foods }, garminKeyEnds = garminKeyEnds)
         journal = model
         val weightModel = WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })
         val trends = TrendViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
@@ -163,6 +165,9 @@ class JournalAppTest {
         compose.onNode(hasText("60.5 公斤") and hasText("3 月 9 日（一）測量、Garmin Connect")).assertIsDisplayed()
         compose.onNodeWithText("沒有資料").assertIsDisplayed()
         compose.onNodeWithText("來源：Garmin", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Garmin 金鑰大約在", substring = true).assertDoesNotExist()
+        garminKeyEnds.value = LocalDate.of(2026, 3, 13)
+        compose.onNodeWithText("Garmin 金鑰大約在 3 月 13 日（五）到期，請到「設定」換新的").assertExists()
         compose.onNodeWithText("有資料沒更新成功", substring = true).assertIsDisplayed()
 
         tap("歷史")

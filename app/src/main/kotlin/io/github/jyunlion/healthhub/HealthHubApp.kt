@@ -14,6 +14,7 @@ import io.github.jyunlion.healthhub.food.BuiltInFoodTable
 import io.github.jyunlion.healthhub.food.FoodTable
 import io.github.jyunlion.healthhub.garmin.GarminClient
 import io.github.jyunlion.healthhub.garmin.GarminSync
+import io.github.jyunlion.healthhub.garmin.KeyExpiry
 import io.github.jyunlion.healthhub.garmin.UrlConnectionGarminHttp
 import io.github.jyunlion.healthhub.healthconnect.HealthConnectSync
 import io.github.jyunlion.healthhub.healthconnect.StoredHealthConnectLink
@@ -74,6 +75,7 @@ class HealthHubApp : Application() {
             client = GarminClient(UrlConnectionGarminHttp()),
             keys = EncryptedApiKeyStore(noBackupFilesDir.resolve("garmin-key"), "garmin-api-key"),
             repository = syncedRepository,
+            expiry = KeyExpiry(this),
         )
     }
 

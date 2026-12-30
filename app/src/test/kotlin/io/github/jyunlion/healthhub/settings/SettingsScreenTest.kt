@@ -30,6 +30,7 @@ import io.github.jyunlion.healthhub.garmin.FakeGarmin
 import io.github.jyunlion.healthhub.garmin.GarminClient
 import io.github.jyunlion.healthhub.garmin.GarminSync
 import io.github.jyunlion.healthhub.garmin.GarminViewModel
+import io.github.jyunlion.healthhub.garmin.KeyExpiry
 import io.github.jyunlion.healthhub.healthconnect.Availability
 import io.github.jyunlion.healthhub.healthconnect.FakeHealthConnectLink
 import io.github.jyunlion.healthhub.healthconnect.FakeHealthConnectReader
@@ -79,7 +80,7 @@ class SettingsScreenTest {
     private val repository = FakeSyncedRepository()
 
     private fun launch() {
-        val sync = GarminSync(GarminClient(garmin, Dispatchers.Unconfined), keys, repository)
+        val sync = GarminSync(GarminClient(garmin, Dispatchers.Unconfined), keys, repository, KeyExpiry(ApplicationProvider.getApplicationContext()))
         val model = GarminViewModel(sync, repository)
         model.syncIfStale()
         val healthConnect = HealthConnectViewModel(HealthConnectSync(reader, link, repository), repository)
@@ -103,9 +104,11 @@ class SettingsScreenTest {
         compose.onNodeWithText("Garmin 不接受這組金鑰，可能貼錯或已過期，請重新建立").assertIsDisplayed()
 
         compose.onNode(hasSetTextAction()).performTextReplacement(" good ")
+        tap("90 天")
         tap("連結")
         compose.waitForIdle()
         assertEquals("good", keys.stored)
+        compose.onNodeWithText("金鑰大約在", substring = true).assertIsDisplayed()
         assertEquals(4, repository.batches.size)
         compose.onNodeWithText("立即同步").assertIsDisplayed()
 

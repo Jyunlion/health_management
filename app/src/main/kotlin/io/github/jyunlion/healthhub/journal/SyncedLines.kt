@@ -111,6 +111,7 @@ fun SyncedLines(summary: SyncedSummary, modifier: Modifier = Modifier) {
             )
         }
         if (summary.updates.any(SourceUpdate::hasProblem)) SecondaryText(stringResource(R.string.synced_problem))
+        summary.garminKeyEnds?.let { SecondaryText(stringResource(R.string.synced_key_ends, it.dateText(day.date))) }
         Spacer(Modifier.height(12.dp))
     }
 }
