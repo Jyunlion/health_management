@@ -2,19 +2,27 @@ package io.github.jyunlion.healthhub.journal
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -29,23 +37,30 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.food.Food
 import io.github.jyunlion.healthhub.core.food.FoodState
 import io.github.jyunlion.healthhub.core.food.searchFoods
 import io.github.jyunlion.healthhub.core.journal.MealSet
+import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
+import io.github.jyunlion.healthhub.core.journal.totalEnergy
 import io.github.jyunlion.healthhub.core.journal.named
 import io.github.jyunlion.healthhub.core.journal.searchMeals
 import io.github.jyunlion.healthhub.core.journal.withKeywords
@@ -53,6 +68,7 @@ import io.github.jyunlion.healthhub.food.FoodDialog
 import java.time.Instant
 import java.time.ZonedDateTime
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.filterIsInstance
 
 private const val FIRST_FOODS = 5
 
@@ -74,14 +90,33 @@ fun MealSearchSheet(
 ) {
     val keyword = rememberTextFieldState()
     var chosenNames by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var weighedFoods by rememberSaveable(stateSaver = weighedFoodsSaver) { mutableStateOf(emptyList<WeighedFood>()) }
     var eatenAt by rememberSaveable { mutableStateOf<Instant?>(null) }
     val inFuture = eatenAt?.isAfter(now.toInstant()) == true
     var weighing by remember { mutableStateOf<Food?>(null) }
     var showsAllFoods by remember { mutableStateOf(false) }
-    val chosen = chosenNames.mapNotNull(meals::named)
+    val chosen = chosenNames.mapNotNull { name ->
+        weighedFoods.firstOrNull { it.name == name }?.toMeal(foods, now.toInstant()) ?: meals.named(name)
+    }
+    val list = rememberLazyListState()
+    HideKeyboardWhenDragged(list)
     weighing?.let { food ->
         val called = food.calledBy(keyword.text.toString())
-        FoodDialog(food, called, canLog = !inFuture, onLog = { name, grams -> onLogFood(food, name, grams, eatenAt) }) { weighing = null }
+        val add = { name: String, grams: Int ->
+            weighedFoods = weighedFoods.filterNot { it.name == name } + WeighedFood(food.name, name, grams)
+            chosenNames = chosenNames - name + name
+            keyword.clearText()
+            weighing = null
+        }
+        FoodDialog(
+            food = food,
+            called = called,
+            confirm = if (chosen.isEmpty()) R.string.food_log else R.string.food_add,
+            onConfirm = if (chosen.isEmpty()) ({ name, grams -> onLogFood(food, name, grams, eatenAt) }) else add,
+            onClose = { weighing = null },
+            canConfirm = chosen.isNotEmpty() || !inFuture,
+            onAdd = add.takeIf { chosen.isEmpty() },
+        )
         return
     }
     ModalBottomSheet(
@@ -95,7 +130,7 @@ fun MealSearchSheet(
         val found = searchMeals(meals, typed)
         val common = remember(foods, typed) { searchFoods(foods, typed) }
         LaunchedEffect(typed) { showsAllFoods = false }
-        LazyColumn(Modifier.imePadding().padding(bottom = 24.dp)) {
+        LazyColumn(Modifier.imePadding().padding(bottom = 24.dp), state = list) {
             item {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -109,6 +144,8 @@ fun MealSearchSheet(
                     OutlinedTextField(
                         state = keyword,
                         label = { Text(stringResource(R.string.meals_keyword)) },
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     val at = eatenAt
@@ -120,12 +157,12 @@ fun MealSearchSheet(
                         TimeField(at, now.zone, inFuture) { eatenAt = it }
                     }
                     if (chosen.isNotEmpty()) {
-                        Text(chosen.joinToString("、", transform = SavedMeal::name))
+                        ChosenMeals(chosen) { chosenNames = chosenNames - it.name }
                         Button(onClick = { onLogSeveral(chosen, eatenAt) }, enabled = !inFuture) {
                             Text(stringResource(R.string.meals_log_chosen, chosen.size))
                         }
                     }
-                    if (found.isEmpty()) {
+                    if (found.isEmpty() && common.isEmpty()) {
                         Text(
                             text = stringResource(
                                 if (meals.isEmpty() && typed.isEmpty()) R.string.meals_library_empty else R.string.meals_no_match,
@@ -150,10 +187,10 @@ fun MealSearchSheet(
                     onEdit = onEdit,
                 )
             }
-            if (common.isNotEmpty() && chosen.isEmpty()) {
+            if (common.isNotEmpty()) {
                 item { FoodsHeading() }
                 val shown = if (showsAllFoods) common else common.take(FIRST_FOODS)
-                items(shown, key = { "food ${it.name}" }) { food -> FoodLine(food, food.calledBy(typed)) { weighing = food } }
+                items(shown, key = { "food ${it.name}" }) { food -> FoodLine(food, typed) { weighing = food } }
                 if (shown.size < common.size) {
                     item {
                         TextButton(onClick = { showsAllFoods = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
@@ -165,6 +202,59 @@ fun MealSearchSheet(
             item { NewMealButtons(typed, meals.named(typed) != null, !inFuture, { onLogNamed(it, eatenAt) }, onEstimate, onAdd) }
         }
     }
+}
+
+private data class WeighedFood(val food: String, val name: String, val grams: Int) {
+    fun toMeal(foods: List<Food>, at: Instant): SavedMeal? {
+        val eaten = foods.firstOrNull { it.name == food }?.eaten(grams, MealSlot.SNACK, name) ?: return null
+        return SavedMeal(name, eaten.energy, eaten.nutrients, at)
+    }
+}
+
+private val weighedFoodsSaver = listSaver<List<WeighedFood>, String>(
+    save = { foods -> foods.flatMap { listOf(it.food, it.name, it.grams.toString()) } },
+    restore = { saved -> saved.chunked(3) { (food, name, grams) -> WeighedFood(food, name, grams.toInt()) } },
+)
+
+@Composable
+private fun HideKeyboardWhenDragged(list: LazyListState) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(list, keyboard) {
+        list.interactionSource.interactions.filterIsInstance<DragInteraction.Start>().collect { keyboard?.hide() }
+    }
+}
+
+@Composable
+private fun ChosenMeals(chosen: List<SavedMeal>, onRemove: (SavedMeal) -> Unit) {
+    Column {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            chosen.forEach { meal ->
+                val remove = stringResource(R.string.meals_remove_named, meal.name)
+                InputChip(
+                    selected = true,
+                    onClick = { onRemove(meal) },
+                    label = { Text(meal.name) },
+                    trailingIcon = { Text("✕", Modifier.semantics { contentDescription = remove }) },
+                )
+            }
+        }
+        val total = totalEnergy(chosen.map(SavedMeal::energy))
+        val kcal = total.kcal ?: return@Column
+        Text(
+            text = listOfNotNull(
+                stringResource(R.string.meals_total, energyText(kcal, total.includesEstimate)),
+                total.mealsWithoutEnergy.takeIf { it > 0 }?.let { stringResource(R.string.energy_missing, it) },
+            ).joinToString("、"),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+@Composable
+internal fun Food.calledText(typed: String): String {
+    val called = calledBy(typed)
+    return if (called == name) called else stringResource(R.string.foods_also, called, name)
 }
 
 @Composable
@@ -226,7 +316,7 @@ private val FoodState?.hundredText: Int
     }
 
 @Composable
-private fun FoodLine(food: Food, called: String, onOpen: () -> Unit) {
+private fun FoodLine(food: Food, typed: String, onOpen: () -> Unit) {
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
@@ -236,7 +326,7 @@ private fun FoodLine(food: Food, called: String, onOpen: () -> Unit) {
             .padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
         Text(
-            text = if (called == food.name) called else stringResource(R.string.foods_also, called, food.name),
+            text = food.calledText(typed),
             style = MaterialTheme.typography.bodyLarge,
         )
         food.hundred.kcal?.let {

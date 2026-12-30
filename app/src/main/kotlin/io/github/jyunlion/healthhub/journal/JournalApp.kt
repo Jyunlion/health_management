@@ -79,6 +79,7 @@ fun JournalApp(
     val meals by viewModel.frequentMeals.collectAsStateWithLifecycle()
     val savedMeals by viewModel.savedMeals.collectAsStateWithLifecycle()
     val usualSets by viewModel.usualSets.collectAsStateWithLifecycle()
+    val foods by viewModel.foods.collectAsStateWithLifecycle()
     var findingMeal by rememberSaveable { mutableStateOf(false) }
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val mealEditor by viewModel.mealEditor.collectAsStateWithLifecycle()
@@ -153,7 +154,6 @@ fun JournalApp(
             findingMeal = false
             action()
         }
-        val foods by viewModel.foods.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { viewModel.findFoods() }
         MealSearchSheet(
             meals = savedMeals,
@@ -185,6 +185,7 @@ fun JournalApp(
             state = state,
             meals = meals,
             savedMeals = savedMeals,
+            foods = foods,
             saveFailed = message == JournalMessage.Failed,
             onEstimate = if (canEstimate) estimates::describe else null,
             onRefine = if (canEstimate) estimates::refine else null,

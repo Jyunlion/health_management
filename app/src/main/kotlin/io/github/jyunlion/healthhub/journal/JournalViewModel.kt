@@ -4,6 +4,9 @@ import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jyunlion.healthhub.core.food.Food
+import io.github.jyunlion.healthhub.core.food.followingWeight
+import io.github.jyunlion.healthhub.core.food.hasNumbersOf
+import io.github.jyunlion.healthhub.core.food.weighed
 import io.github.jyunlion.healthhub.core.journal.DayEnergy
 import io.github.jyunlion.healthhub.core.journal.DayNutrients
 import io.github.jyunlion.healthhub.core.journal.Energy
@@ -112,12 +115,14 @@ data class EditorState(
     val estimate: MealEstimate? = null,
     val product: ScannedProduct? = null,
     val serving: EntryDetail.Meal? = draft.detail as? EntryDetail.Meal,
+    val weighed: EntryDetail.Meal? = serving?.weighed(),
 )
 
 data class MealEditorState(
     val original: SavedMeal?,
     val opened: SavedMeal,
     val draft: SavedMeal = opened,
+    val weighed: EntryDetail.Meal? = opened.toDetail(MealSlot.SNACK).weighed(),
     val problems: Set<EntryProblem> = emptySet(),
 )
 
@@ -280,13 +285,19 @@ class JournalViewModel(
 
     fun editMeal(meal: SavedMeal) {
         _message.value = null
+        findFoods()
         _mealEditor.value = MealEditorState(original = meal, opened = meal)
     }
 
-    fun changeMeal(draft: SavedMeal) {
+    fun changeMeal(changed: SavedMeal) {
         _mealEditor.update { editor ->
-            editor?.copy(
+            if (editor == null) return@update null
+            val before = editor.draft.toDetail(MealSlot.SNACK)
+            val numbers = changed.toDetail(MealSlot.SNACK).followingWeight(before, editor.weighed, foods.value)
+            val draft = changed.copy(energy = numbers.energy, nutrients = numbers.nutrients)
+            editor.copy(
                 draft = draft,
+                weighed = if (changed.toDetail(MealSlot.SNACK).hasNumbersOf(before)) editor.weighed else numbers.weighed(),
                 problems = if (editor.problems.isEmpty()) emptySet() else editor.copy(draft = draft).findProblems(),
             )
         }
@@ -332,6 +343,7 @@ class JournalViewModel(
     fun edit(entry: Entry) {
         _message.value = null
         val meal = entry.detail as? EntryDetail.Meal
+        if (meal != null) findFoods()
         _editor.value = EditorState(entry, entry, serving = meal?.serving(savedMeals.value.named(meal.name)))
     }
 
@@ -372,13 +384,15 @@ class JournalViewModel(
         editor.copy(draft = draft, serving = editor.serving?.let { it.copy(slot = slot ?: it.slot) })
     }
 
-    fun changeServing(serving: EntryDetail.Meal) = updateEditor { editor ->
+    fun changeServing(changed: EntryDetail.Meal) = updateEditor { editor ->
         val meal = editor.draft.detail as? EntryDetail.Meal
         val before = editor.serving
+        val serving = before?.let { changed.followingWeight(it, editor.weighed, foods.value) } ?: changed
+        val weighed = if (before != null && changed.hasNumbersOf(before)) editor.weighed else serving.weighed()
         val keepsNumbers = meal != null && before != null &&
             before.copy(slot = serving.slot, name = serving.name) == serving
         val eaten = if (keepsNumbers) meal.copy(slot = serving.slot, name = serving.name) else serving.eaten()
-        editor.copy(draft = editor.draft.copy(detail = eaten), serving = serving)
+        editor.copy(draft = editor.draft.copy(detail = eaten), serving = serving, weighed = weighed)
     }
 
     private fun updateEditor(change: (EditorState) -> EditorState) = _editor.update { editor ->

@@ -44,6 +44,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.food.Food
+import io.github.jyunlion.healthhub.core.food.searchFoods
+import io.github.jyunlion.healthhub.core.food.weighed
+import io.github.jyunlion.healthhub.core.food.weighedName
+import io.github.jyunlion.healthhub.core.food.withGrams
 import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
@@ -57,6 +62,7 @@ import io.github.jyunlion.healthhub.core.journal.Trigger
 import io.github.jyunlion.healthhub.core.journal.searchMeals
 import io.github.jyunlion.healthhub.core.product.ScannedProduct
 import io.github.jyunlion.healthhub.estimate.MealEstimate
+import io.github.jyunlion.healthhub.food.FoodDialog
 import io.github.jyunlion.healthhub.product.label
 import io.github.jyunlion.healthhub.product.note
 import io.github.jyunlion.healthhub.ui.ClockDialog
@@ -67,6 +73,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 private const val MAX_SUGGESTIONS = 6
+private const val MAX_FOODS = 3
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +81,7 @@ fun EntryEditor(
     state: EditorState,
     meals: List<EntryDetail.Meal>,
     savedMeals: List<SavedMeal>,
+    foods: List<Food>,
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
     onRefine: ((String) -> Unit)?,
@@ -90,7 +98,7 @@ fun EntryEditor(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        EntryForm(state, meals, savedMeals, saveFailed, onEstimate, onRefine, onChange, onServing, onSave, onDelete)
+        EntryForm(state, meals, savedMeals, foods, saveFailed, onEstimate, onRefine, onChange, onServing, onSave, onDelete)
     }
 }
 
@@ -99,6 +107,7 @@ fun EntryForm(
     state: EditorState,
     meals: List<EntryDetail.Meal>,
     savedMeals: List<SavedMeal>,
+    foods: List<Food>,
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
     onRefine: ((String) -> Unit)?,
@@ -128,7 +137,7 @@ fun EntryForm(
                 state.estimate?.let { EstimateNote(it, onRefine?.let { refine -> { refine(detail.name) } }) }
                 val serving = state.serving ?: detail
                 state.product?.let { product -> ProductNote(product, serving, onServing) }
-                MealFields(state, serving, detail, meals, savedMeals, onEstimate, onServing)
+                MealFields(state, serving, detail, meals, savedMeals, foods, onEstimate, onServing)
             }
             is EntryDetail.Hunger -> LevelField(detail.level) {
                 onChange(draft.copy(detail = detail.copy(level = it)))
@@ -240,6 +249,7 @@ private fun MealFields(
     eaten: EntryDetail.Meal,
     meals: List<EntryDetail.Meal>,
     savedMeals: List<SavedMeal>,
+    foods: List<Food>,
     onEstimate: ((String) -> Unit)?,
     onChange: (EntryDetail.Meal) -> Unit,
 ) {
@@ -279,11 +289,15 @@ private fun MealFields(
             }
         }
     }
+    val hasNumbers = meal.energy != null || !meal.nutrients.isEmpty
+    if (state.product == null && !hasNumbers) CommonFoods(meal, foods, onChange)
     if (onEstimate != null) {
         OutlinedButton(onClick = { onEstimate(meal.name) }) { Text(stringResource(R.string.estimate_from_editor)) }
     }
-    val hasPortion = state.product != null || meal.energy != null || !meal.nutrients.isEmpty
-    if (hasPortion) {
+    if (meal.weighed() != null) {
+        weighedName(meal.name)?.let { known -> WeightField(known.grams) { onChange(meal.withGrams(it)) } }
+    }
+    if (state.product != null || hasNumbers) {
         ChipField(
             label = R.string.field_portion,
             options = PORTIONS,
@@ -301,6 +315,34 @@ private fun MealFields(
         onEnergy = { onChange(meal.copy(energy = it)) },
         onNutrients = { onChange(meal.copy(nutrients = it)) },
     )
+}
+
+@Composable
+private fun CommonFoods(meal: EntryDetail.Meal, foods: List<Food>, onChange: (EntryDetail.Meal) -> Unit) {
+    val common = remember(foods, meal.name) { searchFoods(foods, meal.name).take(MAX_FOODS) }
+    var weighing by remember { mutableStateOf<Food?>(null) }
+    if (common.isNotEmpty()) {
+        Column {
+            FieldLabel(R.string.foods_heading)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                common.forEach { food ->
+                    AssistChip(onClick = { weighing = food }, label = { Text(food.calledText(meal.name)) })
+                }
+            }
+        }
+    }
+    weighing?.let { food ->
+        FoodDialog(
+            food = food,
+            called = food.calledBy(meal.name),
+            confirm = R.string.food_fill,
+            onConfirm = { name, grams ->
+                weighing = null
+                onChange(food.eaten(grams, meal.slot, name))
+            },
+            onClose = { weighing = null },
+        )
+    }
 }
 
 private val EditorState.typedBasis: EnergyBasis

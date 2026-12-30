@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryKind
+import io.github.jyunlion.healthhub.core.journal.dayEnergy
 import io.github.jyunlion.healthhub.core.weight.Weight
 import io.github.jyunlion.healthhub.ui.PageTitle
 import java.time.LocalDate
@@ -93,13 +94,14 @@ fun HistoryScreen(
         }
         state?.days?.forEach { (date, entries, weights, synced) ->
             item(key = date.toString()) {
-                Text(
-                    text = date.dateText(today ?: date),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier
-                        .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp)
-                        .semantics { heading() },
-                )
+                Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp)) {
+                    Text(
+                        text = date.dateText(today ?: date),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    if (state.search == MealSearch()) DayTotal(entries)
+                }
             }
             historyDay(HistoryDay(date, entries, weights, synced), state.filter == HistoryFilter.Weight, onOpen, onOpenWeight)
         }
@@ -130,6 +132,21 @@ private fun LazyListScope.historyDay(
 }
 
 @Composable
+private fun DayTotal(entries: List<Entry>, modifier: Modifier = Modifier) {
+    val total = dayEnergy(entries)
+    val kcal = total.kcal ?: return
+    Text(
+        text = listOfNotNull(
+            stringResource(R.string.day_eaten, energyText(kcal, total.includesEstimate)),
+            total.mealsWithoutEnergy.takeIf { it > 0 }?.let { stringResource(R.string.energy_missing, it) },
+        ).joinToString("、"),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+@Composable
 fun DayScreen(
     date: LocalDate,
     day: HistoryDay?,
@@ -152,6 +169,7 @@ fun DayScreen(
                 )
             }
         }
+        item { DayTotal(day.entries, Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
         historyDay(day, false, onOpen, onOpenWeight)
     }
 }

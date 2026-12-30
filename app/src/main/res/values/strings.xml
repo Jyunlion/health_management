@@ -23,9 +23,9 @@
     <string name="pattern_count">最近%1$s記了 %2$d 次</string>
     <string name="pattern_quarter">" 3 個月"</string>
     <string name="pattern_year">一年</string>
-    <string name="pattern_caution">以下只是一起出現的次數，不代表原因。天數越少，越可能只是巧合；只算有記錄餐點的日子，不含今天。</string>
+    <string name="pattern_caution">以下只是一起出現的次數，不代表原因。天數越少，越可能只是巧合。上面的次數包含今天；下面的比較只算有記錄餐點的日子，今天還沒過完，先不算。</string>
     <string name="pattern_meals">吃過和沒吃的日子</string>
-    <string name="pattern_meals_few">同一道有名稱的餐點，吃過和沒吃都滿 %1$d 天才會列出比較。</string>
+    <string name="pattern_meals_few">同一道有名稱的餐點，吃過和沒吃都滿 %1$d 天才會列出比較；同一種食物的克數不同也算同一道。</string>
     <string name="pattern_meals_rule">比較當天有沒有不舒服，不分吃之前或之後；凌晨 5 點前的不舒服算前一天。差別大的排在前面。</string>
     <string name="pattern_same_day">看當天</string>
     <string name="pattern_next_day">看隔天</string>
@@ -40,7 +40,7 @@
     <string name="pattern_sleep">當晚的睡眠</string>
     <string name="pattern_sleep_few">兩種日子都滿 %1$d 晚有睡眠資料才會列出比較。</string>
     <string name="pattern_energy">當天的熱量</string>
-    <string name="pattern_energy_few">兩種日子都滿 %1$d 天、而且每一餐都填了熱量，才會列出比較。</string>
+    <string name="pattern_energy_few">兩種日子都滿 %1$d 天、而且吃的每一樣都填了熱量，才會列出比較。</string>
     <string name="pattern_energy_average">平均 %1$s（%2$d 天）</string>
     <string name="pattern_with">不舒服</string>
     <string name="pattern_without">其他天</string>
@@ -59,8 +59,8 @@
     <string name="week_days">%1$d 天</string>
     <string name="week_nothing">沒有記錄</string>
     <string name="week_average">平均每天 %1$s（%2$d 天有資料）</string>
-    <string name="week_energy">平均每天 %1$s（只算每餐都有填的 %2$d 天）</string>
-    <string name="week_energy_incomplete">沒有每餐都填的日子</string>
+    <string name="week_energy">平均每天 %1$s（只算每一樣都有填的 %2$d 天）</string>
+    <string name="week_energy_incomplete">沒有每一樣都填的日子</string>
     <string name="week_with_missing">%1$s，%2$s</string>
     <string name="week_weight">%1$s（%2$s）</string>
     <string name="week_before">前一週：%1$s</string>
@@ -100,7 +100,7 @@
     <string name="energy_value">%1$,d 大卡</string>
     <string name="energy_value_estimate">約 %1$,d 大卡</string>
     <string name="energy_unknown">還沒填</string>
-    <string name="energy_missing">%1$d 餐沒填熱量</string>
+    <string name="energy_missing">%1$d 樣沒填熱量</string>
 
     <string name="message_logged">記下了「%1$s」</string>
     <string name="message_logged_meals">記下了 %1$d 樣餐點</string>
@@ -155,16 +155,27 @@
     <string name="foods_also">%1$s，資料名稱「%2$s」</string>
     <string name="foods_more">再看 %1$d 種</string>
     <string name="food_grams">吃了幾克</string>
-    <string name="food_unit">一個約 %1$d 克，只算可以吃的部分</string>
+    <string name="food_unit">一%1$s約 %2$d 克，只算可以吃的部分</string>
     <string name="food_no_unit">只算可以吃的部分</string>
     <string name="food_name_weight">%1$s（%2$d 克）</string>
     <string name="food_source">來源：衛生福利部食品藥物管理署「食品營養成分資料集」</string>
     <string name="food_log">記下</string>
+    <string name="food_add">加入這一餐</string>
+    <string name="food_add_more">加入這一餐，再找別樣</string>
+    <string name="food_fill">填入</string>
+    <string name="food_piece">個</string>
+    <string name="food_half">半%1$s</string>
+    <string name="food_count">%1$d %2$s</string>
+    <string name="food_raw">這是生的數字。如果會煮熟再吃，請填煮之前的重量；只知道煮熟的重量時，會有誤差。</string>
+    <string name="food_grams_follow">改克數，熱量與營養素會跟著重算</string>
+    <string name="problem_grams">請輸入 1 到 5000；目前還是 %1$d 克</string>
+    <string name="meals_remove_named">不記「%1$s」</string>
+    <string name="day_eaten">吃了 %1$s</string>
     <string name="meals_saved">存過的餐點</string>
     <string name="meals_recent">最近吃過</string>
     <string name="nutrients_label">營養素（克）</string>
     <string name="nutrients_add">加上蛋白質、脂肪、碳水</string>
-    <string name="nutrients_of_meals">%1$d 餐的營養素：%2$s</string>
+    <string name="nutrients_of_meals">營養素（%1$d 樣合計）：%2$s</string>
     <string name="nutrient_protein">蛋白質</string>
     <string name="nutrient_carbs">碳水</string>
     <string name="nutrient_fat">脂肪</string>
@@ -217,7 +228,7 @@
     <string name="problem_name">最多 %1$d 個字</string>
     <string name="problem_note">最多 %1$d 個字</string>
     <string name="problem_energy">請輸入 %1$d 到 %2$d 之間的整數</string>
-    <string name="level_summary">程度 %1$d</string>
+    <string name="level_summary">程度 %1$d／5</string>
 
     <string name="no_data">沒有資料</string>
     <string name="sleep_label">睡眠</string>
@@ -404,12 +415,12 @@
     <string name="trend_times">%1$d 次</string>
     <string name="trend_coverage">%1$d 天中有 %2$d 天有資料</string>
     <string name="trend_coverage_entries">%1$d 天中有 %2$d 天有記錄；沒記錄的日子不代表沒有發生</string>
-    <string name="trend_coverage_meals">記錄的 %1$d 餐中有 %2$d 餐填了數字，只計算有填的餐，不含今天</string>
+    <string name="trend_coverage_meals">記錄的 %1$d 樣中有 %2$d 樣填了數字，只計算有填的，不含今天</string>
     <string name="trend_estimated">數字包含估計值</string>
-    <string name="trend_complete_days">只算每餐都有填的 %1$d 天。連沒填完的日子一起算是 %2$s，會偏低</string>
+    <string name="trend_complete_days">只算每一樣都有填的 %1$d 天。連沒填完的日子一起算是 %2$s，會偏低</string>
     <string name="trend_only_today">目前只有今天的資料，過完今天才會算平均</string>
     <string name="trend_today">今天還沒結束，不算進平均</string>
-    <string name="trend_missing">%1$d 餐沒填</string>
+    <string name="trend_missing">%1$d 樣沒填</string>
     <string name="trend_week_open">展開每一天</string>
     <string name="trend_week_close">收合每一天</string>
     <string name="trend_week_average">%1$d 天的平均</string>
