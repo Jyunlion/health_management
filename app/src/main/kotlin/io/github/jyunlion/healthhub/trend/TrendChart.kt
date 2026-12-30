@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -27,6 +28,8 @@ import io.github.jyunlion.healthhub.core.trend.Trend
 import io.github.jyunlion.healthhub.core.trend.TrendMetric
 
 private const val FADED = 0.45f
+private const val FOOT = 0.4f
+private const val SHADE = 0.3f
 
 @Composable
 fun TrendChart(
@@ -77,7 +80,8 @@ private fun DrawScope.bars(trend: Trend, color: Color, selected: Int?) {
         val corner = CornerRadius(minOf(4.dp.toPx(), width / 2, height))
         val bar = Rect(Offset(left, size.height - height), Size(width, height))
         val shape = Path().apply { addRoundRect(RoundRect(bar, topLeft = corner, topRight = corner)) }
-        drawPath(shape, if (selected == null || selected == index) color else color.copy(alpha = FADED))
+        val shown = if (selected == null || selected == index) color else color.copy(alpha = FADED)
+        drawPath(shape, Brush.verticalGradient(listOf(shown, shown.copy(alpha = shown.alpha * FOOT)), startY = 0f, endY = size.height))
     }
 }
 
@@ -87,7 +91,17 @@ private fun DrawScope.line(trend: Trend, color: Color, selected: Int?) {
         point.value?.let { Offset(slot * (index + 0.5f), size.height - heightOf(trend, it)) }
     }
     places.zipWithNext().forEach { (from, to) ->
-        if (from != null && to != null) drawLine(color, from, to, 2.dp.toPx(), StrokeCap.Round)
+        if (from != null && to != null) {
+            val below = Path().apply {
+                moveTo(from.x, from.y)
+                lineTo(to.x, to.y)
+                lineTo(to.x, size.height)
+                lineTo(from.x, size.height)
+                close()
+            }
+            drawPath(below, Brush.verticalGradient(listOf(color.copy(alpha = SHADE), Color.Transparent), startY = 0f, endY = size.height))
+            drawLine(color, from, to, 2.5.dp.toPx(), StrokeCap.Round)
+        }
     }
     places.forEachIndexed { index, place ->
         val alone = places.getOrNull(index - 1) == null && places.getOrNull(index + 1) == null

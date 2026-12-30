@@ -45,6 +45,8 @@ import io.github.jyunlion.healthhub.product.ScanStep
 import io.github.jyunlion.healthhub.product.ScanViewModel
 import io.github.jyunlion.healthhub.review.ReviewViewModel
 import io.github.jyunlion.healthhub.trend.TrendViewModel
+import io.github.jyunlion.healthhub.ui.rememberTime
+import io.github.jyunlion.healthhub.ui.skyGlow
 import io.github.jyunlion.healthhub.weight.WeightEditor
 import io.github.jyunlion.healthhub.weight.WeightMessage
 import io.github.jyunlion.healthhub.weight.WeightViewModel
@@ -107,6 +109,9 @@ fun JournalApp(
         scans.close()
     }
 
+    val time = rememberTime { viewModel.clock().toLocalTime() }
+    val glow = Modifier.skyGlow(time, MaterialTheme.colorScheme.background)
+
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -142,10 +147,11 @@ fun JournalApp(
                 onFindMeal = { findingMeal = true },
                 onOpen = viewModel::edit,
                 onAddWeight = weights::add,
-                modifier = Modifier.padding(padding),
+                time = time,
+                padding = padding,
             )
-            Tab.HISTORY -> HistoryPages(viewModel, weights, trends, patterns, reviews, Modifier.padding(padding))
-            Tab.SETTINGS -> settings(Modifier.padding(padding))
+            Tab.HISTORY -> HistoryPages(viewModel, weights, trends, patterns, reviews, glow.padding(padding))
+            Tab.SETTINGS -> settings(glow.padding(padding))
         }
     }
 

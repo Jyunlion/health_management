@@ -2,6 +2,7 @@ package io.github.jyunlion.healthhub.review
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.review.PeriodFacts
 import io.github.jyunlion.healthhub.core.review.UsualWeek
 import io.github.jyunlion.healthhub.core.review.periodFacts
@@ -30,7 +31,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
-data class WeekState(val today: LocalDate, val week: PeriodFacts, val before: PeriodFacts, val usual: UsualWeek?) {
+data class WeekDay(val date: LocalDate, val entries: List<Entry>)
+
+data class WeekState(val today: LocalDate, val week: PeriodFacts, val before: PeriodFacts, val usual: UsualWeek?, val entries: List<Entry>) {
+    val days: List<WeekDay> get() = week.dates.days().map { date -> WeekDay(date, entries.filter { it.date == date }) }
     val isCurrent: Boolean get() = today in week.dates
 }
 
@@ -52,8 +56,9 @@ class ReviewViewModel(
             val dates = weekOf(day)
             val before = weekOf(day.minusWeeks(1))
             val usual = usualDates(dates)
-            combine(facts(today, listOf(dates, before, usual)), journal.countsBetween(usual)) { (week, previous, earlier), counts ->
-                WeekState(today, week, previous, usualWeek(earlier, counts.map { it.date }))
+            combine(facts(today, listOf(dates, before, usual)), journal.countsBetween(usual)) { loaded, counts ->
+                val (week, previous, earlier) = loaded.facts
+                WeekState(today, week, previous, usualWeek(earlier, counts.map { it.date }), loaded.entries.filter { it.date in dates })
             }
         }
         .flowOn(dispatcher)
@@ -61,7 +66,7 @@ class ReviewViewModel(
 
     val summary: StateFlow<SummaryState?> = period
         .flatMapLatest { (today, chosen) ->
-            facts(today, listOf(trendDates(chosen, today))).map { SummaryState(today, chosen, it.single()) }
+            facts(today, listOf(trendDates(chosen, today))).map { SummaryState(today, chosen, it.facts.single()) }
         }
         .flowOn(dispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
@@ -80,7 +85,7 @@ class ReviewViewModel(
 
     private fun lastWeek() = today() to today().minusWeeks(1)
 
-    private fun facts(today: LocalDate, periods: List<ClosedRange<LocalDate>>): Flow<List<PeriodFacts>> {
+    private fun facts(today: LocalDate, periods: List<ClosedRange<LocalDate>>): Flow<LoadedFacts> {
         val dates = periods.minOf { it.start }..periods.maxOf { it.endInclusive }
         return combine(
             journal.entriesBetween(dates),
@@ -88,11 +93,16 @@ class ReviewViewModel(
             weights.between(dates),
         ) { entries, days, manual ->
             val measured = dailyWeights(manual, days.mapNotNull(SyncedDay::weight))
-            periods.map { periodFacts(it, today, entries, days, measured) }
+            LoadedFacts(periods.map { periodFacts(it, today, entries, days, measured) }, entries)
         }
     }
+
+    private class LoadedFacts(val facts: List<PeriodFacts>, val entries: List<Entry>)
 
     private companion object {
         const val STOP_AFTER_MILLIS = 5_000L
     }
 }
+
+private fun ClosedRange<LocalDate>.days(): List<LocalDate> =
+    generateSequence(start) { it.plusDays(1) }.takeWhile { it <= endInclusive }.toList()

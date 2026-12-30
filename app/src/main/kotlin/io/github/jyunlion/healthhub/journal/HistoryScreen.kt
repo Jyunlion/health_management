@@ -3,19 +3,27 @@ package io.github.jyunlion.healthhub.journal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,9 +33,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
@@ -35,6 +47,7 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.dayEnergy
 import io.github.jyunlion.healthhub.core.weight.Weight
 import io.github.jyunlion.healthhub.ui.PageTitle
+import io.github.jyunlion.healthhub.ui.columnsForFont
 import java.time.LocalDate
 import kotlinx.coroutines.flow.drop
 
@@ -62,13 +75,7 @@ fun HistoryScreen(
                     .padding(horizontal = 20.dp)
                     .semantics { heading() },
             )
-            FlowRow(Modifier.padding(horizontal = 8.dp)) {
-                HistoryPage.entries.forEach { page ->
-                    page.title?.let { title ->
-                        TextButton(onClick = { onOpenPage(page) }) { Text(stringResource(title)) }
-                    }
-                }
-            }
+            PageLinks(onOpenPage)
         }
         if (state != null && (state.filter != null || state.days.isNotEmpty())) {
             item(key = "filter") { KindFilter(state.filter, onFilter) }
@@ -111,6 +118,47 @@ fun HistoryScreen(
                     Text(stringResource(R.string.history_more))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PageLinks(onOpenPage: (HistoryPage) -> Unit) {
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        HistoryPage.entries.filter { it.title != null }.chunked(columnsForFont()).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                row.forEach { page -> PageLink(page, Modifier.weight(1f).fillMaxHeight()) { onOpenPage(page) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageLink(page: HistoryPage, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.semantics { role = Role.Button },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .heightIn(min = 60.dp)
+                .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+        ) {
+            Text(
+                text = page.title?.let { stringResource(it) }.orEmpty(),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

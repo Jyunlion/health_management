@@ -3,6 +3,7 @@ package io.github.jyunlion.healthhub.journal
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.jyunlion.healthhub.R
@@ -15,6 +16,7 @@ import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
+import io.github.jyunlion.healthhub.ui.KindColor
 import io.github.jyunlion.healthhub.ui.LocalKindColors
 import java.math.BigDecimal
 import java.time.Instant
@@ -52,6 +54,12 @@ val EntryKind.icon: Int
     }
 
 val EntryKind.color: Color
+    @Composable get() = colors.mark
+
+val EntryKind.fill: Brush
+    @Composable get() = Brush.verticalGradient(listOf(colors.top, colors.bottom))
+
+private val EntryKind.colors: KindColor
     @Composable get() = when (this) {
         EntryKind.MEAL -> LocalKindColors.current.meal
         EntryKind.HUNGER -> LocalKindColors.current.hunger

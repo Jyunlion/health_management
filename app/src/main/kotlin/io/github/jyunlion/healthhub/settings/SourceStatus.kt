@@ -21,13 +21,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.synced.Source
-import io.github.jyunlion.healthhub.journal.FactLine
 import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.journal.momentText
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.DatasetStatus
 import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.datasets
+import io.github.jyunlion.healthhub.ui.Fact
+import io.github.jyunlion.healthhub.ui.FactLine
 import java.time.LocalDate
 
 @get:StringRes
@@ -92,10 +93,12 @@ fun SourceStatus(
         source.datasets.forEach { dataset ->
             val status = statuses[dataset]
             FactLine(
-                label = stringResource(dataset.label),
-                value = status?.latestDate?.let { stringResource(R.string.garmin_latest, it.dateText(today)) }
-                    ?: stringResource(R.string.no_data),
-                note = if (shared == null) status?.error?.let { stringResource(errorLabel(it)) } else null,
+                Fact(
+                    label = stringResource(dataset.label),
+                    value = status?.latestDate?.let { stringResource(R.string.garmin_latest, it.dateText(today)) }
+                        ?: stringResource(R.string.no_data),
+                    note = if (shared == null) status?.error?.let { stringResource(errorLabel(it)) } else null,
+                ),
             )
         }
     }
