@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.journal
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,8 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,22 +41,31 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.food.Food
+import io.github.jyunlion.healthhub.core.food.FoodState
+import io.github.jyunlion.healthhub.core.food.searchFoods
 import io.github.jyunlion.healthhub.core.journal.MealSet
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.named
 import io.github.jyunlion.healthhub.core.journal.searchMeals
+import io.github.jyunlion.healthhub.core.journal.withKeywords
+import io.github.jyunlion.healthhub.food.FoodDialog
 import java.time.Instant
 import java.time.ZonedDateTime
-import io.github.jyunlion.healthhub.core.journal.withKeywords
+import kotlin.math.roundToInt
+
+private const val FIRST_FOODS = 5
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealSearchSheet(
     meals: List<SavedMeal>,
+    foods: List<Food>,
     sets: List<MealSet>,
     now: ZonedDateTime,
     onLog: (SavedMeal, Instant?) -> Unit,
     onLogSeveral: (List<SavedMeal>, Instant?) -> Unit,
+    onLogFood: (Food, String, Int, Instant?) -> Unit,
     onLogNamed: (String, Instant?) -> Unit,
     onEstimate: ((String) -> Unit)?,
     onAdd: (String) -> Unit,
@@ -64,7 +76,14 @@ fun MealSearchSheet(
     var chosenNames by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var eatenAt by rememberSaveable { mutableStateOf<Instant?>(null) }
     val inFuture = eatenAt?.isAfter(now.toInstant()) == true
+    var weighing by remember { mutableStateOf<Food?>(null) }
+    var showsAllFoods by remember { mutableStateOf(false) }
     val chosen = chosenNames.mapNotNull(meals::named)
+    weighing?.let { food ->
+        val called = food.calledBy(keyword.text.toString())
+        FoodDialog(food, called, canLog = !inFuture, onLog = { name, grams -> onLogFood(food, name, grams, eatenAt) }) { weighing = null }
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
@@ -74,6 +93,8 @@ fun MealSearchSheet(
     ) {
         val typed = keyword.text.toString().trim()
         val found = searchMeals(meals, typed)
+        val common = remember(foods, typed) { searchFoods(foods, typed) }
+        LaunchedEffect(typed) { showsAllFoods = false }
         LazyColumn(Modifier.imePadding().padding(bottom = 24.dp)) {
             item {
                 Column(
@@ -107,7 +128,7 @@ fun MealSearchSheet(
                     if (found.isEmpty()) {
                         Text(
                             text = stringResource(
-                                if (meals.isEmpty()) R.string.meals_library_empty else R.string.meals_no_match,
+                                if (meals.isEmpty() && typed.isEmpty()) R.string.meals_library_empty else R.string.meals_no_match,
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -128,6 +149,18 @@ fun MealSearchSheet(
                     onLog = { onLog(it, eatenAt) },
                     onEdit = onEdit,
                 )
+            }
+            if (common.isNotEmpty() && chosen.isEmpty()) {
+                item { FoodsHeading() }
+                val shown = if (showsAllFoods) common else common.take(FIRST_FOODS)
+                items(shown, key = { "food ${it.name}" }) { food -> FoodLine(food, food.calledBy(typed)) { weighing = food } }
+                if (shown.size < common.size) {
+                    item {
+                        TextButton(onClick = { showsAllFoods = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                            Text(stringResource(R.string.foods_more, common.size - shown.size))
+                        }
+                    }
+                }
             }
             item { NewMealButtons(typed, meals.named(typed) != null, !inFuture, { onLogNamed(it, eatenAt) }, onEstimate, onAdd) }
         }
@@ -161,6 +194,54 @@ private fun MealSetLine(set: MealSet, canLog: Boolean, onLog: () -> Unit) {
         set.energy?.let {
             Text(
                 text = stringResource(R.string.meals_total, energyText(it.kcal, it.isEstimate)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FoodsHeading() {
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp)) {
+        Text(
+            text = stringResource(R.string.foods_heading),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = stringResource(R.string.foods_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@get:StringRes
+private val FoodState?.hundredText: Int
+    get() = when (this) {
+        FoodState.RAW -> R.string.foods_hundred_raw
+        FoodState.COOKED -> R.string.foods_hundred_cooked
+        null -> R.string.foods_hundred
+    }
+
+@Composable
+private fun FoodLine(food: Food, called: String, onOpen: () -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = if (called == food.name) called else stringResource(R.string.foods_also, called, food.name),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        food.hundred.kcal?.let {
+            Text(
+                text = stringResource(food.state.hundredText, it.roundToInt()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

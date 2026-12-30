@@ -153,12 +153,16 @@ fun JournalApp(
             findingMeal = false
             action()
         }
+        val foods by viewModel.foods.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { viewModel.findFoods() }
         MealSearchSheet(
             meals = savedMeals,
+            foods = foods,
             sets = usualSets,
             now = viewModel.clock(),
             onLog = { meal, at -> close { viewModel.logSaved(meal, at) } },
             onLogSeveral = { meals, at -> close { viewModel.logSaved(meals, at) } },
+            onLogFood = { food, name, grams, at -> close { viewModel.logFood(food, name, grams, at) } },
             onLogNamed = { name, at -> close { viewModel.logNamed(name, at) } },
             onEstimate = if (canEstimate) { text -> close { estimates.describe(text) } } else null,
             onAdd = { close { viewModel.addMeal(it) } },

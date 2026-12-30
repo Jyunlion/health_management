@@ -8,7 +8,7 @@ enum class EntryKind { MEAL, HUNGER, CRAVING, DISCOMFORT }
 
 enum class MealSlot { BREAKFAST, LUNCH, SNACK, DINNER }
 
-enum class EnergyBasis { ESTIMATE, LABEL, AI }
+enum class EnergyBasis { ESTIMATE, LABEL, AI, FOOD_TABLE }
 
 enum class Trigger { SAW_FOOD, BORED, STRESSED, TIRED, SOCIAL, HABIT }
 

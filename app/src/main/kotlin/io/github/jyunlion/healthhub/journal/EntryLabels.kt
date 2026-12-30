@@ -74,6 +74,7 @@ val EnergyBasis.label: Int
         EnergyBasis.ESTIMATE -> R.string.basis_estimate
         EnergyBasis.LABEL -> R.string.basis_label
         EnergyBasis.AI -> R.string.basis_ai
+        EnergyBasis.FOOD_TABLE -> R.string.basis_food_table
     }
 
 @get:StringRes

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -22,6 +23,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.jyunlion.healthhub.core.food.Food
+import io.github.jyunlion.healthhub.core.food.parseFoods
 import io.github.jyunlion.healthhub.core.journal.Energy
 import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.Entry
@@ -67,6 +70,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -92,12 +96,13 @@ class JournalAppTest {
     private val products by lazy { productSettings() }
     private val scans by lazy { scansWith(repository, lookup, products) }
     private var barcode = "4006381333931"
+    private var foods = emptyList<Food>()
     private var labelPhotos = 0
 
     private lateinit var journal: JournalViewModel
 
     private fun launch() {
-        val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") })
+        val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") }, foodTable = { foods })
         journal = model
         val weightModel = WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })
         val trends = TrendViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
@@ -898,6 +903,29 @@ class JournalAppTest {
         assertEquals(listOf("測試飲料" to Energy(0, EnergyBasis.LABEL)), loggedMeals().map { it.name to it.energy })
         assertEquals(barcode, repository.meals.value.getValue("測試飲料").barcode)
         assertEquals(emptyList<String>(), lookup.asked)
+    }
+
+    @Test
+    fun `a common food is logged by weight from the built in table`() {
+        foods = parseFoods(sequenceOf("白皮甘藷\t地瓜|番薯\t120\t1.5\t0.2\t28\t\traw", "甘藷葉\t地瓜葉\t28\t3.2\t0.3\t4.4\t50\t"))
+        launch()
+        tap("找餐點")
+        compose.waitForIdle()
+        compose.onNodeWithText("常見食物").assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextReplacement("地瓜")
+        compose.waitForIdle()
+        compose.onNodeWithText("地瓜，資料名稱「白皮甘藷」", substring = true).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("記下").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText("吃了幾克")).performTextReplacement("150")
+        compose.onNodeWithText("180 大卡", substring = true).assertExists()
+        tap("記下")
+        compose.waitForIdle()
+        val logged = loggedMeals().single()
+        assertEquals("地瓜（150 克）", logged.name)
+        assertEquals(Energy(180, EnergyBasis.FOOD_TABLE), logged.energy)
+        assertEquals(42.0, logged.nutrients.carbs)
+        assertTrue("地瓜（150 克）" in repository.meals.value)
     }
 
     @Test
