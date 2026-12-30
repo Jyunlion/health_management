@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.garmin
 
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.remote.ApiKeyStore
 import io.github.jyunlion.healthhub.remote.HttpAnswer
@@ -27,7 +28,7 @@ class GarminSyncTest {
     private val today = LocalDate.of(2026, 3, 10)
 
     private fun sync(keys: ApiKeyStore = FakeApiKeyStore("good")) = GarminSync(
-        GarminClient(garmin, Dispatchers.Unconfined), keys, repository, { now }, { ZoneId.of("Asia/Taipei") },
+        GarminClient(garmin, Dispatchers.Unconfined), keys, repository, KeyExpiry(ApplicationProvider.getApplicationContext()), { now }, { ZoneId.of("Asia/Taipei") },
     )
 
     private fun errors() = repository.states.value.mapValues { it.value.error }
@@ -41,6 +42,23 @@ class GarminSyncTest {
         assertNull(sync.connect("good"))
         assertEquals("good", keys.stored)
         assertEquals(Connection.CONNECTED, sync.connection.value)
+    }
+
+    @Test
+    fun `the end of a key is remembered until it is replaced or removed`() = runTest {
+        val sync = sync(FakeApiKeyStore())
+        sync.connect("bad", 90)
+        assertNull(sync.keyEnds.value)
+        sync.connect("good", 90)
+        val ends = sync.today().plusDays(90)
+        assertEquals(ends, sync.keyEnds.value)
+        assertEquals(ends, KeyExpiry(ApplicationProvider.getApplicationContext()).date.value)
+        assertEquals(listOf(false, true, true), listOf(8L, 7L, -1L).map { ends.isNearExpiry(ends.minusDays(it)) })
+        sync.connect("good")
+        assertNull(sync.keyEnds.value)
+        sync.connect("good", 30)
+        sync.disconnect(deleteData = false)
+        assertNull(sync.keyEnds.value)
     }
 
     @Test

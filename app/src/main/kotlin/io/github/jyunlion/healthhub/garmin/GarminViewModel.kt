@@ -8,6 +8,7 @@ import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.DatasetStatus
 import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.SyncedRepository
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,8 +24,11 @@ data class GarminState(
     val syncing: Boolean,
     val storageFailed: Boolean,
     val statuses: Map<Dataset, DatasetStatus>,
+    val keyEnds: LocalDate? = null,
+    val today: LocalDate = LocalDate.MAX,
 ) {
     val keyRejected: Boolean get() = statuses.values.any { it.error == SyncError.KEY_REJECTED }
+    val keyEndsSoon: Boolean get() = keyEnds?.isNearExpiry(today) == true
 }
 
 class GarminViewModel(private val sync: GarminSync, repository: SyncedRepository) : ViewModel() {
@@ -36,14 +40,16 @@ class GarminViewModel(private val sync: GarminSync, repository: SyncedRepository
         sync.syncing,
         sync.storageFailed,
         repository.statuses(Source.GARMIN),
-        ::GarminState,
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
+        sync.keyEnds,
+    ) { connection, syncing, storageFailed, statuses, keyEnds ->
+        GarminState(connection, syncing, storageFailed, statuses, keyEnds, sync.today())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
 
-    fun connect(key: String) {
+    fun connect(key: String, validDays: Int?) {
         if (_form.value.connecting) return
         _form.value = ConnectForm(connecting = true)
         viewModelScope.launch {
-            val error = sync.connect(key.trim())
+            val error = sync.connect(key.trim(), validDays)
             _form.value = ConnectForm(error = error)
             if (error == null) sync.sync()
         }

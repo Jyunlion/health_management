@@ -33,6 +33,7 @@ import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.core.weight.Weight
 import io.github.jyunlion.healthhub.estimate.MealEstimate
 import io.github.jyunlion.healthhub.food.FoodTable
+import io.github.jyunlion.healthhub.garmin.isNearExpiry
 import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.SyncedRepository
 import io.github.jyunlion.healthhub.weight.WeightRepository
@@ -60,6 +61,7 @@ data class SourceUpdate(val source: Source, val updatedAt: Instant?, val hasProb
 data class SyncedSummary(
     val day: SyncedDay,
     val updates: List<SourceUpdate>,
+    val garminKeyEnds: LocalDate? = null,
 )
 
 sealed interface ShownWeight {
@@ -140,6 +142,7 @@ class JournalViewModel(
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val foodTable: FoodTable = FoodTable { emptyList() },
+    private val garminKeyEnds: Flow<LocalDate?> = flowOf(null),
 ) : ViewModel() {
     private val date = MutableStateFlow(currentDate())
     private val slot = MutableStateFlow(currentSlot())
@@ -530,7 +533,10 @@ class JournalViewModel(
     private fun syncedSummary(day: LocalDate): Flow<SyncedSummary?> = combine(
         syncedRepository.day(day),
         sourceUpdates(),
-    ) { synced, updates -> if (updates.isEmpty()) null else SyncedSummary(synced, updates) }
+        garminKeyEnds,
+    ) { synced, updates, keyEnds ->
+        if (updates.isEmpty()) null else SyncedSummary(synced, updates, keyEnds?.takeIf { it.isNearExpiry(day) })
+    }
 
     private fun latestWeight(): Flow<ShownWeight?> = combine(
         weightRepository.latest(),

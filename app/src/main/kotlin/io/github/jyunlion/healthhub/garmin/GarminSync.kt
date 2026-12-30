@@ -8,6 +8,7 @@ import io.github.jyunlion.healthhub.synced.SyncException
 import io.github.jyunlion.healthhub.synced.SyncRunner
 import io.github.jyunlion.healthhub.synced.SyncedRepository
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,8 +20,9 @@ class GarminSync(
     private val client: GarminClient,
     private val keys: ApiKeyStore,
     private val repository: SyncedRepository,
-    now: () -> Instant = Instant::now,
-    zone: () -> ZoneId = ZoneId::systemDefault,
+    private val expiry: KeyExpiry,
+    private val now: () -> Instant = Instant::now,
+    private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
     private val mutex = Mutex()
     private val runner = SyncRunner(Source.GARMIN, repository, now, zone)
@@ -29,20 +31,25 @@ class GarminSync(
     val connection: StateFlow<Connection> = _connection.asStateFlow()
     val storageFailed: StateFlow<Boolean> = runner.storageFailed
     val syncing: StateFlow<Boolean> = runner.syncing
+    val keyEnds: StateFlow<LocalDate?> = expiry.date
 
-    suspend fun connect(apiKey: String): SyncError? = mutex.withLock {
+    fun today(): LocalDate = now().atZone(zone()).toLocalDate()
+
+    suspend fun connect(apiKey: String, validDays: Int? = null): SyncError? = mutex.withLock {
         try {
             client.verify(apiKey)
         } catch (failure: SyncException) {
             return failure.error
         }
         if (!keys.write(apiKey)) return SyncError.NOT_STORED
+        expiry.set(validDays?.let { today().plusDays(it.toLong()) })
         _connection.value = Connection.CONNECTED
         null
     }
 
     suspend fun disconnect(deleteData: Boolean) = mutex.withLock {
         keys.clear()
+        expiry.set(null)
         _connection.value = Connection.DISCONNECTED
         if (deleteData) repository.deleteAll(Source.GARMIN)
     }
@@ -57,6 +64,7 @@ class GarminSync(
     }
 
     private suspend fun storedKey(): String? = keys.read().also {
+        if (it == null) expiry.set(null)
         _connection.value = if (it == null) Connection.DISCONNECTED else Connection.CONNECTED
     }
 
