@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
@@ -53,7 +54,10 @@ import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.journal.Trigger
 import io.github.jyunlion.healthhub.core.journal.searchMeals
 import io.github.jyunlion.healthhub.core.journal.withPortion
+import io.github.jyunlion.healthhub.core.product.ScannedProduct
 import io.github.jyunlion.healthhub.estimate.MealEstimate
+import io.github.jyunlion.healthhub.product.label
+import io.github.jyunlion.healthhub.product.note
 import io.github.jyunlion.healthhub.ui.ClockDialog
 import java.time.Instant
 import java.time.LocalDate
@@ -117,7 +121,9 @@ fun EntryForm(
         when (val detail = draft.detail) {
             is EntryDetail.Meal -> {
                 state.estimate?.let { EstimateNote(it) }
-                MealFields(detail, meals, savedMeals, state.problems, onEstimate) { onChange(draft.copy(detail = it)) }
+                state.product?.let { product -> ProductNote(product, detail) { onChange(draft.copy(detail = it)) } }
+                val typedBasis = if (state.product == null) EnergyBasis.ESTIMATE else EnergyBasis.LABEL
+                MealFields(detail, meals, savedMeals, state.problems, typedBasis, onEstimate) { onChange(draft.copy(detail = it)) }
             }
             is EntryDetail.Hunger -> LevelField(detail.level) {
                 onChange(draft.copy(detail = detail.copy(level = it)))
@@ -200,11 +206,33 @@ private fun EstimateNote(estimate: MealEstimate) {
 }
 
 @Composable
+private fun ProductNote(product: ScannedProduct, meal: EntryDetail.Meal, onChange: (EntryDetail.Meal) -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(product.origin.note), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+    }
+    if (product.amounts.size > 1) {
+        val single = meal.withPortion(1.0)
+        ChipField(
+            label = R.string.product_amount,
+            options = product.amounts,
+            text = { it.label() },
+            isSelected = { it.energy == single.energy && it.nutrients == single.nutrients },
+            onSelect = { onChange(meal.copy(energy = it.energy, nutrients = it.nutrients, portion = 1.0)) },
+        )
+    }
+}
+
+@Composable
 private fun MealFields(
     meal: EntryDetail.Meal,
     meals: List<EntryDetail.Meal>,
     savedMeals: List<SavedMeal>,
     problems: Set<EntryProblem>,
+    typedBasis: EnergyBasis,
     onEstimate: ((String) -> Unit)?,
     onChange: (EntryDetail.Meal) -> Unit,
 ) {
@@ -215,16 +243,14 @@ private fun MealFields(
         isSelected = { it == meal.slot },
         onSelect = { onChange(meal.copy(slot = it)) },
     )
-    val nameTooLong = EntryProblem.NAME_TOO_LONG in problems
+    val nameProblem = nameProblem(problems)
     OutlinedTextField(
         value = meal.name,
         onValueChange = { onChange(meal.copy(name = it)) },
         label = { Text(stringResource(R.string.field_name)) },
         singleLine = true,
-        isError = nameTooLong,
-        supportingText = errorText(nameTooLong) {
-            stringResource(R.string.problem_name, EntryRules.MAX_NAME_LENGTH)
-        },
+        isError = nameProblem != null,
+        supportingText = nameProblem?.let { { Text(it) } },
         modifier = Modifier.fillMaxWidth(),
     )
     val suggestions = if (meal.name.isBlank()) {
@@ -262,6 +288,7 @@ private fun MealFields(
         energy = meal.energy,
         nutrients = meal.nutrients,
         problems = problems,
+        typedBasis = typedBasis,
         onEnergy = { onChange(meal.copy(energy = it)) },
         onNutrients = { onChange(meal.copy(nutrients = it)) },
     )

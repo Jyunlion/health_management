@@ -21,6 +21,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import io.github.jyunlion.healthhub.backup.BackupStep
 import io.github.jyunlion.healthhub.backup.BackupViewModel
 import io.github.jyunlion.healthhub.backup.RestartNotice
@@ -33,6 +36,7 @@ import io.github.jyunlion.healthhub.journal.JournalViewModel
 import io.github.jyunlion.healthhub.lock.LockGate
 import io.github.jyunlion.healthhub.lock.SystemDeviceAuthenticator
 import io.github.jyunlion.healthhub.pattern.PatternViewModel
+import io.github.jyunlion.healthhub.product.ScanViewModel
 import io.github.jyunlion.healthhub.review.ReviewViewModel
 import io.github.jyunlion.healthhub.settings.SettingsScreen
 import io.github.jyunlion.healthhub.trend.TrendViewModel
@@ -120,15 +124,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val scans: ScanViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val app = application as HealthHubApp
+                ScanViewModel(app.journalRepository, app.productLookup, app.productSettings)
+            }
+        }
+    }
+
     private val photos by lazy { (application as HealthHubApp).mealPhotos }
 
     private val takePhoto = registerForActivityResult(TakePicture()) { taken ->
         val photo = photos.takenPhoto()
-        if (taken && photo != null) estimates.estimatePhoto(photo) else photos.discardTaken()
+        if (taken && photo != null) {
+            estimates.estimatePhoto(photo)
+        } else {
+            photos.discardTaken()
+            estimates.photoMissed()
+        }
     }
 
     private val pickPhoto = registerForActivityResult(PickVisualMedia()) { photo ->
-        if (photo != null) estimates.estimatePhoto(photo)
+        if (photo != null) estimates.estimatePhoto(photo) else estimates.photoMissed()
     }
 
     private val createBackup = registerForActivityResult(CreateDocument(BACKUP_TYPE)) { backup.exportTo(it) }
@@ -163,11 +181,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             HealthHubTheme {
                 LockGate(lock, authenticator) {
-                    JournalApp(journal, weights, trends, patterns, reviews, home, estimates, ::takeMealPhoto, ::pickMealPhoto) { modifier ->
+                    JournalApp(journal, weights, trends, patterns, reviews, home, estimates, scans, ::scanBarcode, ::takeMealPhoto, ::pickMealPhoto) { modifier ->
                         SettingsScreen(
                             garmin = garmin,
                             healthConnect = healthConnect,
                             estimates = estimates,
+                            products = (application as HealthHubApp).productSettings,
                             home = home,
                             reminder = (application as HealthHubApp).eveningReminder,
                             lock = lock,
@@ -214,6 +233,15 @@ class MainActivity : ComponentActivity() {
         } catch (_: ActivityNotFoundException) {
             return
         }
+    }
+
+    private fun scanBarcode() {
+        val formats = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A)
+            .build()
+        GmsBarcodeScanning.getClient(this, formats).startScan()
+            .addOnSuccessListener { scans.scanned(it.rawValue.orEmpty()) }
+            .addOnFailureListener { scans.typeInstead() }
     }
 
     private fun takeMealPhoto() {

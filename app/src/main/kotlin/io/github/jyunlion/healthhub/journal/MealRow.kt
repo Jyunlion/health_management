@@ -18,6 +18,7 @@ data class MealRow(
     @ColumnInfo(name = "carbs_g") val carbsGrams: Double?,
     @ColumnInfo(name = "fat_g") val fatGrams: Double?,
     @ColumnInfo(name = "last_eaten_at") val lastEatenAt: Long,
+    @ColumnInfo(index = true) val barcode: String? = null,
 )
 
 fun SavedMeal.toRow() = MealRow(
@@ -28,6 +29,7 @@ fun SavedMeal.toRow() = MealRow(
     carbsGrams = nutrients.carbs,
     fatGrams = nutrients.fat,
     lastEatenAt = lastEatenAt.toEpochMilli(),
+    barcode = barcode,
 )
 
 fun MealRow.toSavedMeal() = SavedMeal(
@@ -35,4 +37,5 @@ fun MealRow.toSavedMeal() = SavedMeal(
     energy = energyKcal?.let { Energy(it, EnergyBasis.valueOf(checkNotNull(energyBasis))) },
     nutrients = Nutrients(proteinGrams, carbsGrams, fatGrams),
     lastEatenAt = Instant.ofEpochMilli(lastEatenAt),
+    barcode = barcode,
 )

@@ -86,6 +86,18 @@ interface EntryDao {
         if (name.isNotEmpty()) savedMealAfter(meal(name)?.toSavedMeal(), entry)?.let { upsertMeal(it.toRow()) }
     }
 
+    @Query("SELECT * FROM meals WHERE barcode = :barcode ORDER BY last_eaten_at DESC LIMIT 1")
+    suspend fun mealWithBarcode(barcode: String): MealRow?
+
+    @Query("UPDATE meals SET barcode = CASE WHEN name = :name THEN :barcode END WHERE name = :name OR barcode = :barcode")
+    suspend fun linkBarcode(name: String, barcode: String)
+
+    @Transaction
+    suspend fun saveProduct(entry: Entry, barcode: String) {
+        save(entry)
+        linkBarcode((entry.detail as EntryDetail.Meal).name.trim(), barcode)
+    }
+
     @Transaction
     suspend fun saveAll(entries: List<Entry>) = entries.forEach { save(it) }
 
@@ -98,12 +110,13 @@ interface EntryDao {
 
 @Database(
     entities = [EntryRow::class, WeightRow::class, MealRow::class],
-    version = 5,
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = FillMeals::class),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6),
     ],
 )
 abstract class JournalDatabase : RoomDatabase() {
@@ -149,6 +162,8 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
 
     override fun savedMeals(): Flow<List<SavedMeal>> = dao.meals().map { rows -> rows.map(MealRow::toSavedMeal) }
 
+    override suspend fun mealWithBarcode(barcode: String): SavedMeal? = dao.mealWithBarcode(barcode)?.toSavedMeal()
+
     override suspend fun keepMeal(meal: SavedMeal) = dao.upsertMeal(meal.toRow())
 
     override suspend fun replaceMeal(name: String?, meal: SavedMeal) = dao.replaceMeal(name, meal.toRow())
@@ -156,6 +171,8 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
     override suspend fun forgetMeal(name: String) = dao.deleteMeal(name)
 
     override suspend fun save(entry: Entry) = dao.save(entry)
+
+    override suspend fun saveProduct(entry: Entry, barcode: String) = dao.saveProduct(entry, barcode)
 
     override suspend fun saveAll(entries: List<Entry>) = dao.saveAll(entries)
 

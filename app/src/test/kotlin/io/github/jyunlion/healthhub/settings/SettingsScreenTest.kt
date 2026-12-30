@@ -41,6 +41,7 @@ import io.github.jyunlion.healthhub.journal.HomeNumbers
 import io.github.jyunlion.healthhub.lock.AppLock
 import io.github.jyunlion.healthhub.lock.FakeAuthenticator
 import io.github.jyunlion.healthhub.lock.FakeLockSetting
+import io.github.jyunlion.healthhub.product.productSettings
 import io.github.jyunlion.healthhub.reminder.EveningReminder
 import io.github.jyunlion.healthhub.remote.HttpAnswer
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
@@ -89,7 +90,7 @@ class SettingsScreenTest {
         backup = BackupViewModel(store, documents, exports) { forgotten++ }
         home = HomeDisplay(context)
         reminder = EveningReminder(context) { ZonedDateTime.parse("2026-03-10T20:00+08:00[Asia/Taipei]") }
-        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect, estimatesWith(keys = claudeKeys), home, reminder, lock, authenticator, backup, {}) } }
+        compose.setContent { HealthHubTheme { SettingsScreen(model, healthConnect, estimatesWith(keys = claudeKeys), productSettings(), home, reminder, lock, authenticator, backup, {}) } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()

@@ -153,4 +153,21 @@ class RoomJournalRepositoryTest {
         repository.deleteAll(meals.map { it.id })
         assertEquals("kept", repository.recentDays(1).first().single().id)
     }
+
+    @Test
+    fun `a barcode follows its meal through logging, renaming and relinking`() = runTest {
+        val code = "4006381333931"
+        repository.saveProduct(entry("1", EntryDetail.Meal(MealSlot.LUNCH, " 餅乾 ", Energy(135, EnergyBasis.LABEL))), code)
+        assertEquals("餅乾", repository.mealWithBarcode(code)?.name)
+        repository.save(entry("2", EntryDetail.Meal(MealSlot.LUNCH, "餅乾", Energy(140, EnergyBasis.LABEL)), noon.plusSeconds(60)))
+        val eaten = checkNotNull(repository.mealWithBarcode(code))
+        assertEquals(140, eaten.energy?.kcal)
+        repository.replaceMeal("餅乾", eaten.copy(name = "燕麥餅乾"))
+        assertEquals("燕麥餅乾", repository.mealWithBarcode(code)?.name)
+        repository.saveProduct(entry("3", EntryDetail.Meal(MealSlot.LUNCH, "新包裝", Energy(150, EnergyBasis.LABEL))), code)
+        assertEquals("新包裝", repository.mealWithBarcode(code)?.name)
+        assertEquals(listOf(code), repository.savedMeals().first().mapNotNull { it.barcode })
+        repository.forgetMeal("新包裝")
+        assertEquals(null, repository.mealWithBarcode(code))
+    }
 }

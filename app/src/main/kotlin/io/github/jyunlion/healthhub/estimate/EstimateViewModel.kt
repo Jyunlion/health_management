@@ -3,6 +3,8 @@ package io.github.jyunlion.healthhub.estimate
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.jyunlion.healthhub.core.product.ProductOrigin
+import io.github.jyunlion.healthhub.core.product.ScannedProduct
 import io.github.jyunlion.healthhub.remote.ApiKeyStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,9 +20,10 @@ data class EstimateSetup(
 
 sealed interface EstimateStep {
     data class Describing(val text: String) : EstimateStep
-    data object Working : EstimateStep
+    data class Working(val readsLabel: Boolean = false) : EstimateStep
     data class Failed(val error: EstimateError, val canRetry: Boolean) : EstimateStep
     data class Done(val estimate: MealEstimate) : EstimateStep
+    data class LabelRead(val product: ScannedProduct) : EstimateStep
 }
 
 class EstimateViewModel(
@@ -35,6 +38,7 @@ class EstimateViewModel(
     val step: StateFlow<EstimateStep?> = _step.asStateFlow()
 
     private var lastInput: MealInput? = null
+    private var unlabeled: ScannedProduct? = null
     private var work: Job? = null
 
     init {
@@ -60,8 +64,18 @@ class EstimateViewModel(
         }
     }
 
+    fun expectLabel(barcode: String, name: String) {
+        cancel()
+        unlabeled = ScannedProduct(barcode, name, ProductOrigin.LABEL_PHOTO)
+    }
+
+    fun photoMissed() {
+        unlabeled = null
+    }
+
     fun describe(text: String = "") {
         work?.cancel()
+        unlabeled = null
         _step.value = EstimateStep.Describing(text)
     }
 
@@ -71,7 +85,8 @@ class EstimateViewModel(
 
     fun estimatePhoto(photo: Uri) {
         val text = (_step.value as? EstimateStep.Describing)?.text.orEmpty()
-        run { photos.read(photo)?.let { MealInput(text.trim(), it) } }
+        val isLabel = unlabeled != null
+        run { photos.read(photo, isLabel)?.let { MealInput(text.trim(), it, isLabel) } }
     }
 
     fun retry() {
@@ -82,13 +97,14 @@ class EstimateViewModel(
     fun cancel() {
         work?.cancel()
         lastInput = null
+        unlabeled = null
         _step.value = null
     }
 
     private fun run(input: suspend () -> MealInput?) {
         work?.cancel()
         lastInput = null
-        _step.value = EstimateStep.Working
+        _step.value = EstimateStep.Working(readsLabel = unlabeled != null)
         work = viewModelScope.launch {
             val key = keys.read()
             val read = input()
@@ -103,8 +119,19 @@ class EstimateViewModel(
                     lastInput = null
                     EstimateStep.Done(result.estimate)
                 }
+                is EstimateResult.LabelRead -> {
+                    lastInput = null
+                    labelRead(result)
+                }
                 is EstimateResult.Failed -> EstimateStep.Failed(result.error, canRetry = read != null)
             }
         }
+    }
+
+    private fun labelRead(read: EstimateResult.LabelRead): EstimateStep {
+        val product = unlabeled
+        val amounts = read.label.amounts
+        if (product == null || amounts.isEmpty()) return EstimateStep.Failed(EstimateError.NOT_LABEL, canRetry = false)
+        return EstimateStep.LabelRead(product.copy(name = product.name.ifEmpty { read.name }, amounts = amounts))
     }
 }

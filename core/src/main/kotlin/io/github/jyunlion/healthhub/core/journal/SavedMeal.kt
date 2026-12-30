@@ -8,6 +8,7 @@ data class SavedMeal(
     val energy: Energy?,
     val nutrients: Nutrients,
     val lastEatenAt: Instant,
+    val barcode: String? = null,
 ) {
     val hasNumbers: Boolean get() = energy != null || !nutrients.isEmpty
 
@@ -25,7 +26,7 @@ fun savedMealAfter(saved: SavedMeal?, entry: Entry): SavedMeal? {
         saved == null -> eaten
         !eaten.hasNumbers -> saved.copy(lastEatenAt = maxOf(saved.lastEatenAt, eaten.lastEatenAt))
         saved.hasNumbers && eaten.lastEatenAt < saved.lastEatenAt -> saved
-        else -> eaten.copy(lastEatenAt = maxOf(saved.lastEatenAt, eaten.lastEatenAt))
+        else -> eaten.copy(lastEatenAt = maxOf(saved.lastEatenAt, eaten.lastEatenAt), barcode = saved.barcode)
     }
 }
 

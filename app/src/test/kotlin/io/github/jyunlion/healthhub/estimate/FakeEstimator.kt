@@ -31,6 +31,6 @@ fun estimatesWith(estimator: MealEstimator = FakeEstimator(), keys: ApiKeyStore 
         keys,
         estimator,
         object : PhotoReader {
-            override suspend fun read(photo: Uri): ByteArray? = byteArrayOf(1).takeIf { photo.path == "/ok" }
+            override suspend fun read(photo: Uri, smallPrint: Boolean): ByteArray? = byteArrayOf(1).takeIf { photo.path == "/ok" }
         },
     )

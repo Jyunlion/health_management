@@ -56,6 +56,7 @@ fun LogScreen(
     onLog: (EntryKind) -> Unit,
     onLogAgain: (EntryDetail.Meal) -> Unit,
     onEstimatePhoto: (() -> Unit)?,
+    onScan: () -> Unit,
     onFindMeal: () -> Unit,
     onOpen: (Entry) -> Unit,
     onAddWeight: () -> Unit,
@@ -76,7 +77,7 @@ fun LogScreen(
             )
             Spacer(Modifier.height(16.dp))
             KindButtons(onLog, Modifier.padding(horizontal = 20.dp))
-            MealButtons(onEstimatePhoto, onFindMeal, Modifier.padding(horizontal = 20.dp))
+            MealButtons(onEstimatePhoto, onScan, onFindMeal, Modifier.padding(horizontal = 20.dp))
             if (meals.isNotEmpty()) MealShortcuts(meals, onLogAgain, Modifier.padding(horizontal = 20.dp))
             Spacer(Modifier.height(28.dp))
         }
@@ -143,9 +144,15 @@ private fun KindButtons(onLog: (EntryKind) -> Unit, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun MealButtons(onEstimatePhoto: (() -> Unit)?, onFindMeal: () -> Unit, modifier: Modifier = Modifier) {
+private fun MealButtons(
+    onEstimatePhoto: (() -> Unit)?,
+    onScan: () -> Unit,
+    onFindMeal: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.padding(top = 12.dp)) {
         OutlinedButton(onClick = onFindMeal) { Text(stringResource(R.string.meals_find)) }
+        OutlinedButton(onClick = onScan) { Text(stringResource(R.string.scan_button)) }
         if (onEstimatePhoto != null) {
             OutlinedButton(onClick = onEstimatePhoto) { Text(stringResource(R.string.estimate_by_photo)) }
         }

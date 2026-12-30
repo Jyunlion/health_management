@@ -37,6 +37,7 @@ internal fun MealNumberFields(
     energy: Energy?,
     nutrients: Nutrients,
     problems: Set<EntryProblem>,
+    typedBasis: EnergyBasis = EnergyBasis.ESTIMATE,
     onEnergy: (Energy?) -> Unit,
     onNutrients: (Nutrients) -> Unit,
 ) {
@@ -45,7 +46,7 @@ internal fun MealNumberFields(
         value = energy?.kcal?.toString().orEmpty(),
         onValueChange = { text ->
             val kcal = text.filter(Char::isDigit).take(ENERGY_DIGITS).toIntOrNull()
-            onEnergy(kcal?.let { Energy(it, energy?.basis.typedBasis()) })
+            onEnergy(kcal?.let { Energy(it, energy?.basis?.takeUnless(EnergyBasis.AI::equals) ?: typedBasis) })
         },
         label = { Text(stringResource(R.string.field_energy)) },
         singleLine = true,
@@ -67,9 +68,6 @@ internal fun MealNumberFields(
     }
     NutrientFields(nutrients, EntryProblem.NUTRIENT_OUT_OF_RANGE in problems, onNutrients)
 }
-
-private fun EnergyBasis?.typedBasis(): EnergyBasis =
-    if (this == null || this == EnergyBasis.AI) EnergyBasis.ESTIMATE else this
 
 @Composable
 private fun NutrientFields(nutrients: Nutrients, outOfRange: Boolean, onChange: (Nutrients) -> Unit) {

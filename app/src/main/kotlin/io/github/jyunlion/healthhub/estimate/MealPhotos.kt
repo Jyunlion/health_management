@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 interface PhotoReader {
-    suspend fun read(photo: Uri): ByteArray?
+    suspend fun read(photo: Uri, smallPrint: Boolean = false): ByteArray?
 }
 
 class MealPhotos(
@@ -34,16 +34,17 @@ class MealPhotos(
         taken.delete()
     }
 
-    override suspend fun read(photo: Uri): ByteArray? = withContext(dispatcher) {
+    override suspend fun read(photo: Uri, smallPrint: Boolean): ByteArray? = withContext(dispatcher) {
         try {
+            val maxEdge = if (smallPrint) MAX_LABEL_EDGE else MAX_EDGE
             val source = ImageDecoder.createSource(context.contentResolver, photo)
             val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 val longest = max(info.size.width, info.size.height)
-                if (longest > MAX_EDGE) {
+                if (longest > maxEdge) {
                     decoder.setTargetSize(
-                        max(1, info.size.width * MAX_EDGE / longest),
-                        max(1, info.size.height * MAX_EDGE / longest),
+                        max(1, info.size.width * maxEdge / longest),
+                        max(1, info.size.height * maxEdge / longest),
                     )
                 }
             }
@@ -62,6 +63,7 @@ class MealPhotos(
 
     private companion object {
         const val MAX_EDGE = 1_024
+        const val MAX_LABEL_EDGE = 1_568
         const val QUALITY = 85
     }
 }

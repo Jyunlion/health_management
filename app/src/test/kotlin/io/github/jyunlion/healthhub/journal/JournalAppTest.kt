@@ -1,8 +1,8 @@
 package io.github.jyunlion.healthhub.journal
 
-import android.net.Uri
 import android.app.Application
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -31,6 +31,10 @@ import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.Symptom
+import io.github.jyunlion.healthhub.core.product.NutritionFacts
+import io.github.jyunlion.healthhub.core.product.PackageLabel
+import io.github.jyunlion.healthhub.core.product.ProductOrigin
+import io.github.jyunlion.healthhub.core.product.ScannedProduct
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.estimate.EstimateError
@@ -40,6 +44,10 @@ import io.github.jyunlion.healthhub.estimate.estimatesWith
 import io.github.jyunlion.healthhub.estimate.sampleEstimate
 import io.github.jyunlion.healthhub.garmin.FakeApiKeyStore
 import io.github.jyunlion.healthhub.pattern.PatternViewModel
+import io.github.jyunlion.healthhub.product.FakeLookup
+import io.github.jyunlion.healthhub.product.LookupResult
+import io.github.jyunlion.healthhub.product.productSettings
+import io.github.jyunlion.healthhub.product.scansWith
 import io.github.jyunlion.healthhub.review.ReviewViewModel
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.DatasetStatus
@@ -79,6 +87,12 @@ class JournalAppTest {
     private val estimator = FakeEstimator()
     private var estimates = estimatesWith()
 
+    private val lookup = FakeLookup()
+    private val products by lazy { productSettings() }
+    private val scans by lazy { scansWith(repository, lookup, products) }
+    private var barcode = "4006381333931"
+    private var labelPhotos = 0
+
     private lateinit var journal: JournalViewModel
 
     private fun launch() {
@@ -88,7 +102,7 @@ class JournalAppTest {
         val trends = TrendViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
         val patterns = PatternViewModel(repository, synced, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
         val reviews = ReviewViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
-        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends, patterns, reviews, home, estimates, {}, {}) {} } }
+        compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends, patterns, reviews, home, estimates, scans, { scans.scanned(barcode) }, { labelPhotos++ }, {}) {} } }
     }
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
@@ -766,5 +780,96 @@ class JournalAppTest {
         assertEquals(listOf(MealSlot.DINNER, MealSlot.DINNER), added.map { (it.detail as EntryDetail.Meal).slot })
         assertEquals(setOf(now), added.map(Entry::createdAt).toSet())
         compose.onNodeWithText("記下了 2 樣餐點，存到 3 月 9 日（一）").assertIsDisplayed()
+    }
+
+    private fun save() = compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+
+    private fun loggedMeals() = repository.stored.value.values.map { it.detail as EntryDetail.Meal }
+
+    @Test
+    fun `a scanned product is looked up once and then comes from the phone`() {
+        val label = PackageLabel(hundred = NutritionFacts(kcal = 450.0, protein = 6.0), servingSize = 30.0, packageSize = 150.0)
+        lookup.results += LookupResult.Found(ScannedProduct(barcode, "測試餅乾", ProductOrigin.ONLINE, label.amounts))
+        launch()
+        tap("掃條碼")
+        compose.onNodeWithText("要上網查這個條碼嗎？").assertIsDisplayed()
+        assertEquals(emptyList<String>(), lookup.asked)
+        tap("上網查")
+        compose.waitForIdle()
+        compose.onNodeWithText("來自 Open Food Facts", substring = true).assertExists()
+        compose.onNode(hasText("整包（150 克）") and isSelectable()).performScrollTo().performClick()
+        save()
+        compose.waitForIdle()
+        assertEquals(listOf("測試餅乾" to 675), loggedMeals().map { it.name to it.energy?.kcal })
+
+        tap("掃條碼")
+        compose.waitForIdle()
+        compose.onNodeWithText("掃過的商品，以下是上次存的一份。").assertExists()
+        save()
+        compose.waitForIdle()
+        assertEquals(listOf(675, 675), loggedMeals().map { it.energy?.kcal })
+        assertEquals(listOf(barcode), lookup.asked)
+    }
+
+    @Test
+    fun `an unknown product is filled in by hand and remembered`() {
+        launch()
+        tap("掃條碼")
+        tap("不要查")
+        compose.waitForIdle()
+        compose.onNodeWithText("你選擇不上網查詢，可到設定更改。").assertIsDisplayed()
+        compose.onNodeWithText("拍營養標示").assertDoesNotExist()
+        tap("自己填")
+        save()
+        compose.onNodeWithText("請填", substring = true).assertExists()
+        assertEquals(0, repository.stored.value.size)
+        compose.onNodeWithText("吃了什麼").performTextInput("測試飲料")
+        compose.onNodeWithText("熱量（大卡）").performTextInput("0")
+        save()
+        compose.waitForIdle()
+        assertEquals(listOf("測試飲料" to Energy(0, EnergyBasis.LABEL)), loggedMeals().map { it.name to it.energy })
+        assertEquals(barcode, repository.meals.value.getValue("測試飲料").barcode)
+        assertEquals(emptyList<String>(), lookup.asked)
+    }
+
+    @Test
+    fun `a label photo fills in a product nobody knows`() {
+        products.allowOnline(true)
+        estimates = estimatesWith(estimator, FakeApiKeyStore("good"))
+        lookup.results += LookupResult.Offline
+        lookup.results += LookupResult.Unknown
+        val label = PackageLabel(serving = NutritionFacts(kcal = 123.0), servings = 2.0)
+        estimator.results += EstimateResult.LabelRead("測試豆漿", label)
+        launch()
+        compose.waitForIdle()
+        tap("掃條碼")
+        tap("再試一次")
+        compose.waitForIdle()
+        compose.onNodeWithText("Open Food Facts 沒有這個商品的資料。").assertIsDisplayed()
+        tap("拍營養標示")
+        assertEquals(1, labelPhotos)
+        estimates.estimatePhoto(Uri.parse("file:///ok"))
+        compose.waitForIdle()
+        assertEquals(true, estimator.inputs.single().isLabel)
+        compose.onNodeWithText("以下是 AI 從照片讀出的數字", substring = true).assertExists()
+        save()
+        compose.waitForIdle()
+        assertEquals(listOf("測試豆漿" to Energy(123, EnergyBasis.LABEL)), loggedMeals().map { it.name to it.energy })
+        assertEquals(barcode, repository.meals.value.getValue("測試豆漿").barcode)
+    }
+
+    @Test
+    fun `a code that is not a product can be corrected by typing`() {
+        products.allowOnline(true)
+        barcode = "4006381333932"
+        lookup.results += LookupResult.Unknown
+        launch()
+        tap("掃條碼")
+        compose.onNodeWithText("這不是商品條碼，請核對條碼下方的數字").assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).performTextReplacement("4006381333931")
+        tap("查詢")
+        compose.waitForIdle()
+        assertEquals(listOf("4006381333931"), lookup.asked)
+        compose.onNodeWithText("還沒有這個商品").assertIsDisplayed()
     }
 }

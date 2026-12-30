@@ -36,6 +36,7 @@ fun EstimateError.label(): Int = when (this) {
     EstimateError.SERVER -> R.string.estimate_error_server
     EstimateError.REFUSED -> R.string.estimate_error_refused
     EstimateError.NOT_FOOD -> R.string.estimate_error_not_food
+    EstimateError.NOT_LABEL -> R.string.estimate_error_not_label
     EstimateError.UNREADABLE_ANSWER -> R.string.estimate_error_answer
     EstimateError.UNREADABLE_PHOTO -> R.string.estimate_error_photo
     EstimateError.NOT_STORED -> R.string.error_not_stored
@@ -52,9 +53,11 @@ fun EstimateDialog(
 ) {
     when (step) {
         is EstimateStep.Describing -> DescribeDialog(step.text, onEstimate, onTakePhoto, onPickPhoto, onCancel)
-        EstimateStep.Working -> AlertDialog(
+        is EstimateStep.Working -> AlertDialog(
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.estimate_working)) },
+            title = {
+                Text(stringResource(if (step.readsLabel) R.string.estimate_reading_label else R.string.estimate_working))
+            },
             text = {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -77,7 +80,7 @@ fun EstimateDialog(
             },
             dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_close)) } },
         )
-        is EstimateStep.Done -> Unit
+        is EstimateStep.Done, is EstimateStep.LabelRead -> Unit
     }
 }
 

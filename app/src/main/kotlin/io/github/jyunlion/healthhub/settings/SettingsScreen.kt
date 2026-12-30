@@ -24,6 +24,7 @@ import io.github.jyunlion.healthhub.healthconnect.HealthConnectViewModel
 import io.github.jyunlion.healthhub.journal.HomeDisplay
 import io.github.jyunlion.healthhub.lock.AppLock
 import io.github.jyunlion.healthhub.lock.DeviceAuthenticator
+import io.github.jyunlion.healthhub.product.ProductSettings
 import io.github.jyunlion.healthhub.reminder.EveningReminder
 
 @Composable
@@ -31,6 +32,7 @@ fun SettingsScreen(
     garmin: GarminViewModel,
     healthConnect: HealthConnectViewModel,
     estimates: EstimateViewModel,
+    products: ProductSettings,
     home: HomeDisplay,
     reminder: EveningReminder,
     lock: AppLock,
@@ -56,6 +58,8 @@ fun SettingsScreen(
         HealthConnectSection(healthConnect)
         Heading(R.string.estimate_heading, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
         EstimateSection(estimates)
+        Heading(R.string.scan_heading, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
+        ProductSection(products)
         Heading(R.string.privacy_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
         Secondary(stringResource(R.string.privacy_where))
         LockSection(lock, authenticator)

@@ -23,6 +23,8 @@ interface JournalRepository {
 
     fun savedMeals(): Flow<List<SavedMeal>>
 
+    suspend fun mealWithBarcode(barcode: String): SavedMeal?
+
     suspend fun keepMeal(meal: SavedMeal)
 
     suspend fun replaceMeal(name: String?, meal: SavedMeal)
@@ -30,6 +32,8 @@ interface JournalRepository {
     suspend fun forgetMeal(name: String)
 
     suspend fun save(entry: Entry)
+
+    suspend fun saveProduct(entry: Entry, barcode: String)
 
     suspend fun saveAll(entries: List<Entry>)
 

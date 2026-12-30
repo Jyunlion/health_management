@@ -22,6 +22,10 @@ import io.github.jyunlion.healthhub.journal.JournalRepository
 import io.github.jyunlion.healthhub.journal.RoomJournalRepository
 import io.github.jyunlion.healthhub.lock.AppLock
 import io.github.jyunlion.healthhub.lock.StoredLockSetting
+import io.github.jyunlion.healthhub.product.OpenFoodFacts
+import io.github.jyunlion.healthhub.product.ProductLookup
+import io.github.jyunlion.healthhub.product.ProductSettings
+import io.github.jyunlion.healthhub.product.UrlConnectionProductHttp
 import io.github.jyunlion.healthhub.reminder.EveningReminder
 import io.github.jyunlion.healthhub.remote.ApiKeyStore
 import io.github.jyunlion.healthhub.remote.EncryptedApiKeyStore
@@ -81,6 +85,12 @@ class HealthHubApp : Application() {
 
     val mealEstimator: MealEstimator by lazy { ClaudeMealEstimator(UrlConnectionClaudeHttp()) }
 
+    val productSettings: ProductSettings by lazy { ProductSettings(this) }
+
+    val productLookup: ProductLookup by lazy {
+        OpenFoodFacts(UrlConnectionProductHttp(packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()))
+    }
+
     val mealPhotos: MealPhotos by lazy { MealPhotos(this) }
 
     override fun onCreate() {
@@ -94,6 +104,7 @@ class HealthHubApp : Application() {
         estimateKeys.clear()
         mealPhotos.discardTaken()
         homeDisplay.reset()
+        productSettings.reset()
         exportLog.reset()
         eveningReminder.setTime(null)
         appLock.setEnabled(false)

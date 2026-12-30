@@ -19,7 +19,7 @@ enum class EntryProblem {
 object EntryRules {
     const val MAX_NAME_LENGTH = 80
     const val MAX_NOTE_LENGTH = 500
-    val ENERGY_RANGE = 1..10_000
+    val ENERGY_RANGE = 0..10_000
     val NUTRIENT_RANGE = 0.0..1_000.0
     val LEVEL_RANGE = 1..5
     private val CLOCK_TOLERANCE: Duration = Duration.ofMinutes(1)

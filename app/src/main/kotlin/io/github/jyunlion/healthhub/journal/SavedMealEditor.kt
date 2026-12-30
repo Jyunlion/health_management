@@ -101,7 +101,7 @@ fun SavedMealEditor(
 }
 
 @Composable
-private fun nameProblem(problems: Set<EntryProblem>): String? = when {
+internal fun nameProblem(problems: Set<EntryProblem>): String? = when {
     EntryProblem.NAME_MISSING in problems -> stringResource(R.string.problem_name_missing)
     EntryProblem.NAME_TAKEN in problems -> stringResource(R.string.problem_name_taken)
     EntryProblem.NAME_TOO_LONG in problems -> stringResource(R.string.problem_name, EntryRules.MAX_NAME_LENGTH)

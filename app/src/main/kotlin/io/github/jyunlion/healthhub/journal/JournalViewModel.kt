@@ -21,6 +21,7 @@ import io.github.jyunlion.healthhub.core.journal.dayNutrients
 import io.github.jyunlion.healthhub.core.journal.frequentMeals
 import io.github.jyunlion.healthhub.core.journal.hasKeywords
 import io.github.jyunlion.healthhub.core.journal.usualSets
+import io.github.jyunlion.healthhub.core.product.ScannedProduct
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
@@ -102,6 +103,7 @@ data class EditorState(
     val problems: Set<EntryProblem> = emptySet(),
     val isNew: Boolean = false,
     val estimate: MealEstimate? = null,
+    val product: ScannedProduct? = null,
 )
 
 data class MealEditorState(
@@ -323,20 +325,36 @@ class JournalViewModel(
         _editor.value = editor.copy(draft = editor.draft.copy(detail = estimated), estimate = estimate)
     }
 
+    fun review(product: ScannedProduct) {
+        val amount = product.amounts.firstOrNull()
+        val meal = newMeal()
+        val detail = (meal.detail as EntryDetail.Meal)
+            .copy(name = product.name, energy = amount?.energy, nutrients = amount?.nutrients ?: Nutrients())
+        val draft = meal.copy(detail = detail)
+        _message.value = null
+        _editor.value = EditorState(draft, draft, isNew = true, product = product)
+    }
+
+    private fun EditorState.findProblems(): Set<EntryProblem> {
+        val found = EntryRules.problems(draft, now())
+        val unnamed = product != null && (draft.detail as? EntryDetail.Meal)?.name.isNullOrBlank()
+        return if (unnamed) found + EntryProblem.NAME_MISSING else found
+    }
+
     private fun newMeal(): Entry = EntryRules.quickEntry(newId(), EntryKind.MEAL, now(), zone())
 
     fun change(draft: Entry) {
         _editor.update { editor ->
             editor?.copy(
                 draft = draft,
-                problems = if (editor.problems.isEmpty()) emptySet() else EntryRules.problems(draft, now()),
+                problems = if (editor.problems.isEmpty()) emptySet() else editor.copy(draft = draft).findProblems(),
             )
         }
     }
 
     fun saveEdit() {
         val editor = _editor.value ?: return
-        val problems = EntryRules.problems(editor.draft, now())
+        val problems = editor.findProblems()
         if (problems.isNotEmpty()) {
             _editor.value = editor.copy(problems = problems)
             return
@@ -353,7 +371,7 @@ class JournalViewModel(
             JournalMessage.Saved(saved, isToday = saved.date == currentDate())
         }
         write(message, onSaved = { _editor.value = null }) {
-            repository.save(saved)
+            if (editor.product == null) repository.save(saved) else repository.saveProduct(saved, editor.product.barcode)
         }
     }
 
