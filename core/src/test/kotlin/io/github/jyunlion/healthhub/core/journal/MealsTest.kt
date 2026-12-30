@@ -38,6 +38,27 @@ class MealsTest {
         assertEquals(1, frequentMeals(entries, saved, MealSlot.LUNCH, 1).size)
     }
 
+    @Test
+    fun `meals eaten together at least twice become a set`() {
+        fun later(entry: Entry, minutes: Long) =
+            entry.copy(id = "${entry.id}-$minutes", occurredAt = entry.occurredAt.plusSeconds(minutes * 60))
+        val entries = listOf(
+            meal("豆漿", 1, MealSlot.BREAKFAST, 130), later(meal("蛋餅", 1, MealSlot.BREAKFAST, 300), 30),
+            meal("豆漿", 2, MealSlot.BREAKFAST, 130), later(meal("蛋餅", 2, MealSlot.BREAKFAST, 300), 10),
+            meal("便當", 3), meal("湯", 3),
+            meal("便當", 4), later(meal("湯", 4), 5),
+            meal("飯", 5), later(meal("茶", 5), 31),
+            meal("飯", 6), later(meal("茶", 6), 31),
+            meal("麵", 7), meal("茶", 7),
+        )
+        val saved = library(entries)
+        val sets = usualSets(entries, saved, MealSlot.LUNCH, 3)
+        assertEquals(listOf(setOf("便當", "湯"), setOf("豆漿", "蛋餅")), sets.map { it.names.toSet() })
+        assertEquals(listOf(null, Energy(430, EnergyBasis.ESTIMATE)), sets.map(MealSet::energy))
+        assertEquals(listOf(sets[1]), sets.withKeywords("蛋"))
+        assertEquals(1, usualSets(entries, saved.filter { it.name != "湯" }, MealSlot.LUNCH, 3).size)
+    }
+
     private fun library(entries: List<Entry>): List<SavedMeal> = buildMap<String, SavedMeal> {
         entries.forEach { entry ->
             val name = (entry.detail as? EntryDetail.Meal)?.name.orEmpty().trim()

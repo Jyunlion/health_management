@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.journal
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,19 +32,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.journal.MealSet
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.named
 import io.github.jyunlion.healthhub.core.journal.searchMeals
+import io.github.jyunlion.healthhub.core.journal.withKeywords
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealSearchSheet(
     meals: List<SavedMeal>,
+    sets: List<MealSet>,
     onLog: (SavedMeal) -> Unit,
     onLogSeveral: (List<SavedMeal>) -> Unit,
     onLogNamed: (String) -> Unit,
@@ -96,6 +101,11 @@ fun MealSearchSheet(
                     }
                 }
             }
+            if (chosen.isEmpty()) {
+                val usual = sets.withKeywords(typed)
+                if (usual.isNotEmpty()) item { SetsHeading() }
+                items(usual, key = MealSet::names) { set -> MealSetLine(set) { onLogSeveral(set.meals) } }
+            }
             items(found, key = SavedMeal::name) { meal ->
                 SavedMealLine(
                     meal = meal,
@@ -106,6 +116,40 @@ fun MealSearchSheet(
                 )
             }
             item { NewMealButtons(typed, meals.named(typed) != null, onLogNamed, onEstimate, onAdd) }
+        }
+    }
+}
+
+@Composable
+private fun SetsHeading() {
+    Text(
+        text = stringResource(R.string.meals_together),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .semantics { heading() },
+    )
+}
+
+@Composable
+private fun MealSetLine(set: MealSet, onLog: () -> Unit) {
+    val label = stringResource(R.string.meals_log_chosen, set.meals.size)
+    Column(
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onLog)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
+        Text(set.names.joinToString("＋"), style = MaterialTheme.typography.bodyLarge)
+        set.energy?.let {
+            Text(
+                text = stringResource(R.string.meals_total, energyText(it.kcal, it.isEstimate)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

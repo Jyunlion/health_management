@@ -31,6 +31,7 @@ import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.pattern.DayGroup
 import io.github.jyunlion.healthhub.core.pattern.DiscomfortPatterns
+import io.github.jyunlion.healthhub.core.pattern.EnergyAverage
 import io.github.jyunlion.healthhub.core.pattern.Episode
 import io.github.jyunlion.healthhub.core.pattern.MEAL_WINDOW
 import io.github.jyunlion.healthhub.core.pattern.MIN_COMPARED_DAYS
@@ -38,6 +39,7 @@ import io.github.jyunlion.healthhub.core.pattern.MealPattern
 import io.github.jyunlion.healthhub.core.pattern.NightAverage
 import io.github.jyunlion.healthhub.journal.FactLine
 import io.github.jyunlion.healthhub.journal.dateText
+import io.github.jyunlion.healthhub.journal.energyText
 import io.github.jyunlion.healthhub.journal.label
 import io.github.jyunlion.healthhub.journal.summary
 import io.github.jyunlion.healthhub.journal.text
@@ -72,6 +74,7 @@ fun PatternScreen(
         }
         items(patterns.meals, key = { "meal-${it.name}" }) { MealComparison(it) }
         item { SleepComparison(patterns) }
+        item { EnergyComparison(patterns) }
         item { SectionTitle(stringResource(R.string.pattern_episodes, MEAL_WINDOW.toHours().toInt())) }
         items(patterns.episodes, key = { it.entry.id }) { EpisodeLine(it, today, onOpenDay) }
     }
@@ -138,6 +141,26 @@ private fun SleepComparison(patterns: DiscomfortPatterns) {
         val lines = Modifier.padding(horizontal = 20.dp)
         if (with == null || without == null) {
             Muted(stringResource(R.string.pattern_sleep_few, MIN_COMPARED_DAYS), lines)
+        } else {
+            FactLine(stringResource(R.string.pattern_with), with.text(), null, lines)
+            FactLine(stringResource(R.string.pattern_without), without.text(), null, lines)
+        }
+    }
+}
+
+@Composable
+private fun EnergyAverage.text(): String =
+    stringResource(R.string.pattern_energy_average, energyText(kcal, isEstimate), days)
+
+@Composable
+private fun EnergyComparison(patterns: DiscomfortPatterns) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionTitle(stringResource(R.string.pattern_energy))
+        val with = patterns.energyWith
+        val without = patterns.energyWithout
+        val lines = Modifier.padding(horizontal = 20.dp)
+        if (with == null || without == null) {
+            Muted(stringResource(R.string.pattern_energy_few, MIN_COMPARED_DAYS), lines)
         } else {
             FactLine(stringResource(R.string.pattern_with), with.text(), null, lines)
             FactLine(stringResource(R.string.pattern_without), without.text(), null, lines)

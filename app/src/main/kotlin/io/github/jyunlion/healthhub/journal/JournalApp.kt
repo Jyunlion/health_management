@@ -71,6 +71,7 @@ fun JournalApp(
     val numbers by home.numbers.collectAsStateWithLifecycle()
     val meals by viewModel.frequentMeals.collectAsStateWithLifecycle()
     val savedMeals by viewModel.savedMeals.collectAsStateWithLifecycle()
+    val usualSets by viewModel.usualSets.collectAsStateWithLifecycle()
     var findingMeal by rememberSaveable { mutableStateOf(false) }
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val mealEditor by viewModel.mealEditor.collectAsStateWithLifecycle()
@@ -135,6 +136,7 @@ fun JournalApp(
         }
         MealSearchSheet(
             meals = savedMeals,
+            sets = usualSets,
             onLog = { close { viewModel.logSaved(it) } },
             onLogSeveral = { close { viewModel.logSaved(it) } },
             onLogNamed = { close { viewModel.logNamed(it) } },

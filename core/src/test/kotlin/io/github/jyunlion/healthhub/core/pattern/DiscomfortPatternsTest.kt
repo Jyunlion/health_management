@@ -1,5 +1,7 @@
 package io.github.jyunlion.healthhub.core.pattern
 
+import io.github.jyunlion.healthhub.core.journal.Energy
+import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.MealSlot
@@ -73,6 +75,20 @@ class DiscomfortPatternsTest {
         assertEquals(listOf("晚餐"), evening.mealsBefore.map { (it.detail as EntryDetail.Meal).name })
         assertEquals(Duration.ofHours(6), late.sleepAfter)
         assertEquals(Duration.ofHours(6), evening.sleepAfter)
+    }
+
+    @Test
+    fun `energy is compared over days whose meals all have numbers`() {
+        fun eaten(daysAgo: Long, kcal: Int?, hour: Int = 12, basis: EnergyBasis = EnergyBasis.LABEL) =
+            entry(daysAgo, hour, EntryDetail.Meal(MealSlot.LUNCH, "飯", kcal?.let { Energy(it, basis) }))
+        val entries = listOf(eaten(0, 9_000), eaten(1, 500), eaten(1, 700, 18), eaten(2, 1_000), eaten(3, 800)) +
+            listOf(eaten(4, 5_000), eaten(4, null, 18)) +
+            listOf(eaten(5, 900), eaten(6, 900, basis = EnergyBasis.AI), eaten(7, 600)) +
+            listOf(discomfort(0), discomfort(1), discomfort(2), discomfort(3), discomfort(4))
+        val found = patterns(entries)
+        assertEquals(EnergyAverage(3, 1_000, isEstimate = false), found.energyWith)
+        assertEquals(EnergyAverage(3, 800, isEstimate = true), found.energyWithout)
+        assertNull(patterns(entries.filter { it.date != today.minusDays(7) }).energyWithout)
     }
 
     @Test
