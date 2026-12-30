@@ -46,7 +46,6 @@ object GarminJson {
         if (day.length() == 0) return null
         if (!day.has("dailyNutritionGoals") && !day.has("mealDate")) throw JSONException("dailyNutritionGoals")
         val goals = day.optJSONObject("dailyNutritionGoals") ?: return null
-        if (!goals.has("calories")) throw JSONException("calories")
         return goals.positiveInt("calories")?.let { EnergyGoal(date, it) }
     }
 

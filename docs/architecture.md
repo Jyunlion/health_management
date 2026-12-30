@@ -90,7 +90,7 @@ docs/    專案文件
 - Health Connect 每天只取最長的一段睡眠；沒有睡眠階段時以整段時間計算；不同 APP 寫入的同一場運動只取較長的一筆。
 - Garmin 每日摘要的 `calories.burnedTotal`、`burnedActive`、`burnedResting` 是消耗熱量；沒有總量就視為沒有資料。升級到 `synced.db` 版本 2 時，會重讀 90 天活動以補上舊日期。
 - 熱量目標只讀今天的 `/nutrition-service/food/logs/{date}`，只留最近一次；取 `dailyNutritionGoals.calories`，不取隨活動增加的 `adjustedCalories`。沒有設定目標或回應 404 視為沒有目標，不算失敗。
-- 上述欄位名稱取自公開的第三方實作，尚未以真實帳號確認；格式不符時在設定顯示錯誤，不影響其他項目。Health Connect 不讀消耗與目標。
+- 上述欄位以 Garmin 官方 [Personal API 文件](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/)為準（2026-12-30 核對）。Health Connect 不讀消耗與目標。
 - 沒有授權的項目只在設定說明，不視為同步失敗。
 - 第一次讀取最近 90 天，之後從上次成功的日期往前重讀 7 天，以取得來源端的修改與刪除。
 - 開啟 APP 時，距上次嘗試超過 1 小時才自動同步；離線失敗則下次開啟就重試；金鑰被拒後不自動重試。

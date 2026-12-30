@@ -55,7 +55,7 @@ class GarminJsonTest {
     fun `reads the goal that does not move with exercise`() {
         val body = """{"mealDate":"2026-03-10","dailyNutritionGoals":{"calories":2000,"adjustedCalories":2400}}"""
         assertEquals(EnergyGoal(day, 2_000), GarminJson.energyGoal(body, day))
-        listOf("", "{}", """{"mealDate":"2026-03-10"}""", """{"dailyNutritionGoals":null}""", """{"dailyNutritionGoals":{"calories":null}}""")
+        listOf("", "{}", """{"mealDate":"2026-03-10"}""", """{"dailyNutritionGoals":null}""", """{"dailyNutritionGoals":{"calories":null}}""", """{"dailyNutritionGoals":{"protein":80.0}}""")
             .forEach { assertEquals(null, GarminJson.energyGoal(it, day)) }
     }
 
@@ -130,7 +130,6 @@ class GarminJsonTest {
             { GarminJson.weights("""{"items":[]}""") },
             { GarminJson.weights("<html>") },
             { GarminJson.energyGoal("""{"message":"x"}""", day) },
-            { GarminJson.energyGoal("""{"dailyNutritionGoals":{"energy":2000}}""", day) },
         ).forEach { read -> assertEquals(JSONException::class.java, runCatching(read).exceptionOrNull()?.javaClass) }
     }
 
