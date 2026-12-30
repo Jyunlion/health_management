@@ -103,4 +103,16 @@ class DiscomfortPatternsTest {
         assertEquals(listOf(Symptom.REFLUX, Symptom.HEADACHE), found.symptoms)
         assertEquals(listOf(today.minusDays(2)), found.episodes.map { it.entry.date })
     }
+
+    @Test
+    fun `discomfort on the next day counts for the day the meal was eaten`() {
+        val entries = (1L..4).map { meal(it * 2, "起司", hour = 19) } + (1L..4).map { meal(it * 2 - 1, "湯") } +
+            listOf(discomfort(1), discomfort(3), discomfort(5))
+        val cheese = { onset: Onset ->
+            discomfortPatterns(entries, emptyMap(), today, null, onset).meals.first { it.name == "起司" }
+        }
+        assertEquals(0, cheese(Onset.SAME_DAY).eaten.withDiscomfort)
+        assertEquals(DayGroup(4, 3, null) to DayGroup(3, 0, null), cheese(Onset.NEXT_DAY).let { it.eaten to it.notEaten })
+        assertEquals(3, discomfortPatterns(entries, emptyMap(), today, null, Onset.NEXT_DAY).episodes.size)
+    }
 }

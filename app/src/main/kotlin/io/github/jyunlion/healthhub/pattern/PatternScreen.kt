@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.pattern
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import io.github.jyunlion.healthhub.core.pattern.MEAL_WINDOW
 import io.github.jyunlion.healthhub.core.pattern.MIN_COMPARED_DAYS
 import io.github.jyunlion.healthhub.core.pattern.MealPattern
 import io.github.jyunlion.healthhub.core.pattern.NightAverage
+import io.github.jyunlion.healthhub.core.pattern.Onset
 import io.github.jyunlion.healthhub.core.trend.TrendPeriod
 import io.github.jyunlion.healthhub.journal.FactLine
 import io.github.jyunlion.healthhub.journal.dateText
@@ -52,6 +54,13 @@ import io.github.jyunlion.healthhub.ui.PageTitle
 import io.github.jyunlion.healthhub.ui.SectionTitle
 import java.time.LocalDate
 
+@get:StringRes
+private val Onset.label: Int
+    get() = when (this) {
+        Onset.SAME_DAY -> R.string.pattern_same_day
+        Onset.NEXT_DAY -> R.string.pattern_next_day
+    }
+
 private val periods = listOf(TrendPeriod.QUARTER, TrendPeriod.YEAR)
 
 @Composable
@@ -64,59 +73,46 @@ fun PatternScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
         item { PageTitle(stringResource(R.string.pattern_title), onBack) }
-        val (today, period, patterns) = state ?: return@LazyColumn
+        val (today, period, onset, patterns) = state ?: return@LazyColumn
         item {
-            PeriodFilter(period, viewModel::choose)
-            if (patterns.symptoms.size > 1) SymptomFilter(patterns, viewModel::choose)
+            Choices(periods, period, { it.label }, viewModel::choose)
+            if (patterns.symptoms.size > 1) {
+                Choices(listOf(null) + patterns.symptoms, patterns.symptom, { it?.label ?: R.string.history_all }, viewModel::choose)
+            }
             Intro(period, patterns)
         }
         if (patterns.episodes.isEmpty()) return@LazyColumn
         item { SectionTitle(stringResource(R.string.pattern_meals)) }
+        item { Choices(Onset.entries, onset, { it.label }, viewModel::choose) }
         item {
             Muted(
                 if (patterns.meals.isEmpty()) {
                     stringResource(R.string.pattern_meals_few, MIN_COMPARED_DAYS)
                 } else {
-                    stringResource(R.string.pattern_meals_rule)
+                    stringResource(if (onset == Onset.NEXT_DAY) R.string.pattern_meals_rule_next else R.string.pattern_meals_rule)
                 },
                 Modifier.padding(horizontal = 20.dp),
             )
         }
-        items(patterns.meals, key = { "meal-${it.name}" }) { MealComparison(it) }
-        item { SleepComparison(patterns) }
-        item { EnergyComparison(patterns) }
+        items(patterns.meals, key = { "meal-${it.name}" }) { MealComparison(it, onset) }
+        item { SleepComparison(patterns, onset) }
+        item { EnergyComparison(patterns, onset) }
         item { SectionTitle(stringResource(R.string.pattern_episodes, MEAL_WINDOW.toHours().toInt())) }
         items(patterns.episodes, key = { it.entry.id }) { EpisodeLine(it, today, onOpenDay) }
     }
 }
 
 @Composable
-private fun PeriodFilter(chosen: TrendPeriod, onChoose: (TrendPeriod) -> Unit) {
+private fun <T> Choices(options: List<T>, chosen: T, label: (T) -> Int, onChoose: (T) -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(horizontal = 20.dp),
     ) {
-        periods.forEach { period ->
+        options.forEach { option ->
             FilterChip(
-                selected = period == chosen,
-                onClick = { onChoose(period) },
-                label = { Text(stringResource(period.label)) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun SymptomFilter(patterns: DiscomfortPatterns, onChoose: (Symptom?) -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 20.dp),
-    ) {
-        (listOf(null) + patterns.symptoms).forEach { symptom ->
-            FilterChip(
-                selected = symptom == patterns.symptom,
-                onClick = { onChoose(symptom) },
-                label = { Text(stringResource(symptom?.label ?: R.string.history_all)) },
+                selected = option == chosen,
+                onClick = { onChoose(option) },
+                label = { Text(stringResource(label(option))) },
             )
         }
     }
@@ -142,27 +138,28 @@ private fun Intro(period: TrendPeriod, patterns: DiscomfortPatterns) {
 }
 
 @Composable
-private fun MealComparison(meal: MealPattern) {
+private fun MealComparison(meal: MealPattern, onset: Onset) {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
         Text(meal.name, style = MaterialTheme.typography.titleMedium)
-        FactLine(stringResource(R.string.pattern_eaten), meal.eaten.text(), meal.eaten.nights?.text())
-        FactLine(stringResource(R.string.pattern_not_eaten), meal.notEaten.text(), meal.notEaten.nights?.text())
+        FactLine(stringResource(R.string.pattern_eaten), meal.eaten.text(onset), meal.eaten.nights?.text())
+        FactLine(stringResource(R.string.pattern_not_eaten), meal.notEaten.text(onset), meal.notEaten.nights?.text())
     }
 }
 
 @Composable
-private fun DayGroup.text(): String = stringResource(R.string.pattern_days, days, withDiscomfort)
+private fun DayGroup.text(onset: Onset): String =
+    stringResource(if (onset == Onset.NEXT_DAY) R.string.pattern_days_next else R.string.pattern_days, days, withDiscomfort)
 
 @Composable
 private fun NightAverage.text(): String = stringResource(R.string.pattern_nights, asleep.text(), nights)
 
 @Composable
-private fun SleepComparison(patterns: DiscomfortPatterns) {
+private fun SleepComparison(patterns: DiscomfortPatterns, onset: Onset) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionTitle(stringResource(R.string.pattern_sleep))
+        SectionTitle(stringResource(if (onset == Onset.NEXT_DAY) R.string.pattern_sleep_next else R.string.pattern_sleep))
         val with = patterns.nightsWith
         val without = patterns.nightsWithout
         val lines = Modifier.padding(horizontal = 20.dp)
@@ -180,9 +177,9 @@ private fun EnergyAverage.text(): String =
     stringResource(R.string.pattern_energy_average, energyText(kcal, isEstimate), days)
 
 @Composable
-private fun EnergyComparison(patterns: DiscomfortPatterns) {
+private fun EnergyComparison(patterns: DiscomfortPatterns, onset: Onset) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionTitle(stringResource(R.string.pattern_energy))
+        SectionTitle(stringResource(if (onset == Onset.NEXT_DAY) R.string.pattern_energy_next else R.string.pattern_energy))
         val with = patterns.energyWith
         val without = patterns.energyWithout
         val lines = Modifier.padding(horizontal = 20.dp)
