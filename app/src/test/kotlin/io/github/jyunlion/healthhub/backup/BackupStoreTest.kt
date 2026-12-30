@@ -4,7 +4,6 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
-import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,7 +23,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -39,7 +38,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -57,7 +55,7 @@ class BackupStoreTest {
 
     private fun synced(name: String) = Room.databaseBuilder(context, SyncedDatabase::class.java, name).build()
 
-    private fun store(appVersion: Long = 5) = BackupStore(
+    private fun store(appVersion: Long = 5, dispatcher: CoroutineDispatcher = Dispatchers.Unconfined) = BackupStore(
         files,
         listOf(
             StoredDatabase("journal.db", { journal }, { journal(it.path) }),
@@ -66,7 +64,7 @@ class BackupStoreTest {
         appVersion,
         archive,
         { now },
-        Dispatchers.Unconfined,
+        dispatcher,
     )
 
     private fun entry(id: String) = EntryRules.quickEntry(id, EntryKind.CRAVING, now, ZoneId.of("Asia/Taipei"))
@@ -199,16 +197,11 @@ class BackupStoreTest {
     @Test
     fun `deleting stops the sources before clearing`() = runBlocking {
         fill()
-        val model = BackupViewModel(store(), FakeBackupDocuments(), exports) {
+        val model = BackupViewModel(store(dispatcher = Dispatchers.IO), FakeBackupDocuments(), exports) {
             RoomJournalRepository(journal.entries()).save(entry("written while stopping"))
         }
         model.confirmDelete()
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
-        while (model.step.value is BackupStep.Working && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idleFor(10, TimeUnit.MILLISECONDS)
-            Thread.sleep(10)
-        }
-        assertEquals(BackupStep.Restarting(RestartNotice.DELETED), model.step.value)
+        assertEquals(BackupStep.Restarting(RestartNotice.DELETED), model.step.first { it !is BackupStep.Working })
         assertEquals(emptyList<String>(), entries())
         assertEquals(null, RoomSyncedRepository(synced.synced()).latestWeight().first())
     }
