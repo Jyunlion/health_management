@@ -177,7 +177,8 @@ private fun Summary(state: TrendState, today: LocalDate) {
             Text(stringResource(R.string.trend_empty), style = MaterialTheme.typography.bodyLarge)
             return@Column
         }
-        val value = metric.valueText(total)
+        val complete = state.complete?.takeIf { it.summary != null && it.daysWithData < trend.daysWithData }
+        val value = metric.valueText(complete?.summary ?: total)
         val summaryText = when {
             metric.isTotal -> R.string.trend_total
             state.amounts != null -> R.string.trend_average_day
@@ -197,11 +198,8 @@ private fun Summary(state: TrendState, today: LocalDate) {
         ).joinToString("。")
         Text(summary, style = MaterialTheme.typography.titleMedium)
         Muted(coverage)
-        state.complete?.let { complete ->
-            val average = complete.summary
-            if (average != null && complete.daysWithData < trend.daysWithData) {
-                Muted(stringResource(R.string.trend_complete_days, complete.daysWithData, metric.valueText(average)))
-            }
+        if (complete != null) {
+            Muted(stringResource(R.string.trend_complete_days, complete.daysWithData, metric.valueText(total)))
         }
         trend.change?.let { Muted(it.text(today), Modifier.padding(top = 8.dp)) }
         val point = selected?.let(trend.points::getOrNull)

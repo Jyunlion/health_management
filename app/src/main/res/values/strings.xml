@@ -381,7 +381,7 @@
     <string name="trend_coverage_entries">%1$d 天中有 %2$d 天有記錄；沒記錄的日子不代表沒有發生</string>
     <string name="trend_coverage_meals">記錄的 %1$d 餐中有 %2$d 餐填了數字，只計算有填的餐，不含今天</string>
     <string name="trend_estimated">數字包含估計值</string>
-    <string name="trend_complete_days">其中 %1$d 天每餐都有填，平均每天 %2$s</string>
+    <string name="trend_complete_days">只算每餐都有填的 %1$d 天。連沒填完的日子一起算是 %2$s，會偏低</string>
     <string name="trend_only_today">目前只有今天的資料，過完今天才會算平均</string>
     <string name="trend_today">今天還沒結束，不算進平均</string>
     <string name="trend_missing">%1$d 餐沒填</string>
