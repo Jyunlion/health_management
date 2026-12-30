@@ -2,7 +2,7 @@
 
 - 日期：2026-12-30
 - 狀態：完成
-- PR：<PR>
+- PR：[#38](https://github.com/Jyunlion/health_management/pull/38)
 
 ## 目標
 在首頁看到已記錄的熱量、參考值與每日消耗，並以每週平均判斷，不靠單日數字。
