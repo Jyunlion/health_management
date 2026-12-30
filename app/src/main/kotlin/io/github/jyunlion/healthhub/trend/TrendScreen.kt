@@ -181,7 +181,9 @@ private fun Summary(state: TrendState, today: LocalDate) {
                 trend.period.days.toInt(),
                 trend.daysWithData,
             ),
-            state.amounts?.let { stringResource(R.string.trend_coverage_meals, it.meals, it.mealsWithAmount) },
+            state.finished?.takeIf { it.meals > 0 }?.let {
+                stringResource(R.string.trend_coverage_meals, it.meals, it.mealsWithAmount)
+            },
             state.amounts?.takeIf(MealAmounts::includesEstimate)?.let { stringResource(R.string.trend_estimated) },
         ).joinToString("。")
         Text(summary, style = MaterialTheme.typography.titleMedium)

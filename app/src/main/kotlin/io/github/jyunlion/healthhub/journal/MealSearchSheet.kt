@@ -42,6 +42,8 @@ import io.github.jyunlion.healthhub.core.journal.MealSet
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.named
 import io.github.jyunlion.healthhub.core.journal.searchMeals
+import java.time.Instant
+import java.time.ZonedDateTime
 import io.github.jyunlion.healthhub.core.journal.withKeywords
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,9 +51,10 @@ import io.github.jyunlion.healthhub.core.journal.withKeywords
 fun MealSearchSheet(
     meals: List<SavedMeal>,
     sets: List<MealSet>,
-    onLog: (SavedMeal) -> Unit,
-    onLogSeveral: (List<SavedMeal>) -> Unit,
-    onLogNamed: (String) -> Unit,
+    now: ZonedDateTime,
+    onLog: (SavedMeal, Instant?) -> Unit,
+    onLogSeveral: (List<SavedMeal>, Instant?) -> Unit,
+    onLogNamed: (String, Instant?) -> Unit,
     onEstimate: ((String) -> Unit)?,
     onAdd: (String) -> Unit,
     onEdit: (SavedMeal) -> Unit,
@@ -59,6 +62,8 @@ fun MealSearchSheet(
 ) {
     val keyword = rememberTextFieldState()
     var chosenNames by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var eatenAt by rememberSaveable { mutableStateOf<Instant?>(null) }
+    val inFuture = eatenAt?.isAfter(now.toInstant()) == true
     val chosen = chosenNames.mapNotNull(meals::named)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -85,9 +90,17 @@ fun MealSearchSheet(
                         label = { Text(stringResource(R.string.meals_keyword)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    val at = eatenAt
+                    if (at == null) {
+                        OutlinedButton(onClick = { eatenAt = now.toInstant() }) {
+                            Text(stringResource(R.string.meals_time_now))
+                        }
+                    } else {
+                        TimeField(at, now.zone, inFuture) { eatenAt = it }
+                    }
                     if (chosen.isNotEmpty()) {
                         Text(chosen.joinToString("、", transform = SavedMeal::name))
-                        Button(onClick = { onLogSeveral(chosen) }) {
+                        Button(onClick = { onLogSeveral(chosen, eatenAt) }, enabled = !inFuture) {
                             Text(stringResource(R.string.meals_log_chosen, chosen.size))
                         }
                     }
@@ -104,18 +117,19 @@ fun MealSearchSheet(
             if (chosen.isEmpty()) {
                 val usual = sets.withKeywords(typed)
                 if (usual.isNotEmpty()) item { SetsHeading() }
-                items(usual, key = MealSet::names) { set -> MealSetLine(set) { onLogSeveral(set.meals) } }
+                items(usual, key = MealSet::names) { set -> MealSetLine(set, canLog = !inFuture) { onLogSeveral(set.meals, eatenAt) } }
             }
             items(found, key = SavedMeal::name) { meal ->
                 SavedMealLine(
                     meal = meal,
                     isChosen = meal.name in chosenNames,
                     onChoose = { chosenNames = if (it) chosenNames + meal.name else chosenNames - meal.name },
-                    onLog = onLog,
+                    canLog = !inFuture,
+                    onLog = { onLog(it, eatenAt) },
                     onEdit = onEdit,
                 )
             }
-            item { NewMealButtons(typed, meals.named(typed) != null, onLogNamed, onEstimate, onAdd) }
+            item { NewMealButtons(typed, meals.named(typed) != null, !inFuture, { onLogNamed(it, eatenAt) }, onEstimate, onAdd) }
         }
     }
 }
@@ -133,13 +147,13 @@ private fun SetsHeading() {
 }
 
 @Composable
-private fun MealSetLine(set: MealSet, onLog: () -> Unit) {
+private fun MealSetLine(set: MealSet, canLog: Boolean, onLog: () -> Unit) {
     val label = stringResource(R.string.meals_log_chosen, set.meals.size)
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = label, role = Role.Button, onClick = onLog)
+            .clickable(enabled = canLog, onClickLabel = label, role = Role.Button, onClick = onLog)
             .heightIn(min = 56.dp)
             .padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
@@ -158,6 +172,7 @@ private fun MealSetLine(set: MealSet, onLog: () -> Unit) {
 private fun NewMealButtons(
     typed: String,
     isSaved: Boolean,
+    canLog: Boolean,
     onLogNamed: (String) -> Unit,
     onEstimate: ((String) -> Unit)?,
     onAdd: (String) -> Unit,
@@ -175,7 +190,7 @@ private fun NewMealButtons(
             }
         }
         if (typed.isNotEmpty() && !isSaved) {
-            OutlinedButton(onClick = { onLogNamed(typed) }) {
+            OutlinedButton(onClick = { onLogNamed(typed) }, enabled = canLog) {
                 Text(stringResource(R.string.meals_log_named, typed))
             }
         }
@@ -187,6 +202,7 @@ private fun NewMealButtons(
 private fun SavedMealLine(
     meal: SavedMeal,
     isChosen: Boolean,
+    canLog: Boolean,
     onChoose: (Boolean) -> Unit,
     onLog: (SavedMeal) -> Unit,
     onEdit: (SavedMeal) -> Unit,
@@ -201,7 +217,7 @@ private fun SavedMealLine(
                 .padding(start = 8.dp)
                 .semantics { contentDescription = choose },
         )
-        Surface(onClick = { onLog(meal) }, color = Color.Transparent, modifier = Modifier.weight(1f)) {
+        Surface(onClick = { onLog(meal) }, enabled = canLog, color = Color.Transparent, modifier = Modifier.weight(1f)) {
             Column(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier

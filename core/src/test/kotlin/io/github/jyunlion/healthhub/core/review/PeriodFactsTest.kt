@@ -62,8 +62,11 @@ class PeriodFactsTest {
         val days = listOf(monday to 8_000, tuesday to 500, monday.minusDays(1) to 1)
             .map { (date, steps) -> SyncedDay(date, steps = Sourced(Source.GARMIN, steps)) }
         val facts = periodFacts(week, tuesday, entries, days, emptyList())
-        assertEquals(DayAverage(600.0, 1), facts.energy)
+        assertNull(facts.energy)
         assertEquals(1, facts.mealsWithoutEnergy)
+        val nextDay = periodFacts(week, tuesday.plusDays(1), entries, days, emptyList())
+        assertEquals(DayAverage(100.0, 1), nextDay.energy)
+        assertEquals(1, nextDay.mealsWithoutEnergy)
         assertEquals(DayAverage(8_000.0, 1), facts.steps)
         assertEquals(2, facts.loggedDays)
         assertEquals(3, facts.counts[EntryKind.MEAL])

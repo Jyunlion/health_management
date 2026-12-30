@@ -33,6 +33,7 @@ import io.github.jyunlion.healthhub.weight.WeightRepository
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -111,8 +112,8 @@ data class MealEditorState(
 )
 
 sealed interface JournalMessage {
-    data class Logged(val entry: Entry) : JournalMessage
-    data class LoggedMeals(val entries: List<Entry>) : JournalMessage
+    data class Logged(val entry: Entry, val isToday: Boolean = true) : JournalMessage
+    data class LoggedMeals(val entries: List<Entry>, val isToday: Boolean = true) : JournalMessage
     data class Deleted(val entry: Entry) : JournalMessage
     data class Saved(val entry: Entry, val isToday: Boolean) : JournalMessage
     data class MealSaved(val meal: SavedMeal) : JournalMessage
@@ -222,17 +223,29 @@ class JournalViewModel(
         log(EntryRules.entryNow(newId(), meal.copy(slot = currentSlot()), now(), zone()))
     }
 
-    fun logSaved(meal: SavedMeal) = logAgain(meal.toDetail(currentSlot()))
+    fun logSaved(meal: SavedMeal, at: Instant? = null) = log(mealAt(at, meal::toDetail))
 
-    fun logSaved(meals: List<SavedMeal>) {
-        val at = now()
-        val entries = meals.map { EntryRules.entryNow(newId(), it.toDetail(currentSlot()), at, zone()) }
+    fun logSaved(meals: List<SavedMeal>, at: Instant? = null) {
+        val eatenAt = at ?: now()
+        val entries = meals.map { mealAt(eatenAt, it::toDetail) }
         lastLogged = null
         refreshDate()
-        write(JournalMessage.LoggedMeals(entries)) { repository.saveAll(entries) }
+        write(JournalMessage.LoggedMeals(entries, isToday = entries.all { it.date == currentDate() })) {
+            repository.saveAll(entries)
+        }
     }
 
-    fun logNamed(name: String) = logAgain(EntryDetail.Meal(currentSlot(), name.trim().take(EntryRules.MAX_NAME_LENGTH)))
+    fun logNamed(name: String, at: Instant? = null) =
+        log(mealAt(at) { EntryDetail.Meal(it, name.trim().take(EntryRules.MAX_NAME_LENGTH)) })
+
+    fun clock(): ZonedDateTime = now().atZone(zone())
+
+    private fun mealAt(at: Instant?, detail: (MealSlot) -> EntryDetail.Meal): Entry {
+        val created = clock()
+        val eaten = at?.atZone(created.zone) ?: created
+        return EntryRules.entryNow(newId(), detail(EntryRules.mealSlotAt(eaten.toLocalTime())), created.toInstant(), created.zone)
+            .copy(occurredAt = eaten.toInstant())
+    }
 
     fun addMeal(name: String) {
         _message.value = null
@@ -288,7 +301,7 @@ class JournalViewModel(
         if (EntryRules.isAccidentalRepeat(lastLogged, entry)) return
         lastLogged = entry
         refreshDate()
-        write(JournalMessage.Logged(entry), onFailed = { lastLogged = null }) { repository.save(entry) }
+        write(JournalMessage.Logged(entry, isToday = entry.date == currentDate()), onFailed = { lastLogged = null }) { repository.save(entry) }
     }
 
     fun edit(entry: Entry) {
@@ -335,7 +348,7 @@ class JournalViewModel(
         val saved = editor.draft.copy(updatedAt = now())
         refreshDate()
         val message = if (editor.isNew) {
-            JournalMessage.Logged(saved)
+            JournalMessage.Logged(saved, isToday = saved.date == currentDate())
         } else {
             JournalMessage.Saved(saved, isToday = saved.date == currentDate())
         }

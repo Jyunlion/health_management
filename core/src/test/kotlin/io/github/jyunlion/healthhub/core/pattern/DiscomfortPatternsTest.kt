@@ -50,10 +50,15 @@ class DiscomfortPatternsTest {
     }
 
     @Test
-    fun `discomfort before the meal or long after it is not counted as following it`() {
-        val entries = (1L..3).map { meal(it, "茶", hour = 12) } + (4L..6).map { meal(it, "湯") } +
-            listOf(discomfort(1, 11), discomfort(2, 21), discomfort(3, 20))
-        assertEquals(1, patterns(entries).meals.first { it.name == "茶" }.eaten.withDiscomfort)
+    fun `both groups count every day with discomfort and nights belong to the day before`() {
+        val entries = (1L..3).map { meal(it, "茶", hour = 8) } + (4L..6).map { meal(it, "湯") } +
+            listOf(discomfort(1, 7), discomfort(2, 21), discomfort(3, 20), discomfort(4, 2), discomfort(4, 20))
+        val found = patterns(entries).meals
+        assertEquals(listOf(3, 2), found.first { it.name == "茶" }.let { listOf(it.eaten.withDiscomfort, it.notEaten.withDiscomfort) })
+        assertEquals(setOf(5), found.map { it.eaten.withDiscomfort + it.notEaten.withDiscomfort }.toSet())
+        val lateOnly = patterns(entries.filter { it.detail !is EntryDetail.Discomfort } + discomfort(4, 2)).meals
+        assertEquals(0, lateOnly.first { it.name == "茶" }.eaten.withDiscomfort)
+        assertEquals(1, lateOnly.first { it.name == "湯" }.eaten.withDiscomfort)
     }
 
     @Test

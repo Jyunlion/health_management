@@ -69,8 +69,15 @@ fun PatternScreen(
         }
         if (patterns.episodes.isEmpty()) return@LazyColumn
         item { SectionTitle(stringResource(R.string.pattern_meals)) }
-        if (patterns.meals.isEmpty()) {
-            item { Muted(stringResource(R.string.pattern_meals_few, MIN_COMPARED_DAYS), Modifier.padding(horizontal = 20.dp)) }
+        item {
+            Muted(
+                if (patterns.meals.isEmpty()) {
+                    stringResource(R.string.pattern_meals_few, MIN_COMPARED_DAYS)
+                } else {
+                    stringResource(R.string.pattern_meals_rule)
+                },
+                Modifier.padding(horizontal = 20.dp),
+            )
         }
         items(patterns.meals, key = { "meal-${it.name}" }) { MealComparison(it) }
         item { SleepComparison(patterns) }

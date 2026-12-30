@@ -51,7 +51,7 @@ fun discomfortPatterns(
         .sortedByDescending(Entry::occurredAt)
     val meals = entries.filter { it.detail is EntryDetail.Meal }.sortedBy(Entry::occurredAt)
     val days = meals.map(Entry::date).toSet() - today
-    val daysWith = chosen.map(Entry::date).toSet()
+    val daysWith = chosen.map { it.discomfortDay }.toSet()
     val energies = meals.filter { it.date in days }.groupBy(Entry::date)
         .mapValues { (_, eaten) -> dayEnergy(eaten) }
         .filterValues { it.mealsWithoutEnergy == 0 }
@@ -60,23 +60,22 @@ fun discomfortPatterns(
         symptoms = discomforts.flatMap { (it.detail as EntryDetail.Discomfort).symptoms }.distinct().sorted(),
         recordedDays = days.size,
         episodes = chosen.map { episode ->
-            Episode(episode, meals.filter { it.isBefore(episode) }, sleep[episode.nightAfter()])
+            Episode(episode, meals.filter { it.isBefore(episode) }, sleep[episode.discomfortDay.plusDays(1)])
         },
         nightsWith = nightAverage(days.filter { it in daysWith }, sleep),
         nightsWithout = nightAverage(days.filter { it !in daysWith }, sleep),
         energyWith = energyAverage(energies.filterKeys { it in daysWith }.values),
         energyWithout = energyAverage(energies.filterKeys { it !in daysWith }.values),
-        meals = mealPatterns(meals, chosen, days, sleep),
+        meals = mealPatterns(meals, daysWith, days, sleep),
     )
 }
 
 private fun mealPatterns(
     meals: List<Entry>,
-    discomforts: List<Entry>,
+    daysWith: Set<LocalDate>,
     days: Set<LocalDate>,
     sleep: Map<LocalDate, Duration>,
 ): List<MealPattern> {
-    val daysWith = discomforts.map(Entry::date).toSet()
     return meals
         .filter { it.date in days && it.mealName.isNotBlank() }
         .groupBy { searchable(it.mealName) }
@@ -85,10 +84,9 @@ private fun mealPatterns(
             val eatenDays = eaten.map(Entry::date).toSet()
             val otherDays = days - eatenDays
             if (eatenDays.size < MIN_COMPARED_DAYS || otherDays.size < MIN_COMPARED_DAYS) return@mapNotNull null
-            val followed = eaten.filter { meal -> discomforts.any(meal::isBefore) }.map(Entry::date).toSet()
             MealPattern(
                 name = eaten.last().mealName.trim(),
-                eaten = DayGroup(eatenDays.size, followed.size, nightAverage(eatenDays, sleep)),
+                eaten = DayGroup(eatenDays.size, eatenDays.count { it in daysWith }, nightAverage(eatenDays, sleep)),
                 notEaten = DayGroup(otherDays.size, otherDays.count { it in daysWith }, nightAverage(otherDays, sleep)),
             )
         }
@@ -106,8 +104,8 @@ private val Entry.mealName: String get() = (detail as? EntryDetail.Meal)?.name.o
 private fun Entry.isBefore(discomfort: Entry): Boolean =
     occurredAt <= discomfort.occurredAt && Duration.between(occurredAt, discomfort.occurredAt) <= MEAL_WINDOW
 
-private fun Entry.nightAfter(): LocalDate =
-    if (occurredAt.atZone(zone).hour < NIGHT_ENDS_AT_HOUR) date else date.plusDays(1)
+private val Entry.discomfortDay: LocalDate
+    get() = if (occurredAt.atZone(zone).hour < NIGHT_ENDS_AT_HOUR) date.minusDays(1) else date
 
 private fun nightAverage(days: Collection<LocalDate>, sleep: Map<LocalDate, Duration>): NightAverage? {
     val nights = days.mapNotNull { sleep[it.plusDays(1)] }
