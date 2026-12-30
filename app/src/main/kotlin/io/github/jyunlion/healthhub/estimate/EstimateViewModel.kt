@@ -19,7 +19,7 @@ data class EstimateSetup(
 )
 
 sealed interface EstimateStep {
-    data class Describing(val text: String) : EstimateStep
+    data class Describing(val text: String, val hasPhoto: Boolean = false) : EstimateStep
     data class Working(val readsLabel: Boolean = false) : EstimateStep
     data class Failed(val error: EstimateError, val canRetry: Boolean) : EstimateStep
     data class Done(val estimate: MealEstimate) : EstimateStep
@@ -38,6 +38,7 @@ class EstimateViewModel(
     val step: StateFlow<EstimateStep?> = _step.asStateFlow()
 
     private var lastInput: MealInput? = null
+    private var estimated: MealInput? = null
     private var unlabeled: ScannedProduct? = null
     private var work: Job? = null
 
@@ -58,6 +59,7 @@ class EstimateViewModel(
 
     fun stop() {
         cancel()
+        forget()
         viewModelScope.launch {
             keys.clear()
             _setup.value = EstimateSetup(ready = false)
@@ -76,11 +78,22 @@ class EstimateViewModel(
     fun describe(text: String = "") {
         work?.cancel()
         unlabeled = null
+        estimated = null
         _step.value = EstimateStep.Describing(text)
     }
 
+    fun refine(name: String) {
+        val input = estimated
+        if (input == null) describe(name) else _step.value = EstimateStep.Describing(input.text.ifEmpty { name }, input.photo != null)
+    }
+
+    fun forget() {
+        estimated = null
+    }
+
     fun estimateText(text: String) {
-        run { MealInput(text.trim()) }
+        val photo = estimated?.photo?.takeIf { (_step.value as? EstimateStep.Describing)?.hasPhoto == true }
+        run { MealInput(text.trim(), photo) }
     }
 
     fun estimatePhoto(photo: Uri) {
@@ -117,6 +130,7 @@ class EstimateViewModel(
             _step.value = when (result) {
                 is EstimateResult.Estimated -> {
                     lastInput = null
+                    estimated = read
                     EstimateStep.Done(result.estimate)
                 }
                 is EstimateResult.LabelRead -> {

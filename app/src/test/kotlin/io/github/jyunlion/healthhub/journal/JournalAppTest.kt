@@ -39,6 +39,7 @@ import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.estimate.EstimateError
 import io.github.jyunlion.healthhub.estimate.EstimateResult
+import io.github.jyunlion.healthhub.estimate.EstimateStep
 import io.github.jyunlion.healthhub.estimate.FakeEstimator
 import io.github.jyunlion.healthhub.estimate.estimatesWith
 import io.github.jyunlion.healthhub.estimate.sampleEstimate
@@ -874,7 +875,7 @@ class JournalAppTest {
         compose.onNodeWithText("掃過的商品，以下是上次存的一份。").assertExists()
         save()
         compose.waitForIdle()
-        assertEquals(listOf(675, 675), loggedMeals().map { it.energy?.kcal })
+        assertEquals(listOf(675, 338, 675), loggedMeals().map { it.energy?.kcal })
         assertEquals(listOf(barcode), lookup.asked)
     }
 
@@ -897,6 +898,28 @@ class JournalAppTest {
         assertEquals(listOf("測試飲料" to Energy(0, EnergyBasis.LABEL)), loggedMeals().map { it.name to it.energy })
         assertEquals(barcode, repository.meals.value.getValue("測試飲料").barcode)
         assertEquals(emptyList<String>(), lookup.asked)
+    }
+
+    @Test
+    fun `an estimate can be refined with the same photo and a description`() {
+        estimates = estimatesWith(estimator, FakeApiKeyStore("good"))
+        estimator.results += EstimateResult.Estimated(sampleEstimate)
+        estimator.results += EstimateResult.Estimated(sampleEstimate.copy(kcal = 480))
+        launch()
+        compose.waitForIdle()
+        compose.runOnIdle { estimates.estimatePhoto(Uri.parse("file:///ok")) }
+        compose.waitForIdle()
+        compose.onNodeWithText("補充食材或份量再估一次").performScrollTo().performClick()
+        compose.onNodeWithText("剛才的照片", substring = true).assertExists()
+        compose.onNode(hasSetTextAction() and hasText("餐點與份量")).performTextReplacement("麵只吃一半")
+        tap("估算")
+        compose.waitForIdle()
+        assertEquals(listOf("" to true, "麵只吃一半" to true), estimator.inputs.map { it.text to (it.photo != null) })
+        save()
+        compose.waitForIdle()
+        assertEquals(480, loggedMeals().single().energy?.kcal)
+        compose.runOnIdle { estimates.refine("湯") }
+        assertEquals(EstimateStep.Describing("湯"), estimates.step.value)
     }
 
     @Test
