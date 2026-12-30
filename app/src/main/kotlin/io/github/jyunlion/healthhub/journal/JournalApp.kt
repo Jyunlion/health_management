@@ -98,6 +98,8 @@ fun JournalApp(
         }
         estimates.cancel()
     }
+    val isEditing = editor != null
+    LaunchedEffect(isEditing) { if (!isEditing) estimates.forget() }
     LaunchedEffect(scanStep) {
         val done = scanStep as? ScanStep.Done ?: return@LaunchedEffect
         viewModel.review(done.product)
@@ -181,6 +183,7 @@ fun JournalApp(
             savedMeals = savedMeals,
             saveFailed = message == JournalMessage.Failed,
             onEstimate = if (canEstimate) estimates::describe else null,
+            onRefine = if (canEstimate) estimates::refine else null,
             onChange = viewModel::change,
             onServing = viewModel::changeServing,
             onSave = viewModel::saveEdit,

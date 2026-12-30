@@ -76,6 +76,7 @@ fun EntryEditor(
     savedMeals: List<SavedMeal>,
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
+    onRefine: ((String) -> Unit)?,
     onChange: (Entry) -> Unit,
     onServing: (EntryDetail.Meal) -> Unit,
     onSave: () -> Unit,
@@ -89,7 +90,7 @@ fun EntryEditor(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        EntryForm(state, meals, savedMeals, saveFailed, onEstimate, onChange, onServing, onSave, onDelete)
+        EntryForm(state, meals, savedMeals, saveFailed, onEstimate, onRefine, onChange, onServing, onSave, onDelete)
     }
 }
 
@@ -100,6 +101,7 @@ fun EntryForm(
     savedMeals: List<SavedMeal>,
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
+    onRefine: ((String) -> Unit)?,
     onChange: (Entry) -> Unit,
     onServing: (EntryDetail.Meal) -> Unit,
     onSave: () -> Unit,
@@ -123,7 +125,7 @@ fun EntryForm(
         }
         when (val detail = draft.detail) {
             is EntryDetail.Meal -> {
-                state.estimate?.let { EstimateNote(it) }
+                state.estimate?.let { EstimateNote(it, onRefine?.let { refine -> { refine(detail.name) } }) }
                 val serving = state.serving ?: detail
                 state.product?.let { product -> ProductNote(product, serving, onServing) }
                 MealFields(state, serving, detail, meals, savedMeals, onEstimate, onServing)
@@ -184,7 +186,7 @@ fun EntryForm(
 }
 
 @Composable
-private fun EstimateNote(estimate: MealEstimate) {
+private fun EstimateNote(estimate: MealEstimate, onRefine: (() -> Unit)?) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         shape = MaterialTheme.shapes.small,
@@ -204,6 +206,9 @@ private fun EstimateNote(estimate: MealEstimate) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onRefine != null) {
+                OutlinedButton(onClick = onRefine) { Text(stringResource(R.string.estimate_refine)) }
+            }
         }
     }
 }

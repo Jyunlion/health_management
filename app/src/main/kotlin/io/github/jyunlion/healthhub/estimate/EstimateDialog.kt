@@ -52,7 +52,7 @@ fun EstimateDialog(
     onCancel: () -> Unit,
 ) {
     when (step) {
-        is EstimateStep.Describing -> DescribeDialog(step.text, onEstimate, onTakePhoto, onPickPhoto, onCancel)
+        is EstimateStep.Describing -> DescribeDialog(step, onEstimate, onTakePhoto, onPickPhoto, onCancel)
         is EstimateStep.Working -> AlertDialog(
             onDismissRequest = {},
             title = {
@@ -86,16 +86,16 @@ fun EstimateDialog(
 
 @Composable
 private fun DescribeDialog(
-    initialText: String,
+    step: EstimateStep.Describing,
     onEstimate: (String) -> Unit,
     onTakePhoto: (String) -> Unit,
     onPickPhoto: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
-    val text = rememberTextFieldState(initialText)
+    val text = rememberTextFieldState(step.text)
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.estimate_title)) },
+        title = { Text(stringResource(if (step.hasPhoto) R.string.estimate_refine_title else R.string.estimate_title)) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -108,15 +108,20 @@ private fun DescribeDialog(
                     supportingText = { Text(stringResource(R.string.estimate_text_example)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { onTakePhoto(text.text.toString()) }) {
-                        Text(stringResource(R.string.estimate_take_photo))
-                    }
-                    OutlinedButton(onClick = { onPickPhoto(text.text.toString()) }) {
-                        Text(stringResource(R.string.estimate_pick_photo))
+                if (!step.hasPhoto) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { onTakePhoto(text.text.toString()) }) {
+                            Text(stringResource(R.string.estimate_take_photo))
+                        }
+                        OutlinedButton(onClick = { onPickPhoto(text.text.toString()) }) {
+                            Text(stringResource(R.string.estimate_pick_photo))
+                        }
                     }
                 }
-                Text(stringResource(R.string.estimate_sent), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = stringResource(if (step.hasPhoto) R.string.estimate_sent_again else R.string.estimate_sent),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         },
         confirmButton = {

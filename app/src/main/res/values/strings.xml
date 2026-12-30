@@ -317,7 +317,7 @@
     <string name="estimate_heading">AI 估算餐點</string>
     <string name="estimate_intro">拍照或打一句話，由 Claude 估算熱量與營養素。結果只是估計，你確認後才會存。</string>
     <string name="estimate_set_up">設定 AI 估算</string>
-    <string name="estimate_data">只有你按下估算時，才會把那一餐的照片或文字傳給 Anthropic，其他紀錄都不會傳。照片會先縮小並移除拍攝地點，這支 APP 不保存照片。\n\nAnthropic 一般最多保存 30 天，違反使用政策的內容可能更久；未經你同意不會用來訓練模型。\n\n費用由你的 Claude API 額度支付，每次大約 0.01 美元。隨時可以停用，停用後手機裡的金鑰會刪除。</string>
+    <string name="estimate_data">只有你按下估算時，才會把那一餐的照片或文字傳給 Anthropic，其他紀錄都不會傳。照片會先縮小並移除拍攝地點，這支 APP 不保存照片，關閉編輯畫面後就丟掉。\n\nAnthropic 一般最多保存 30 天，違反使用政策的內容可能更久；未經你同意不會用來訓練模型。\n\n費用由你的 Claude API 額度支付，每次大約 0.01 美元。隨時可以停用，停用後手機裡的金鑰會刪除。</string>
     <string name="estimate_retention_page">查看 Anthropic 的資料保存說明</string>
     <string name="estimate_open_page">到 Claude Console 建立金鑰</string>
     <string name="estimate_steps">1. 登入 Claude Console，沒有帳號要先註冊。\n2. 確認帳號裡有 API 額度；部分訂閱方案有附，也可以儲值。\n3. 建立一組金鑰並複製，貼到下面。</string>
@@ -330,10 +330,13 @@
     <string name="estimate_from_editor">用 AI 估算</string>
     <string name="estimate_title">吃了什麼？</string>
     <string name="estimate_text">餐點與份量</string>
-    <string name="estimate_text_example">例如：一碗牛肉麵，湯沒喝完</string>
+    <string name="estimate_text_example">例如：雞腿便當，飯吃一半，配菜是炒高麗菜和滷蛋。寫出主要食材與份量，估算會更準</string>
     <string name="estimate_take_photo">拍照</string>
     <string name="estimate_pick_photo">選照片</string>
     <string name="estimate_sent">按下後，這段文字或照片會傳給 Anthropic 的 Claude。</string>
+    <string name="estimate_refine">補充食材或份量再估一次</string>
+    <string name="estimate_refine_title">補充食材或份量</string>
+    <string name="estimate_sent_again">按下後，剛才的照片和這段文字會再傳一次給 Anthropic 的 Claude。</string>
     <string name="estimate_run">估算</string>
     <string name="estimate_reading_label">正在讀取營養標示…</string>
     <string name="estimate_error_not_label">讀不到營養標示。請靠近一點、避開反光再拍，或自己填寫</string>
@@ -343,7 +346,7 @@
     <string name="estimate_retry">再試一次</string>
     <string name="estimate_range">AI 估計：大約 %1$d 到 %2$d 大卡</string>
     <string name="estimate_no_range">以下是 AI 的估計</string>
-    <string name="estimate_check">估計可能有明顯誤差，請確認或修改後再儲存。</string>
+    <string name="estimate_check">估計可能有明顯誤差，蛋白質常常偏低。請確認或修改後再儲存。</string>
     <string name="estimate_error_offline">連不上 Claude，請檢查網路後再試一次</string>
     <string name="estimate_error_key">Claude 不接受這組金鑰，請到設定重新輸入</string>
     <string name="estimate_error_credit">Claude API 額度不足或已用完，可到 Claude Console 查看。你仍然可以自己填寫</string>
