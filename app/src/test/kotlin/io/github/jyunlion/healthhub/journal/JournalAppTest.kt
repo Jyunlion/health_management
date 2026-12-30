@@ -483,6 +483,7 @@ class JournalAppTest {
         compose.onNode(hasText("半份") and hasClickAction()).performScrollTo().performClick()
         compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("午餐、350 大卡、半份"))
         compose.onNodeWithText("午餐、350 大卡、半份").assertExists()
         assertEquals(700, repository.meals.value.getValue("便當").energy?.kcal)
     }
@@ -737,9 +738,13 @@ class JournalAppTest {
         tap("看後一週")
         compose.waitForIdle()
         compose.onNodeWithText("3 月 9 日（一） 到 3 月 15 日（日）").assertIsDisplayed()
-        compose.onNode(hasText("嘴饞") and hasText("沒有記錄") and hasText("前一週：1 次")).assertIsDisplayed()
-        compose.onNode(hasText("熱量") and hasText("平均每天 700 大卡（只算每一樣都有填的 1 天）") and hasText("前一週：沒有資料")).assertIsDisplayed()
         compose.onNodeWithText("這週還沒過完", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("3 月 9 日（一），1 筆紀錄").assertExists()
+        compose.onNodeWithContentDescription("3 月 10 日（二），沒有記錄").assertExists()
+        compose.onNodeWithContentDescription("3 月 11 日（三），還沒到").assertExists()
+        compose.onNode(hasText("嘴饞") and hasText("沒有記錄") and hasText("前一週：1 次")).assertIsDisplayed()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("平均每天 700 大卡（只算每一樣都有填的 1 天）"))
+        compose.onNode(hasText("熱量") and hasText("平均每天 700 大卡（只算每一樣都有填的 1 天）") and hasText("前一週：沒有資料")).assertIsDisplayed()
     }
 
     @Test
@@ -759,8 +764,9 @@ class JournalAppTest {
         cravings(5, 3)
         compose.waitForIdle()
         compose.onNodeWithText("其中有記錄的 4 週", substring = true).assertIsDisplayed()
-        compose.onNode(hasText("嘴饞") and hasText("平常：每週 1.5 次")).assertIsDisplayed()
-        compose.onNode(hasText("不舒服") and hasText("平常：沒有記錄")).assertExists()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("平常：沒有記錄", substring = true))
+        compose.onNode(hasText("嘴饞") and hasText("平常：每週 1.5 次", substring = true)).assertExists()
+        compose.onNode(hasText("不舒服") and hasText("平常：沒有記錄", substring = true)).assertExists()
         val steps = { month: Int, count: Int ->
             (2..4).associate { day ->
                 val date = LocalDate.of(2026, month, day)
@@ -770,7 +776,7 @@ class JournalAppTest {
         synced.days.value = steps(3, 8_040) + steps(2, 7_000)
         compose.waitForIdle()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("步數"))
-        compose.onNode(hasText("步數") and hasText("比平常多 1,000 步")).assertExists()
+        compose.onNode(hasText("步數") and hasText("比平常多 1,000 步", substring = true)).assertExists()
     }
 
     @Test

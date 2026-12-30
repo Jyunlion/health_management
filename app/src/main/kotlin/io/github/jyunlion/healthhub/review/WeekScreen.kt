@@ -1,11 +1,9 @@
 package io.github.jyunlion.healthhub.review
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
@@ -15,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
@@ -23,8 +20,13 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.review.MIN_USUAL_WEEKS
 import io.github.jyunlion.healthhub.core.review.PeriodFacts
 import io.github.jyunlion.healthhub.core.review.USUAL_WEEKS
+import io.github.jyunlion.healthhub.journal.color
 import io.github.jyunlion.healthhub.journal.dateText
+import io.github.jyunlion.healthhub.journal.icon
 import io.github.jyunlion.healthhub.journal.label
+import io.github.jyunlion.healthhub.ui.Fact
+import io.github.jyunlion.healthhub.ui.FactCards
+import io.github.jyunlion.healthhub.ui.FactMark
 import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.PageTitle
 import io.github.jyunlion.healthhub.ui.SectionTitle
@@ -36,25 +38,52 @@ fun WeekScreen(viewModel: ReviewViewModel, onBack: () -> Unit, modifier: Modifie
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
         item { PageTitle(stringResource(R.string.week_title), onBack) }
         val shown = state ?: return@LazyColumn
+        val sides = Modifier.padding(horizontal = 20.dp)
         item { WeekChoice(shown, viewModel::moveWeek) }
+        item { WeekBands(shown, sides.padding(top = 4.dp)) }
         item { SectionTitle(stringResource(R.string.week_entries)) }
-        item {
-            val usual = shown.usual?.let { stringResource(R.string.week_usual_days, it.loggedDays) }
-            Compared(stringResource(R.string.week_logged_days), shown, usual) { loggedDaysText() }
-        }
-        items(EntryKind.entries.size) { index ->
-            val kind = EntryKind.entries[index]
-            val usual = shown.usual?.countText(kind)
-            Compared(stringResource(kind.label), shown, usual) { countText(kind) }
-        }
+        item { FactCards(shown.entryFacts(), sides.padding(top = 6.dp)) }
         item { SectionTitle(stringResource(R.string.week_numbers)) }
-        item { Compared(stringResource(R.string.sleep_label), shown, shown.usual?.facts?.sleepText(), shown.sleepDifference()) { sleepText() } }
-        item { Compared(stringResource(R.string.steps_label), shown, shown.usual?.facts?.stepsText(), shown.stepsDifference()) { stepsText() } }
-        item { Compared(stringResource(R.string.energy_label), shown, shown.usual?.facts?.energyAverageText(), shown.energyDifference()) { energyAverageText() } }
-        item { Compared(stringResource(R.string.burned_label), shown, shown.usual?.facts?.burnedText()) { burnedText() } }
-        item { Compared(stringResource(R.string.weight_label), shown, null) { lastWeightText(shown.today) } }
+        item { FactCards(shown.numberFacts(), sides.padding(top = 6.dp)) }
     }
 }
+
+@Composable
+private fun WeekState.entryFacts(): List<Fact> {
+    val logged = compared(
+        label = stringResource(R.string.week_logged_days),
+        usual = usual?.let { stringResource(R.string.week_usual_days, it.loggedDays) },
+    ) { loggedDaysText() }
+    return EntryKind.entries.map { kind ->
+        compared(stringResource(kind.label), usual?.countText(kind)) { countText(kind) }
+            .copy(mark = FactMark(kind.icon, kind.color))
+    } + logged.copy(isWide = true)
+}
+
+@Composable
+private fun WeekState.numberFacts(): List<Fact> = listOf(
+    compared(stringResource(R.string.sleep_label), usual?.facts?.sleepText(), sleepDifference()) { sleepText() },
+    compared(stringResource(R.string.steps_label), usual?.facts?.stepsText(), stepsDifference()) { stepsText() },
+    compared(stringResource(R.string.energy_label), usual?.facts?.energyAverageText(), energyDifference()) { energyAverageText() },
+    compared(stringResource(R.string.burned_label), usual?.facts?.burnedText()) { burnedText() },
+    compared(stringResource(R.string.weight_label), null) { lastWeightText(today) },
+).map { it.copy(isWide = true) }
+
+@Composable
+private fun WeekState.compared(
+    label: String,
+    usual: String?,
+    difference: String? = null,
+    text: @Composable PeriodFacts.() -> String,
+): Fact = Fact(
+    label = label,
+    value = week.text(),
+    note = listOfNotNull(
+        stringResource(R.string.week_before, before.text()),
+        usual?.let { stringResource(R.string.week_usual, it) },
+        difference,
+    ).joinToString("\n"),
+)
 
 @Composable
 private fun WeekChoice(state: WeekState, onMove: (Long) -> Unit) {
@@ -73,37 +102,5 @@ private fun WeekChoice(state: WeekState, onMove: (Long) -> Unit) {
 }
 
 @Composable
-private fun Compared(
-    label: String,
-    state: WeekState,
-    usual: String?,
-    difference: String? = null,
-    text: @Composable PeriodFacts.() -> String,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {}
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(LABEL_SHARE),
-        )
-        Column(Modifier.weight(1f)) {
-            Text(state.week.text(), style = MaterialTheme.typography.bodyLarge)
-            Muted(stringResource(R.string.week_before, state.before.text()))
-            if (usual != null) Muted(stringResource(R.string.week_usual, usual))
-            if (difference != null) Muted(difference)
-        }
-    }
-}
-
-@Composable
 internal fun ClosedRange<LocalDate>.text(today: LocalDate): String =
     stringResource(R.string.trend_week, start.dateText(today), endInclusive.dateText(today))
-
-private const val LABEL_SHARE = 0.4f

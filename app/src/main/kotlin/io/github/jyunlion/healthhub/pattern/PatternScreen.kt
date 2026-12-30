@@ -40,7 +40,6 @@ import io.github.jyunlion.healthhub.core.pattern.MealPattern
 import io.github.jyunlion.healthhub.core.pattern.NightAverage
 import io.github.jyunlion.healthhub.core.pattern.Onset
 import io.github.jyunlion.healthhub.core.trend.TrendPeriod
-import io.github.jyunlion.healthhub.journal.FactLine
 import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.journal.energyText
 import io.github.jyunlion.healthhub.journal.label
@@ -49,6 +48,8 @@ import io.github.jyunlion.healthhub.journal.text
 import io.github.jyunlion.healthhub.journal.timeText
 import io.github.jyunlion.healthhub.journal.title
 import io.github.jyunlion.healthhub.trend.label
+import io.github.jyunlion.healthhub.ui.Fact
+import io.github.jyunlion.healthhub.ui.FactLine
 import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.PageTitle
 import io.github.jyunlion.healthhub.ui.SectionTitle
@@ -144,8 +145,8 @@ private fun MealComparison(meal: MealPattern, onset: Onset) {
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
         Text(meal.name, style = MaterialTheme.typography.titleMedium)
-        FactLine(stringResource(R.string.pattern_eaten), meal.eaten.text(onset), meal.eaten.nights?.text())
-        FactLine(stringResource(R.string.pattern_not_eaten), meal.notEaten.text(onset), meal.notEaten.nights?.text())
+        FactLine(Fact(stringResource(R.string.pattern_eaten), meal.eaten.text(onset), meal.eaten.nights?.text()))
+        FactLine(Fact(stringResource(R.string.pattern_not_eaten), meal.notEaten.text(onset), meal.notEaten.nights?.text()))
     }
 }
 
@@ -166,8 +167,8 @@ private fun SleepComparison(patterns: DiscomfortPatterns, onset: Onset) {
         if (with == null || without == null) {
             Muted(stringResource(R.string.pattern_sleep_few, MIN_COMPARED_DAYS), lines)
         } else {
-            FactLine(stringResource(R.string.pattern_with), with.text(), null, lines)
-            FactLine(stringResource(R.string.pattern_without), without.text(), null, lines)
+            FactLine(Fact(stringResource(R.string.pattern_with), with.text()), lines)
+            FactLine(Fact(stringResource(R.string.pattern_without), without.text()), lines)
         }
     }
 }
@@ -186,8 +187,8 @@ private fun EnergyComparison(patterns: DiscomfortPatterns, onset: Onset) {
         if (with == null || without == null) {
             Muted(stringResource(R.string.pattern_energy_few, MIN_COMPARED_DAYS), lines)
         } else {
-            FactLine(stringResource(R.string.pattern_with), with.text(), null, lines)
-            FactLine(stringResource(R.string.pattern_without), without.text(), null, lines)
+            FactLine(Fact(stringResource(R.string.pattern_with), with.text()), lines)
+            FactLine(Fact(stringResource(R.string.pattern_without), without.text()), lines)
         }
     }
 }

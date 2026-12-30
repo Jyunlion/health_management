@@ -53,6 +53,9 @@
     <string name="week_unfinished">這週還沒過完；步數、熱量和消耗的平均不含今天</string>
     <string name="week_earlier">看前一週</string>
     <string name="week_later">看後一週</string>
+    <string name="week_day_entries">%1$d 筆紀錄</string>
+    <string name="week_day_ahead">還沒到</string>
+    <string name="week_day_description">%1$s，%2$s</string>
     <string name="week_entries">自己記的</string>
     <string name="week_numbers">平均與體重</string>
     <string name="week_logged_days">有記錄的日子</string>

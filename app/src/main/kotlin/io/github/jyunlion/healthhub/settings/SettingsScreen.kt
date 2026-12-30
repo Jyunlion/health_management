@@ -3,11 +3,15 @@ package io.github.jyunlion.healthhub.settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -46,28 +50,41 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 24.dp),
     ) {
         Heading(R.string.tab_settings, MaterialTheme.typography.headlineSmall)
-        Heading(R.string.reminder_title, MaterialTheme.typography.titleMedium)
-        ReminderSection(reminder)
-        Heading(R.string.home_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
-        HomeSection(home)
-        Heading(R.string.sources_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
-        GarminSection(garmin)
-        HealthConnectSection(healthConnect)
-        Heading(R.string.estimate_heading, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
-        EstimateSection(estimates)
-        Heading(R.string.scan_heading, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
-        ProductSection(products)
-        Heading(R.string.privacy_title, MaterialTheme.typography.titleMedium, Modifier.padding(top = 16.dp))
-        Secondary(stringResource(R.string.privacy_where))
-        LockSection(lock, authenticator)
-        BackupSection(backup, onPickBackup)
+        Section(R.string.reminder_title) { ReminderSection(reminder) }
+        Section(R.string.home_title) { HomeSection(home) }
+        Section(R.string.sources_title) {
+            GarminSection(garmin)
+            HealthConnectSection(healthConnect)
+        }
+        Section(R.string.estimate_heading) { EstimateSection(estimates) }
+        Section(R.string.scan_heading) { ProductSection(products) }
+        Section(R.string.privacy_title) {
+            Secondary(stringResource(R.string.privacy_where))
+            LockSection(lock, authenticator)
+            BackupSection(backup, onPickBackup)
+        }
     }
 }
 
 @Composable
-private fun Heading(@StringRes text: Int, style: TextStyle, modifier: Modifier = Modifier) {
-    Text(stringResource(text), style = style, modifier = modifier.semantics { heading() })
+private fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(22.dp)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        ) {
+            Heading(title, MaterialTheme.typography.titleMedium)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun Heading(@StringRes text: Int, style: TextStyle) {
+    Text(stringResource(text), style = style, modifier = Modifier.semantics { heading() })
 }

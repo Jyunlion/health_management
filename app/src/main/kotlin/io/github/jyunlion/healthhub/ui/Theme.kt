@@ -13,42 +13,52 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 @Immutable
-data class KindColors(val meal: Color, val hunger: Color, val craving: Color, val discomfort: Color)
+data class KindColor(val mark: Color, val top: Color, val bottom: Color)
+
+@Immutable
+data class KindColors(val meal: KindColor, val hunger: KindColor, val craving: KindColor, val discomfort: KindColor)
 
 val LocalKindColors = staticCompositionLocalOf<KindColors> { error("KindColors not provided") }
 
 private val kindColors = KindColors(
-    meal = Color(0xFFEBC06D),
-    hunger = Color(0xFF9BC8EE),
-    craving = Color(0xFFD9B2EA),
-    discomfort = Color(0xFFF2B0A9),
+    meal = KindColor(Color(0xFFFFC65C), Color(0xFFC27A1C), Color(0xFF82440E)),
+    hunger = KindColor(Color(0xFF7CC4FF), Color(0xFF3786D2), Color(0xFF1B4688)),
+    craving = KindColor(Color(0xFFDC9DFF), Color(0xFFA15BDC), Color(0xFF562A92)),
+    discomfort = KindColor(Color(0xFFFF96A0), Color(0xFFDC5268), Color(0xFF8A2342)),
 )
 
 private val colors = darkColorScheme(
-    primary = Color(0xFFDADBE0),
-    onPrimary = Color(0xFF222327),
-    primaryContainer = Color(0xFF50515A),
-    onPrimaryContainer = Color(0xFFF0F0F3),
-    secondary = Color(0xFFDADBE0),
-    secondaryContainer = Color(0xFF50515A),
-    onSecondaryContainer = Color(0xFFF0F0F3),
-    background = Color(0xFF17181B),
-    onBackground = Color(0xFFE6E6E8),
-    surface = Color(0xFF17181B),
-    onSurface = Color(0xFFE6E6E8),
-    onSurfaceVariant = Color(0xFFB4B5BA),
-    surfaceTint = Color(0xFFDADBE0),
-    surfaceContainerLow = Color(0xFF212226),
-    surfaceContainer = Color(0xFF1C1D20),
-    surfaceContainerHigh = Color(0xFF28292E),
-    surfaceContainerHighest = Color(0xFF33343A),
-    outline = Color(0xFF8C8D93),
-    outlineVariant = Color(0xFF45464D),
+    primary = Color(0xFFFFDDB8),
+    onPrimary = Color(0xFF3A1D10),
+    primaryContainer = Color(0xFF5B3F78),
+    onPrimaryContainer = Color(0xFFFBF4EE),
+    secondary = Color(0xFFFFDDB8),
+    onSecondary = Color(0xFF3A1D10),
+    secondaryContainer = Color(0xFFFFC27A),
+    onSecondaryContainer = Color(0xFF3A1D10),
+    tertiary = Color(0xFFDCC8FF),
+    onTertiary = Color(0xFF2E1D52),
+    tertiaryContainer = Color(0xFF5B3F78),
+    onTertiaryContainer = Color(0xFFFBF4EE),
+    background = Color(0xFF17152C),
+    onBackground = Color(0xFFFBF4EE),
+    surface = Color(0xFF17152C),
+    onSurface = Color(0xFFFBF4EE),
+    surfaceVariant = Color(0xFF393558),
+    onSurfaceVariant = Color(0xFFC3BBD6),
+    surfaceTint = Color(0xFFFFDDB8),
+    surfaceContainerLowest = Color(0xFF121024),
+    surfaceContainerLow = Color(0xFF26233F),
+    surfaceContainer = Color(0xFF1F1C38),
+    surfaceContainerHigh = Color(0xFF2D2A49),
+    surfaceContainerHighest = Color(0xFF393558),
+    outline = Color(0xFF9189B0),
+    outlineVariant = Color(0xFF514B72),
 )
 
 private val typography = Typography(
-    headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium),
-    titleMedium = TextStyle(fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium),
+    headlineSmall = TextStyle(fontSize = 26.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
+    titleMedium = TextStyle(fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
     bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFeatureSettings = "tnum"),
     bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp, fontFeatureSettings = "tnum"),
 )

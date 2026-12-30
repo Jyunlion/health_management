@@ -28,6 +28,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.withResumed
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.ui.rememberTime
+import io.github.jyunlion.healthhub.ui.skyGlow
+import java.time.LocalTime
 
 @Composable
 fun LockGate(lock: AppLock, authenticator: DeviceAuthenticator, content: @Composable () -> Unit) {
@@ -51,11 +54,13 @@ private fun LockScreen(authenticator: DeviceAuthenticator, onUnlock: () -> Unit)
     LaunchedEffect(authenticator) {
         owner.withResumed { if (authenticator.isAvailable()) authenticator.authenticate(onUnlock) }
     }
+    val time = rememberTime(LocalTime::now)
     Surface(Modifier.fillMaxSize()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
+                .skyGlow(time, MaterialTheme.colorScheme.background)
                 .safeDrawingPadding()
                 .padding(32.dp),
         ) {

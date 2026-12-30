@@ -5,13 +5,11 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M30,64h48"
-        android:strokeWidth="4"
-        android:strokeColor="#E6E6E8"
-        android:strokeLineCap="round" />
+        android:fillColor="@color/launcher_sun"
+        android:pathData="M38,60a16,16 0,0 1,32 0z" />
     <path
-        android:pathData="M40,64v-14M54,64v-24M68,64v-9"
-        android:strokeWidth="6"
-        android:strokeColor="#E6E6E8"
+        android:pathData="M30,68h48"
+        android:strokeWidth="4"
+        android:strokeColor="@color/launcher_line"
         android:strokeLineCap="round" />
 </vector>
