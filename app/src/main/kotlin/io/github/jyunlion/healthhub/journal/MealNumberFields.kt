@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.food.GRAMS_RANGE
 import io.github.jyunlion.healthhub.core.journal.Energy
 import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
@@ -33,6 +34,7 @@ import io.github.jyunlion.healthhub.core.journal.unlikelyEnergy
 import java.math.BigDecimal
 
 private const val ENERGY_DIGITS = 6
+private const val WEIGHT_DIGITS = 4
 private const val STACKED_FONT_SCALE = 1.5f
 private val gramsPattern = Regex("""\d{0,4}(\.\d?)?""")
 
@@ -80,6 +82,27 @@ internal fun MealNumberFields(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
+}
+
+@Composable
+internal fun WeightField(grams: Int, onChange: (Int) -> Unit) {
+    var typed by rememberSaveable(grams) { mutableStateOf(grams.toString()) }
+    val isValid = typed.toIntOrNull() == grams
+    OutlinedTextField(
+        value = typed,
+        onValueChange = { text ->
+            typed = text.filter(Char::isDigit).take(WEIGHT_DIGITS)
+            typed.toIntOrNull()?.takeIf { it in GRAMS_RANGE }?.let(onChange)
+        },
+        label = { Text(stringResource(R.string.food_grams)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        isError = !isValid,
+        supportingText = {
+            Text(if (isValid) stringResource(R.string.food_grams_follow) else stringResource(R.string.problem_grams, grams))
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

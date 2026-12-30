@@ -24,9 +24,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.food.weighed
+import io.github.jyunlion.healthhub.core.food.weighedName
+import io.github.jyunlion.healthhub.core.food.withGrams
 import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
+import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,6 +78,12 @@ fun SavedMealEditor(
                 supportingText = problem?.let { { Text(it) } },
                 modifier = Modifier.fillMaxWidth(),
             )
+            val eaten = meal.toDetail(MealSlot.SNACK)
+            if (eaten.weighed() != null) {
+                weighedName(meal.name)?.let { known ->
+                    WeightField(known.grams) { onChange(meal.copy(name = eaten.withGrams(it).name)) }
+                }
+            }
             MealNumberFields(
                 energy = meal.energy,
                 nutrients = meal.nutrients,
