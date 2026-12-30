@@ -11,13 +11,18 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -81,6 +86,8 @@ fun ScanDialog(
 @Composable
 private fun TypingDialog(step: ScanStep.Typing, onType: (String) -> Unit, onClose: () -> Unit) {
     val text = rememberTextFieldState(step.text)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focus) { focus.requestFocus() }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.scan_type_title)) },
@@ -94,7 +101,7 @@ private fun TypingDialog(step: ScanStep.Typing, onType: (String) -> Unit, onClos
                 isError = step.isWrong,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         },
         confirmButton = {
@@ -131,14 +138,14 @@ private fun MissingDialog(
                         OutlinedButton(onClick = { onTakeLabel(step) }) { Text(stringResource(R.string.scan_take_label)) }
                         OutlinedButton(onClick = { onPickLabel(step) }) { Text(stringResource(R.string.estimate_pick_photo)) }
                     }
-                    OutlinedButton(onClick = { onFillIn(step) }) { Text(stringResource(R.string.scan_fill_in)) }
+                    if (step.reason == MissingReason.OFFLINE || step.reason == MissingReason.UNAVAILABLE) {
+                        OutlinedButton(onClick = { onRetry(step.barcode) }) { Text(stringResource(R.string.estimate_retry)) }
+                    }
                 }
             }
         },
         confirmButton = {
-            if (step.reason == MissingReason.OFFLINE || step.reason == MissingReason.UNAVAILABLE) {
-                TextButton(onClick = { onRetry(step.barcode) }) { Text(stringResource(R.string.estimate_retry)) }
-            }
+            Button(onClick = { onFillIn(step) }) { Text(stringResource(R.string.scan_fill_in)) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_close)) } },
     )

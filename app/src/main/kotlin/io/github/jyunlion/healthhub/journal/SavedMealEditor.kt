@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.journal.EnergyBasis
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
@@ -77,6 +78,7 @@ fun SavedMealEditor(
                 energy = meal.energy,
                 nutrients = meal.nutrients,
                 problems = state.problems,
+                typedBasis = if (state.original?.energy?.basis == EnergyBasis.LABEL) EnergyBasis.LABEL else EnergyBasis.ESTIMATE,
                 onEnergy = { onChange(meal.copy(energy = it)) },
                 onNutrients = { onChange(meal.copy(nutrients = it)) },
             )

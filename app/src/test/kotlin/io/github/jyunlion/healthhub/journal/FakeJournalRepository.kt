@@ -51,8 +51,8 @@ class FakeJournalRepository : JournalRepository {
 
     override suspend fun mealWithBarcode(barcode: String): SavedMeal? = meals.value.values.find { it.barcode == barcode }
 
-    override suspend fun saveProduct(entry: Entry, barcode: String) {
-        save(entry)
+    override suspend fun saveProduct(entry: Entry, barcode: String, serving: EntryDetail.Meal?) {
+        save(entry, serving)
         val name = (entry.detail as EntryDetail.Meal).name.trim()
         meals.update { all ->
             all.mapValues { (key, meal) ->
@@ -70,11 +70,11 @@ class FakeJournalRepository : JournalRepository {
 
     override suspend fun forgetMeal(name: String) = meals.update { it - name }
 
-    override suspend fun save(entry: Entry) {
+    override suspend fun save(entry: Entry, serving: EntryDetail.Meal?) {
         if (failing) throw SQLiteException("disk full")
         stored.update { it + (entry.id to entry) }
         val name = (entry.detail as? EntryDetail.Meal)?.name.orEmpty().trim()
-        savedMealAfter(meals.value[name], entry)?.let { keepMeal(it) }
+        savedMealAfter(meals.value[name], entry, serving)?.let { keepMeal(it) }
     }
 
     override suspend fun delete(id: String) {

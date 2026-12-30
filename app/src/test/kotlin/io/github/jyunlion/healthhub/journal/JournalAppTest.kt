@@ -302,7 +302,7 @@ class JournalAppTest {
         launch()
         tap("便當")
         compose.waitForIdle()
-        compose.onNodeWithText("記下了「便當」").assertIsDisplayed()
+        compose.onNodeWithText("記下了「便當」：700 大卡").assertIsDisplayed()
         val again = repository.stored.value.values.single { it.id != "old" }
         assertEquals(eaten.copy(slot = MealSlot.LUNCH), again.detail)
         compose.onNodeWithText("1 餐的營養素：蛋白質 30、碳水 90 克", substring = true).assertExists()
@@ -313,7 +313,7 @@ class JournalAppTest {
         launch()
         tap("吃了東西")
         tap("補充")
-        tap("加上蛋白質、碳水、脂肪")
+        tap("加上蛋白質、脂肪、碳水")
         compose.onNodeWithText("蛋白質").performScrollTo().performTextInput("12.5")
         compose.onNodeWithText("脂肪").performTextInput("2000")
         compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
@@ -350,7 +350,7 @@ class JournalAppTest {
             EntryDetail.Meal(MealSlot.LUNCH, "牛肉麵", Energy(650, EnergyBasis.AI), sampleEstimate.nutrients),
             repository.stored.value.values.single().detail,
         )
-        compose.onNodeWithText("記下了「牛肉麵」").assertIsDisplayed()
+        compose.onNodeWithText("記下了「牛肉麵」", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -872,7 +872,7 @@ class JournalAppTest {
         compose.onNodeWithText("拍營養標示").assertDoesNotExist()
         tap("自己填")
         save()
-        compose.onNodeWithText("請填", substring = true).assertExists()
+        compose.onNodeWithText("請填餐點名稱").assertExists()
         assertEquals(0, repository.stored.value.size)
         compose.onNodeWithText("吃了什麼").performTextInput("測試飲料")
         compose.onNodeWithText("熱量（大卡）").performTextInput("0")
@@ -881,6 +881,38 @@ class JournalAppTest {
         assertEquals(listOf("測試飲料" to Energy(0, EnergyBasis.LABEL)), loggedMeals().map { it.name to it.energy })
         assertEquals(barcode, repository.meals.value.getValue("測試飲料").barcode)
         assertEquals(emptyList<String>(), lookup.asked)
+    }
+
+    @Test
+    fun `numbers typed after choosing two servings still belong to one serving`() {
+        products.allowOnline(false)
+        launch()
+        tap("掃條碼")
+        tap("自己填")
+        compose.onNodeWithText("吃了什麼").performTextInput("燕麥棒")
+        compose.onNode(hasText("2 份") and isSelectable()).performScrollTo().performClick()
+        compose.onNodeWithText("熱量（大卡）").performScrollTo().performTextInput("150")
+        tap("加上蛋白質、脂肪、碳水")
+        compose.onNodeWithText("蛋白質").performScrollTo().performTextInput("3")
+        compose.onNodeWithText("脂肪").performTextInput("6")
+        compose.onNodeWithText("碳水").performTextInput("21")
+        compose.onNodeWithText("這次吃 2 份，共 300 大卡；蛋白質 6、脂肪 12、碳水 42 克").assertExists()
+        compose.onNodeWithText("和填的差很多", substring = true).assertDoesNotExist()
+        save()
+        compose.waitForIdle()
+        assertEquals(EntryDetail.Meal(MealSlot.LUNCH, "燕麥棒", Energy(300, EnergyBasis.LABEL), Nutrients(6.0, 42.0, 12.0), 2.0), loggedMeals().single())
+        val saved = repository.meals.value.getValue("燕麥棒")
+        assertEquals(Energy(150, EnergyBasis.LABEL) to Nutrients(3.0, 21.0, 6.0), saved.energy to saved.nutrients)
+        compose.onNodeWithText("記下了「燕麥棒」：2 份、300 大卡").assertExists()
+
+        compose.onNodeWithText("補充").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("熱量（大卡）").performScrollTo().performTextReplacement("")
+        compose.onNodeWithText("熱量（大卡）").performTextInput("1500")
+        compose.onNodeWithText("一份大約 150 大卡", substring = true).assertExists()
+        save()
+        compose.waitForIdle()
+        assertEquals(Energy(3_000, EnergyBasis.LABEL), loggedMeals().single().energy)
     }
 
     @Test
@@ -896,7 +928,7 @@ class JournalAppTest {
         tap("掃條碼")
         tap("再試一次")
         compose.waitForIdle()
-        compose.onNodeWithText("Open Food Facts 沒有這個商品的資料。").assertIsDisplayed()
+        compose.onNodeWithText("公開的食品資料庫 Open Food Facts 沒有這個商品。").assertIsDisplayed()
         tap("拍營養標示")
         assertEquals(1, labelPhotos)
         estimates.estimatePhoto(Uri.parse("file:///ok"))

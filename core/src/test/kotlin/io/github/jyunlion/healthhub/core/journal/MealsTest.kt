@@ -170,4 +170,24 @@ class MealsTest {
         assertEquals(emptySet<EntryProblem>(), problems("Milk Tea", all[1]))
         assertEquals(setOf(EntryProblem.NAME_TAKEN), problems("便當", all[1]))
     }
+
+    @Test
+    fun `one serving survives rounding and zero stays zero`() {
+        val serving = EntryDetail.Meal(MealSlot.LUNCH, "餅乾", Energy(101, EnergyBasis.LABEL), Nutrients(protein = 0.3), 0.5)
+        val entry = EntryRules.entryNow("a", serving.eaten(), now, zone)
+        val saved = savedMealAfter(null, entry, serving)
+        assertEquals(101 to 0.3, saved?.energy?.kcal to saved?.nutrients?.protein)
+        assertEquals(serving, serving.eaten().serving(saved))
+        assertEquals(0, EntryDetail.Meal(MealSlot.LUNCH, "茶", Energy(0, EnergyBasis.LABEL), portion = 2.0).eaten().energy?.kcal)
+    }
+
+    @Test
+    fun `energy far from its nutrients is pointed out only when all are known`() {
+        val rice = Nutrients(protein = 5.0, carbs = 38.0, fat = 4.0)
+        assertEquals(208, unlikelyEnergy(Energy(2_210, EnergyBasis.LABEL), rice))
+        assertEquals(null, unlikelyEnergy(Energy(210, EnergyBasis.LABEL), rice))
+        assertEquals(null, unlikelyEnergy(Energy(100, EnergyBasis.LABEL), Nutrients(0.0, 0.0, 0.0)))
+        assertEquals(null, unlikelyEnergy(Energy(2_210, EnergyBasis.LABEL), rice.copy(fat = null)))
+        assertEquals(null, unlikelyEnergy(null, rice))
+    }
 }

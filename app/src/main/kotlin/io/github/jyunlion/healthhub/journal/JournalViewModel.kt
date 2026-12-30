@@ -18,8 +18,11 @@ import io.github.jyunlion.healthhub.core.journal.Nutrients
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.dayEnergy
 import io.github.jyunlion.healthhub.core.journal.dayNutrients
+import io.github.jyunlion.healthhub.core.journal.eaten
 import io.github.jyunlion.healthhub.core.journal.frequentMeals
 import io.github.jyunlion.healthhub.core.journal.hasKeywords
+import io.github.jyunlion.healthhub.core.journal.named
+import io.github.jyunlion.healthhub.core.journal.serving
 import io.github.jyunlion.healthhub.core.journal.usualSets
 import io.github.jyunlion.healthhub.core.product.ScannedProduct
 import io.github.jyunlion.healthhub.core.synced.Source
@@ -104,6 +107,7 @@ data class EditorState(
     val isNew: Boolean = false,
     val estimate: MealEstimate? = null,
     val product: ScannedProduct? = null,
+    val serving: EntryDetail.Meal? = draft.detail as? EntryDetail.Meal,
 )
 
 data class MealEditorState(
@@ -308,7 +312,8 @@ class JournalViewModel(
 
     fun edit(entry: Entry) {
         _message.value = null
-        _editor.value = EditorState(entry, entry)
+        val meal = entry.detail as? EntryDetail.Meal
+        _editor.value = EditorState(entry, entry, serving = meal?.serving(savedMeals.value.named(meal.name)))
     }
 
     fun review(estimate: MealEstimate) {
@@ -322,7 +327,7 @@ class JournalViewModel(
             portion = 1.0,
         )
         _message.value = null
-        _editor.value = editor.copy(draft = editor.draft.copy(detail = estimated), estimate = estimate)
+        _editor.value = editor.copy(draft = editor.draft.copy(detail = estimated), estimate = estimate, serving = estimated)
     }
 
     fun review(product: ScannedProduct) {
@@ -343,13 +348,22 @@ class JournalViewModel(
 
     private fun newMeal(): Entry = EntryRules.quickEntry(newId(), EntryKind.MEAL, now(), zone())
 
-    fun change(draft: Entry) {
-        _editor.update { editor ->
-            editor?.copy(
-                draft = draft,
-                problems = if (editor.problems.isEmpty()) emptySet() else editor.copy(draft = draft).findProblems(),
-            )
-        }
+    fun change(draft: Entry) = updateEditor { editor ->
+        val slot = (draft.detail as? EntryDetail.Meal)?.slot
+        editor.copy(draft = draft, serving = editor.serving?.let { it.copy(slot = slot ?: it.slot) })
+    }
+
+    fun changeServing(serving: EntryDetail.Meal) = updateEditor { editor ->
+        val meal = editor.draft.detail as? EntryDetail.Meal
+        val before = editor.serving
+        val keepsNumbers = meal != null && before != null &&
+            before.copy(slot = serving.slot, name = serving.name) == serving
+        val eaten = if (keepsNumbers) meal.copy(slot = serving.slot, name = serving.name) else serving.eaten()
+        editor.copy(draft = editor.draft.copy(detail = eaten), serving = serving)
+    }
+
+    private fun updateEditor(change: (EditorState) -> EditorState) = _editor.update { editor ->
+        editor?.let(change)?.let { if (it.problems.isEmpty()) it else it.copy(problems = it.findProblems()) }
     }
 
     fun saveEdit() {
@@ -371,7 +385,11 @@ class JournalViewModel(
             JournalMessage.Saved(saved, isToday = saved.date == currentDate())
         }
         write(message, onSaved = { _editor.value = null }) {
-            if (editor.product == null) repository.save(saved) else repository.saveProduct(saved, editor.product.barcode)
+            if (editor.product == null) {
+                repository.save(saved, editor.serving)
+            } else {
+                repository.saveProduct(saved, editor.product.barcode, editor.serving)
+            }
         }
     }
 
