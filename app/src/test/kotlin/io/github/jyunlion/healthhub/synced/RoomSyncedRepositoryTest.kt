@@ -4,6 +4,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.core.synced.DailyActivity
+import io.github.jyunlion.healthhub.core.synced.EnergyBurned
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
@@ -95,6 +97,22 @@ class RoomSyncedRepositoryTest {
         repository.deleteAll(Source.GARMIN)
         assertEquals(emptyList<SyncedDay>(), repository.recentDays(5).first())
         assertEquals(emptyMap<Dataset, DatasetStatus>(), repository.statuses(Source.GARMIN).first())
+    }
+
+    @Test
+    fun `burned energy and the goal are stored and a removed goal disappears`() = runTest {
+        val burned = EnergyBurned(2_150, 400, null)
+        store(SyncBatch.Activities(day..day, listOf(DailyActivity(day, null, null, burned))))
+        store(SyncBatch.Goal(day.minusDays(1)..day, EnergyGoal(day.minusDays(1), 1_900)))
+        store(SyncBatch.Goal(day..day, EnergyGoal(day, 2_000)))
+        assertEquals(Sourced(Source.GARMIN, burned), repository.day(day).first().burned)
+        assertEquals(Sourced(Source.GARMIN, EnergyGoal(day, 2_000)), repository.energyGoal().first())
+        assertEquals(day, repository.statuses(Source.GARMIN).first()[Dataset.ENERGY_GOAL]?.latestDate)
+        store(SyncBatch.Goal(day..day, null))
+        assertEquals(null, repository.energyGoal().first())
+        store(SyncBatch.Goal(day..day, EnergyGoal(day, 2_000)))
+        repository.deleteAll(Source.GARMIN)
+        assertEquals(null, repository.energyGoal().first())
     }
 
     @Test

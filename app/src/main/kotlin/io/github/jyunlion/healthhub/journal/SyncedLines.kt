@@ -142,6 +142,7 @@ fun SyncedDayLines(day: SyncedDay, modifier: Modifier = Modifier) {
                 modifier = line,
             )
         }
+        day.burned?.let { BurnedLine(it, line) }
         SyncedWeightLine(day, line)
         WorkoutLine(day.workouts, null, true, line)
     }

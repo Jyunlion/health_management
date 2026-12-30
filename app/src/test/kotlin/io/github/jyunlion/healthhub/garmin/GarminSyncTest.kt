@@ -2,6 +2,7 @@ package io.github.jyunlion.healthhub.garmin
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.remote.ApiKeyStore
 import io.github.jyunlion.healthhub.remote.HttpAnswer
 import io.github.jyunlion.healthhub.synced.Connection
@@ -106,6 +107,7 @@ class GarminSyncTest {
                 Dataset.ACTIVITY to null,
                 Dataset.WORKOUT to null,
                 Dataset.WEIGHT to SyncError.NOT_ALLOWED,
+                Dataset.ENERGY_GOAL to null,
             ),
             errors(),
         )
@@ -164,6 +166,20 @@ class GarminSyncTest {
     }
 
     @Test
+    fun `only the goal of today is read and an account without one is not a failure`() = runTest {
+        garmin.answers["nutrition-service"] = { HttpAnswer(200, """{"dailyNutritionGoals":{"calories":2000}}""") }
+        val sync = sync()
+        sync.sync()
+        assertEquals(listOf("GET /nutrition-service/food/logs/$today"), garmin.requests.filter { "nutrition" in it })
+        assertEquals(EnergyGoal(today, 2_000), repository.batches.filterIsInstance<SyncBatch.Goal>().single().item)
+        repository.batches.clear()
+        garmin.answers["nutrition-service"] = { HttpAnswer(404, "") }
+        sync.sync()
+        assertNull(repository.batches.filterIsInstance<SyncBatch.Goal>().single().item)
+        assertNull(errors()[Dataset.ENERGY_GOAL])
+    }
+
+    @Test
     fun `a full disk is reported and does not crash`() = runTest {
         repository.failing = true
         val sync = sync()
@@ -179,7 +195,7 @@ class GarminSyncTest {
         sync.sync()
         sync.disconnect(deleteData = false)
         assertNull(keys.stored)
-        assertEquals(4, repository.states.value.size)
+        assertEquals(Dataset.entries.size, repository.states.value.size)
         sync.disconnect(deleteData = true)
         assertEquals(0, repository.states.value.size)
         val requests = garmin.requests.size

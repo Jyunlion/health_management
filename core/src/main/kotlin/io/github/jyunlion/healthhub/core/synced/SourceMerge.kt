@@ -21,6 +21,7 @@ object SourceMerge {
         sleep = sleeps.preferred { it },
         workouts = workouts(workouts),
         weight = latestWeight(weights),
+        burned = activities.preferred(DailyActivity::burned),
     )
 
     fun workouts(all: List<Sourced<Workout>>): List<Sourced<Workout>> =

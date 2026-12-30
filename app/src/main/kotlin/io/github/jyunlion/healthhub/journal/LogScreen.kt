@@ -39,8 +39,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
-import io.github.jyunlion.healthhub.core.journal.DayEnergy
-import io.github.jyunlion.healthhub.core.journal.DayNutrients
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
@@ -93,9 +91,7 @@ fun LogScreen(
                 Spacer(Modifier.height(4.dp))
                 DayStrip(entries, Modifier.padding(horizontal = 20.dp))
                 Spacer(Modifier.height(12.dp))
-                if (numbers.energy && entries.any { it.detail is EntryDetail.Meal }) {
-                    EnergyLine(state.energy, state.nutrients, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-                }
+                if (numbers.energy) EnergyLines(state, numbers, Modifier.padding(horizontal = 20.dp))
                 LatestWeightLine(
                     weight = state.weight,
                     shown = numbers.weight,
@@ -210,24 +206,6 @@ private fun KindButton(kind: EntryKind, onClick: () -> Unit, modifier: Modifier 
             Text(stringResource(kind.label), style = MaterialTheme.typography.titleMedium)
         }
     }
-}
-
-@Composable
-private fun EnergyLine(energy: DayEnergy, nutrients: DayNutrients?, modifier: Modifier = Modifier) {
-    FactLine(
-        label = stringResource(R.string.energy_label),
-        value = energy.kcal?.let { energyText(it, energy.includesEstimate) }
-            ?: stringResource(R.string.energy_unknown),
-        note = listOfNotNull(
-            if (energy.kcal != null && energy.mealsWithoutEnergy > 0) {
-                stringResource(R.string.energy_missing, energy.mealsWithoutEnergy)
-            } else {
-                null
-            },
-            nutrients?.let { stringResource(R.string.nutrients_of_meals, it.meals, it.total.text()) },
-        ).joinToString("\n").ifEmpty { null },
-        modifier = modifier,
-    )
 }
 
 @Composable

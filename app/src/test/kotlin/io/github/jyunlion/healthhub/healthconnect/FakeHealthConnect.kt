@@ -24,6 +24,7 @@ class FakeHealthConnectReader : HealthConnectReader {
             Dataset.ACTIVITY -> HealthConnectPermissions.steps
             Dataset.WORKOUT -> HealthConnectPermissions.exercise
             Dataset.WEIGHT -> HealthConnectPermissions.weight
+            Dataset.ENERGY_GOAL -> error("not a Health Connect dataset")
         }
         if (permission !in granted) throw SyncException(SyncError.NOT_ALLOWED)
         return when (dataset) {
@@ -31,6 +32,7 @@ class FakeHealthConnectReader : HealthConnectReader {
             Dataset.ACTIVITY -> SyncBatch.Activities(dates, emptyList())
             Dataset.WORKOUT -> SyncBatch.Workouts(dates, emptyList())
             Dataset.WEIGHT -> SyncBatch.Weights(dates, emptyList())
+            Dataset.ENERGY_GOAL -> error("not a Health Connect dataset")
         }
     }
 }

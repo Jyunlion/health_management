@@ -51,6 +51,7 @@ fun WeekScreen(viewModel: ReviewViewModel, onBack: () -> Unit, modifier: Modifie
         item { Compared(stringResource(R.string.sleep_label), shown, shown.usual?.facts?.sleepText(), shown.sleepDifference()) { sleepText() } }
         item { Compared(stringResource(R.string.steps_label), shown, shown.usual?.facts?.stepsText(), shown.stepsDifference()) { stepsText() } }
         item { Compared(stringResource(R.string.energy_label), shown, shown.usual?.facts?.energyAverageText(), shown.energyDifference()) { energyAverageText() } }
+        item { Compared(stringResource(R.string.burned_label), shown, shown.usual?.facts?.burnedText()) { burnedText() } }
         item { Compared(stringResource(R.string.weight_label), shown, null) { lastWeightText(shown.today) } }
     }
 }

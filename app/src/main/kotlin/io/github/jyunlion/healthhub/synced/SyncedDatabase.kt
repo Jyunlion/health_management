@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.synced
 
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -7,6 +8,9 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.db.SupportSQLiteDatabase
+import io.github.jyunlion.healthhub.core.synced.EnergyGoal
 import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.SourceMerge
 import io.github.jyunlion.healthhub.core.synced.Sourced
@@ -26,6 +30,7 @@ data class CoverageRow(
     val activity: String?,
     val workout: String?,
     val weight: String?,
+    val goal: String?,
 )
 
 data class DateRow(@ColumnInfo(name = "local_date") val localDate: String)
@@ -57,6 +62,9 @@ interface SyncedDao {
     @Query("SELECT DISTINCT local_date FROM weights ORDER BY local_date DESC LIMIT :days")
     fun recentWeightDates(days: Int): Flow<List<DateRow>>
 
+    @Query("SELECT * FROM energy_goals")
+    fun goals(): Flow<List<EnergyGoalRow>>
+
     @Query("SELECT * FROM sync_states WHERE source = :source")
     fun states(source: String): Flow<List<SyncStateRow>>
 
@@ -64,7 +72,8 @@ interface SyncedDao {
         "SELECT (SELECT MAX(local_date) FROM sleeps WHERE source = :source) AS sleep, " +
             "(SELECT MAX(local_date) FROM daily_activities WHERE source = :source) AS activity, " +
             "(SELECT MAX(local_date) FROM workouts WHERE source = :source) AS workout, " +
-            "(SELECT MAX(local_date) FROM weights WHERE source = :source) AS weight",
+            "(SELECT MAX(local_date) FROM weights WHERE source = :source) AS weight, " +
+            "(SELECT local_date FROM energy_goals WHERE source = :source) AS goal",
     )
     fun coverage(source: String): Flow<CoverageRow>
 
@@ -79,6 +88,9 @@ interface SyncedDao {
 
     @Upsert
     suspend fun saveWeights(rows: List<WeightRow>)
+
+    @Upsert
+    suspend fun saveGoal(row: EnergyGoalRow)
 
     @Upsert
     suspend fun saveState(row: SyncStateRow)
@@ -100,6 +112,9 @@ interface SyncedDao {
 
     @Query("DELETE FROM weights WHERE source = :source AND local_date BETWEEN :from AND :to")
     suspend fun deleteWeights(source: String, from: String, to: String)
+
+    @Query("DELETE FROM energy_goals WHERE source = :source")
+    suspend fun deleteGoal(source: String)
 
     @Query("DELETE FROM sync_states WHERE source = :source")
     suspend fun deleteStates(source: String)
@@ -125,6 +140,10 @@ interface SyncedDao {
                 deleteWeights(source, from, to)
                 saveWeights(batch.items.map { it.toRow(source) })
             }
+            is SyncBatch.Goal -> {
+                deleteGoal(source)
+                batch.item?.let { saveGoal(it.toRow(source)) }
+            }
         }
         saveState(state)
     }
@@ -142,6 +161,7 @@ interface SyncedDao {
         deleteSleeps(source, FIRST_DATE, LAST_DATE)
         deleteWorkouts(source, FIRST_DATE, LAST_DATE)
         deleteWeights(source, FIRST_DATE, LAST_DATE)
+        deleteGoal(source)
         deleteStates(source)
     }
 
@@ -157,12 +177,20 @@ interface SyncedDao {
         SleepRow::class,
         WorkoutRow::class,
         WeightRow::class,
+        EnergyGoalRow::class,
         SyncStateRow::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = ReadActivitiesAgain::class)],
 )
 abstract class SyncedDatabase : RoomDatabase() {
     abstract fun synced(): SyncedDao
+}
+
+class ReadActivitiesAgain : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE sync_states SET synced_through = NULL WHERE source = 'GARMIN' AND dataset = 'ACTIVITY'")
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -190,6 +218,10 @@ class RoomSyncedRepository(private val dao: SyncedDao) : SyncedRepository {
         SourceMerge.latestWeight(rows.map { it.sourced(it.source, WeightRow::toModel) })
     }
 
+    override fun energyGoal(): Flow<Sourced<EnergyGoal>?> = dao.goals().map { rows ->
+        rows.map { it.sourced(it.source, EnergyGoalRow::toModel) }.minByOrNull(Sourced<EnergyGoal>::source)
+    }
+
     override fun statuses(source: Source): Flow<Map<Dataset, DatasetStatus>> =
         combine(dao.states(source.name), dao.coverage(source.name)) { rows, coverage ->
             rows.associate { row ->
@@ -199,6 +231,7 @@ class RoomSyncedRepository(private val dao: SyncedDao) : SyncedRepository {
                     Dataset.ACTIVITY -> coverage.activity
                     Dataset.WORKOUT -> coverage.workout
                     Dataset.WEIGHT -> coverage.weight
+                    Dataset.ENERGY_GOAL -> coverage.goal
                 }
                 dataset to DatasetStatus(
                     attemptedAt = Instant.ofEpochMilli(row.attemptedAt),

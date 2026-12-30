@@ -50,7 +50,7 @@
     <string name="pattern_slept">當晚睡 %1$s</string>
     <string name="pattern_no_sleep">沒有當晚的睡眠資料</string>
     <string name="week_title">每週回顧</string>
-    <string name="week_unfinished">這週還沒過完；步數和熱量的平均不含今天</string>
+    <string name="week_unfinished">這週還沒過完；步數、熱量和消耗的平均不含今天</string>
     <string name="week_earlier">看前一週</string>
     <string name="week_later">看後一週</string>
     <string name="week_entries">自己記的</string>
@@ -101,6 +101,27 @@
     <string name="energy_value_estimate">約 %1$,d 大卡</string>
     <string name="energy_unknown">還沒填</string>
     <string name="energy_missing">%1$d 樣沒填熱量</string>
+    <string name="energy_missing_more">%1$d 樣沒填熱量，實際吃的可能更多</string>
+    <string name="energy_logged_label">已記錄熱量</string>
+    <string name="energy_goal_label">熱量目標</string>
+    <string name="energy_reference_label">參考熱量</string>
+    <string name="energy_reference_own">自己填的</string>
+    <string name="energy_reference_goal">%1$s 的每日目標，不隨運動增減</string>
+    <string name="energy_reference_goal_on">%1$s 的每日目標（%2$s），不隨運動增減</string>
+    <string name="energy_reference_field">每日參考熱量（大卡，選填）</string>
+    <string name="energy_reference_detail">留空就用 Garmin 的每日目標。自己填的會優先，建議用營養師或醫師給的數字。</string>
+    <string name="energy_reference_save">套用參考熱量</string>
+    <string name="problem_reference">請輸入 %1$d 到 %2$d 之間的整數。更低的熱量需要專業人員陪同，這裡不能設定。</string>
+    <string name="burned_label">消耗熱量</string>
+    <string name="burned_active">活動 %1$,d</string>
+    <string name="burned_resting">基礎代謝 %1$,d</string>
+    <string name="burned_origin">%1$s 的估計值</string>
+    <string name="burned_so_far">到上次同步為止，%1$s</string>
+    <string name="recent_label">近 7 天平均</string>
+    <string name="recent_logged">記錄 %1$s（%2$d 天）</string>
+    <string name="recent_logged_none">記錄：沒有每一樣都填的日子</string>
+    <string name="recent_burned">消耗 %1$s（%2$d 天）</string>
+    <string name="recent_note">不含今天；記錄只算每一樣都有填的日子，漏記的餐點會讓平均偏低</string>
 
     <string name="message_logged">記下了「%1$s」</string>
     <string name="message_logged_meals">記下了 %1$d 樣餐點</string>
@@ -260,7 +281,7 @@
     <string name="sources_title">資料來源</string>
     <string name="garmin_name">Garmin Connect</string>
     <string name="health_connect_name">Health Connect</string>
-    <string name="garmin_intro">把睡眠、步數、運動和體重同步到這支手機。先到 Garmin 網站建立個人 API 金鑰，再貼到下面。</string>
+    <string name="garmin_intro">把睡眠、步數、運動和體重同步到這支手機，也會讀取消耗熱量和每日熱量目標。先到 Garmin 網站建立個人 API 金鑰，再貼到下面。</string>
     <string name="garmin_open_page">到 Garmin 建立金鑰</string>
     <string name="garmin_key">Garmin 金鑰</string>
     <string name="garmin_key_storage">金鑰加密存在這支手機，不會備份到雲端。</string>
@@ -393,6 +414,7 @@
     <string name="home_title">首頁</string>
     <string name="home_show_weight">顯示體重</string>
     <string name="home_show_energy">顯示熱量</string>
+    <string name="home_show_comparison">顯示參考、消耗與 7 天平均</string>
     <string name="home_detail">隱藏後仍然可以記錄，也可以在歷史查看。</string>
     <string name="lock_setting">開啟 APP 時需要解鎖</string>
     <string name="lock_setting_detail">離開超過 1 分鐘後，要用指紋或手機密碼解鎖。開啟後也不能截圖。</string>

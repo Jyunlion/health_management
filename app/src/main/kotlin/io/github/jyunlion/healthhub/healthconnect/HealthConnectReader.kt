@@ -80,6 +80,7 @@ class SystemHealthConnectReader(
                 require(HealthConnectPermissions.weight, granted)
                 SyncBatch.Weights(dates, weights(dates))
             }
+            Dataset.ENERGY_GOAL -> throw SyncException(SyncError.NOT_ALLOWED)
         }
     }
 
