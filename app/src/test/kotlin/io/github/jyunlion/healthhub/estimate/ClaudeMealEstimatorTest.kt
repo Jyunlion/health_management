@@ -121,4 +121,24 @@ class ClaudeMealEstimatorTest {
             assertEquals(EstimateError.KEY_REJECTED, estimator.check(it))
         }
     }
+
+    @Test
+    fun `a label is copied exactly and asked for with its own shape`() = runTest {
+        var sent: JSONObject? = null
+        val label = """{"is_label":true,"name":"測試餅乾","unit":"g","kcal":133.4,"protein_g":2,"carbs_g":null,"fat_g":6,
+            "kcal_100":444.7,"protein_100":6.7,"carbs_100":null,"fat_100":20,"serving_size":30,"servings":5}"""
+        val estimator = ClaudeMealEstimator { _, _, _, body ->
+            sent = JSONObject(checkNotNull(body))
+            HttpAnswer(200, message(label))
+        }
+        val read = estimator.estimate("k", MealInput("", byteArrayOf(1), isLabel = true)) as EstimateResult.LabelRead
+        assertEquals("測試餅乾", read.name)
+        assertEquals(listOf(133, 667, 445), read.label.amounts.map { it.energy?.kcal })
+        val schema = checkNotNull(sent).getJSONObject("output_config").getJSONObject("format").getJSONObject("schema")
+        assertEquals(13, schema.getJSONArray("required").length())
+        assertEquals(
+            EstimateResult.Failed(EstimateError.NOT_LABEL),
+            answering(200, message("""{"is_label":false,"name":""}""")).estimate("k", MealInput("", byteArrayOf(1), isLabel = true)),
+        )
+    }
 }

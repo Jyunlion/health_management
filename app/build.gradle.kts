@@ -20,15 +20,15 @@ android {
         applicationId = "io.github.jyunlion.healthhub"
         minSdk = 31
         targetSdk = 37
-        versionCode = 20
-        versionName = "0.18.0"
+        versionCode = 21
+        versionName = "0.19.0"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -94,8 +94,13 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.room.runtime)
     implementation(libs.health.connect)
+    implementation(libs.code.scanner)
     implementation(libs.coroutines.android)
     ksp(libs.room.compiler)
+    constraints {
+        implementation(libs.fragment)
+        implementation(libs.play.services.base)
+    }
 
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(platform(libs.compose.bom))

@@ -49,6 +49,18 @@ class FakeJournalRepository : JournalRepository {
         all.values.sortedByDescending(SavedMeal::lastEatenAt)
     }
 
+    override suspend fun mealWithBarcode(barcode: String): SavedMeal? = meals.value.values.find { it.barcode == barcode }
+
+    override suspend fun saveProduct(entry: Entry, barcode: String) {
+        save(entry)
+        val name = (entry.detail as EntryDetail.Meal).name.trim()
+        meals.update { all ->
+            all.mapValues { (key, meal) ->
+                if (key == name) meal.copy(barcode = barcode) else if (meal.barcode == barcode) meal.copy(barcode = null) else meal
+            }
+        }
+    }
+
     override suspend fun keepMeal(meal: SavedMeal) = meals.update { it + (meal.name to meal) }
 
     override suspend fun replaceMeal(name: String?, meal: SavedMeal) {

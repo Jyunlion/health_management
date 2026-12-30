@@ -66,8 +66,8 @@ class EntryRulesTest {
     }
 
     @ParameterizedTest
-    @CsvSource("0,false", "1,true", "10000,true", "10001,false")
-    fun `energy must be a positive plausible amount`(kcal: Int, valid: Boolean) {
+    @CsvSource("-1,false", "0,true", "10000,true", "10001,false")
+    fun `energy must be a plausible amount and may be zero`(kcal: Int, valid: Boolean) {
         val meal = EntryDetail.Meal(MealSlot.LUNCH, energy = Energy(kcal, EnergyBasis.LABEL))
         val expected = if (valid) emptySet() else setOf(EntryProblem.ENERGY_OUT_OF_RANGE)
         assertEquals(expected, EntryRules.problems(entry(meal), now))
@@ -75,7 +75,7 @@ class EntryRulesTest {
 
     @Test
     fun `every problem is reported together`() {
-        val meal = EntryDetail.Meal(MealSlot.LUNCH, name = "a".repeat(81), energy = Energy(0, EnergyBasis.LABEL))
+        val meal = EntryDetail.Meal(MealSlot.LUNCH, name = "a".repeat(81), energy = Energy(10_001, EnergyBasis.LABEL))
         assertEquals(
             setOf(EntryProblem.NAME_TOO_LONG, EntryProblem.NOTE_TOO_LONG, EntryProblem.ENERGY_OUT_OF_RANGE),
             EntryRules.problems(entry(meal, note = "a".repeat(501)), now),

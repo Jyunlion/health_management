@@ -34,10 +34,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
+import io.github.jyunlion.healthhub.core.product.ProductOrigin
+import io.github.jyunlion.healthhub.core.product.ScannedProduct
 import io.github.jyunlion.healthhub.estimate.EstimateDialog
 import io.github.jyunlion.healthhub.estimate.EstimateStep
 import io.github.jyunlion.healthhub.estimate.EstimateViewModel
 import io.github.jyunlion.healthhub.pattern.PatternViewModel
+import io.github.jyunlion.healthhub.product.ScanDialog
+import io.github.jyunlion.healthhub.product.ScanStep
+import io.github.jyunlion.healthhub.product.ScanViewModel
 import io.github.jyunlion.healthhub.review.ReviewViewModel
 import io.github.jyunlion.healthhub.trend.TrendViewModel
 import io.github.jyunlion.healthhub.weight.WeightEditor
@@ -62,6 +67,8 @@ fun JournalApp(
     reviews: ReviewViewModel,
     home: HomeDisplay,
     estimates: EstimateViewModel,
+    scans: ScanViewModel,
+    onScan: () -> Unit,
     onTakePhoto: () -> Unit,
     onPickPhoto: () -> Unit,
     settings: @Composable (Modifier) -> Unit,
@@ -78,14 +85,23 @@ fun JournalApp(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val estimateSetup by estimates.setup.collectAsStateWithLifecycle()
     val estimateStep by estimates.step.collectAsStateWithLifecycle()
+    val scanStep by scans.step.collectAsStateWithLifecycle()
     val weightDraft by weights.draft.collectAsStateWithLifecycle()
     val weightMessage by weights.message.collectAsStateWithLifecycle()
 
     val canEstimate = estimateSetup.ready == true
     LaunchedEffect(estimateStep) {
-        val done = estimateStep as? EstimateStep.Done ?: return@LaunchedEffect
-        viewModel.review(done.estimate)
+        when (val step = estimateStep) {
+            is EstimateStep.Done -> viewModel.review(step.estimate)
+            is EstimateStep.LabelRead -> viewModel.review(step.product)
+            else -> return@LaunchedEffect
+        }
         estimates.cancel()
+    }
+    LaunchedEffect(scanStep) {
+        val done = scanStep as? ScanStep.Done ?: return@LaunchedEffect
+        viewModel.review(done.product)
+        scans.close()
     }
 
     Scaffold(
@@ -119,6 +135,7 @@ fun JournalApp(
                 onLog = viewModel::log,
                 onLogAgain = viewModel::logAgain,
                 onEstimatePhoto = onTakePhoto.takeIf { canEstimate },
+                onScan = onScan,
                 onFindMeal = { findingMeal = true },
                 onOpen = viewModel::edit,
                 onAddWeight = weights::add,
@@ -184,6 +201,27 @@ fun JournalApp(
             },
             onRetry = estimates::retry,
             onCancel = estimates::cancel,
+        )
+    }
+    scanStep?.let { step ->
+        fun readLabel(missing: ScanStep.Missing, getPhoto: () -> Unit) {
+            scans.close()
+            estimates.expectLabel(missing.barcode, missing.name)
+            getPhoto()
+        }
+        ScanDialog(
+            step = step,
+            canReadLabel = canEstimate,
+            onType = scans::scanned,
+            onAnswer = scans::answer,
+            onRetry = scans::retry,
+            onTakeLabel = { readLabel(it, onTakePhoto) },
+            onPickLabel = { readLabel(it, onPickPhoto) },
+            onFillIn = {
+                scans.close()
+                viewModel.review(ScannedProduct(it.barcode, it.name, ProductOrigin.TYPED))
+            },
+            onClose = scans::close,
         )
     }
     weightDraft?.let { draft ->

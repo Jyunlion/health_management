@@ -10,6 +10,7 @@ flowchart LR
   Garmin[Garmin Personal API] --> Sync[同步] --> Repo
   HC[Health Connect] --> Sync
   VM -->|按下估算時| Claude[Claude API]
+  VM -->|同意後，只送條碼| OFF[Open Food Facts]
   DB --> Backup[Android Auto Backup]
 ```
 
@@ -20,6 +21,8 @@ flowchart LR
 | Auto Backup | [developer.android.com](https://developer.android.com/identity/data/autobackup?hl=en) | 上限 25 MB；只在裝置端加密可用時備份 |
 | Claude API | [資料保存](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention) | 結構化輸出；資料最多保存 30 天，違反政策者可能更久；預設不用於訓練 |
 | Garmin Personal API | [FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) | 金鑰換取 access token；只供本人非商業使用；處理速率限制 |
+| Google code scanner | [developers.google.com](https://developers.google.com/ml-kit/vision/barcode-scanning/code-scanner) | 不需相機權限，影像在裝置上處理；ML Kit 會送出裝置與使用狀況的[診斷資料](https://developers.google.com/ml-kit/android-data-disclosure) |
+| Open Food Facts | [API](https://openfoodfacts.github.io/openfoodfacts-server/api/) | 每分鐘最多查 15 個商品；自訂 User-Agent；ODbL 授權，須標示來源 |
 | Health Connect 讀取 | [developer.android.com](https://developer.android.com/guide/health-and-fitness/health-connect/develop/read-data?authuser=2) | 超過 30 天與背景讀取需要額外權限 |
 | 開發者驗證 | [FAQ](https://developer.android.com/developer-verification/guides/faq) | 自用以 ADB 安裝不需驗證 |
 
@@ -38,6 +41,7 @@ docs/    專案文件
 | `synced` | 外部來源同步來的睡眠、活動、運動、體重，不分來源 |
 | `remote` | 共用的 HTTPS 請求與金鑰加密儲存 |
 | `estimate` | 以照片或文字請 Claude 估算一餐的營養，以及照片縮圖 |
+| `product` | 掃條碼、查詢 Open Food Facts |
 | `garmin` | Garmin 連線、回應解析與同步流程 |
 | `healthconnect` | Health Connect 權限、讀取與同步流程 |
 | `weight` | 手動體重 |
@@ -69,6 +73,7 @@ docs/    專案文件
 - `entries.tags` 以逗號分隔的列舉名稱儲存複選項目；需要依項目查詢時再拆成獨立資料表。
 - `meals` 是餐點庫，以名稱為主鍵。儲存有名稱的餐點時，在同一個 transaction 內更新；採用吃的時間最新、且有數值的那一次。沒填數值的紀錄不會清掉既有數值；從餐點庫移除或直接修改都不影響紀錄；直接修改的時間晚於既有紀錄，之後再存舊紀錄不會蓋掉它。
 - `entries.portion` 是份量，熱量與營養素存實際吃下的量；餐點庫一律換算成一份。
+- `meals.barcode` 是商品條碼，一個條碼只對應一道餐點。改名時跟著走，重新填寫時移到新的餐點，從餐點庫移除時一併移除。
 - 餐點搜尋在 `core` 比對：忽略全半形、大小寫與空白，多個關鍵字須全部符合。
 - `entries.local_date` 由發生時間與時區算出，寫入時一併更新，供依日期查詢。
 
@@ -93,7 +98,17 @@ docs/    專案文件
 - 照片縮到長邊 1,024 像素並重新編碼，因此不含拍攝地點等資訊；處理後即刪除，不存進資料庫。
 - 以 JSON schema 限制回答格式，並檢查結束原因與數值範圍；不合理的數值視為沒有資料。熱量取到 10 大卡、營養素取到整數克。
 - 結果只填進編輯畫面，儲存後才成為紀錄，來源標為 `AI`；手動改熱量後改標為自己估計。
+- 營養標示沿用同一條路徑，但要求照抄數字、不推估；照片長邊改為 1,568 像素，結果標為「包裝標示」，只填進編輯畫面供核對。
 - 模型寫在 `ClaudeMealEstimator`。換模型時要重新確認估算誤差、資料保存條款與費用，並同步設定畫面的說明。
+
+## 條碼
+- 依序找：餐點庫、Open Food Facts、拍營養標示或自己填。存過的商品不再連網。
+- 條碼先驗證檢查碼，再把 12 位的 UPC-A 補成 13 位，同一商品只有一種寫法。
+- 第一次查詢前詢問一次是否上網查，之後照選擇處理，可在設定更改。只送出條碼編號與 APP 名稱、版本。
+- 查詢結果同時支援新舊兩種營養欄位。沒有數值就是沒有，不補 0；公開資料由網友填寫，畫面註明來源並請使用者核對。
+- 「找不到」與「連不上」「服務忙碌」分開說明，後兩者可以重試。
+- 掃描器由 Google Play 服務提供；不能用時改為輸入數字。
+- 正式版需要 `app/proguard-rules.pro` 保留 ML Kit 註冊類別的建構子，否則按下掃描會閃退。單元測試測不到，更新掃描器或 R8 後要在正式版實際按一次。
 
 ## APP 鎖
 - 使用系統的 `BiometricPrompt`，接受指紋或手機密碼。冷啟動或離開超過 1 分鐘（以開機後經過時間計算）時鎖定。
@@ -155,3 +170,5 @@ docs/    專案文件
 | 2026-12-29 | APP 鎖使用平台內建的 `BiometricPrompt` | AndroidX Biometric | 最低支援 Android 12，平台 API 已足夠 | 不需新增相依套件 |
 | 2026-12-29 | 還原在重新啟動時換檔 | 執行中關閉並重開資料庫、逐筆匯入 | 不會有畫面或同步正在使用舊資料庫；失敗時原資料不變 | 還原後 APP 會重開 |
 | 2026-12-29 | 營養估算使用 `claude-sonnet-5-6` | `claude-opus-5-6`、`claude-haiku-5-5` | [公開評測](https://arxiv.org/abs/2610.26538)中，前一代 Sonnet 的平均熱量偏差（−0.6%）小於 Opus（+12%）；單餐誤差仍約 17–25%。Opus 5.6 另強制保存資料 30 天 | 尚未以自己的餐點驗證 |
+| 2026-12-30 | 掃條碼使用 Google code scanner | CameraX 加內建 ML Kit、ZXing | 不需相機權限，也不必自己做相機畫面；安裝檔只多約 0.5 MB | 需要 Google Play 服務，並帶入 ML Kit 診斷資料與間接相依套件 |
+| 2026-12-30 | 商品資料查 Open Food Facts | 付費條碼資料庫、只存自己掃過的 | 免費、公開、不需金鑰 | 台灣商品的收錄程度未知，因此保留拍標示與自己填 |
