@@ -855,6 +855,17 @@ class JournalAppTest {
 
         tap("掃條碼")
         compose.waitForIdle()
+        compose.onNode(hasText("半份") and isSelectable()).performClick()
+        compose.onNodeWithText("338 大卡；蛋白質 5 克", substring = true).assertExists()
+        tap("記下")
+        compose.waitForIdle()
+        assertEquals(listOf(675, 338), loggedMeals().map { it.energy?.kcal })
+        assertEquals(675, repository.meals.value.getValue("測試餅乾").energy?.kcal)
+
+        tap("掃條碼")
+        compose.waitForIdle()
+        tap("修改")
+        compose.waitForIdle()
         compose.onNodeWithText("掃過的商品，以下是上次存的一份。").assertExists()
         save()
         compose.waitForIdle()

@@ -285,6 +285,9 @@
     <string name="scan_type_detail">掃描器現在不能用，請輸入條碼下方的 8 到 13 位數字</string>
     <string name="scan_type_wrong">這不是商品條碼，請核對條碼下方的數字</string>
     <string name="scan_type_find">查詢</string>
+    <string name="scan_known_portion">吃了幾份</string>
+    <string name="scan_log">記下</string>
+    <string name="scan_change">修改</string>
     <string name="scan_missing_title">還沒有這個商品</string>
     <string name="scan_missing_unknown">公開的食品資料庫 Open Food Facts 沒有這個商品。</string>
     <string name="scan_missing_numbers">公開的食品資料庫 Open Food Facts 有這個商品，但沒有營養資料。</string>

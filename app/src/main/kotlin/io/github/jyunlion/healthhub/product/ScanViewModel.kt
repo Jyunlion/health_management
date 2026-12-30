@@ -24,6 +24,7 @@ sealed interface ScanStep {
     data class Asking(val barcode: String) : ScanStep
     data object Looking : ScanStep
     data class Missing(val barcode: String, val name: String, val reason: MissingReason) : ScanStep
+    data class Known(val barcode: String, val meal: SavedMeal) : ScanStep
     data class Done(val product: ScannedProduct) : ScanStep
 }
 
@@ -50,6 +51,7 @@ class ScanViewModel(
         start {
             val saved = savedProduct(barcode)
             when {
+                saved != null && saved.hasNumbers -> ScanStep.Known(barcode, saved)
                 saved != null -> ScanStep.Done(saved.toProduct(barcode))
                 settings.online.value == null -> ScanStep.Asking(barcode)
                 else -> find(barcode)
@@ -60,6 +62,10 @@ class ScanViewModel(
     fun answer(barcode: String, allowed: Boolean) {
         settings.allowOnline(allowed)
         start { find(barcode) }
+    }
+
+    fun change(known: ScanStep.Known) {
+        _step.value = ScanStep.Done(known.meal.toProduct(known.barcode))
     }
 
     fun retry(barcode: String) = start { find(barcode) }
