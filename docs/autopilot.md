@@ -55,9 +55,9 @@
 | 37 | 記錄與回顧 | 功能 | 一次記多樣餐點（例如便當加飲料） | 中 | 中 | 完成 | [#25](https://github.com/Jyunlion/health_management/pull/25) |
 | 38 | 品質與基礎設施 | 無障礙 | 以螢幕閱讀器順序與 200% 字級檢查 0.9.0 之後的新畫面 | 中 | 低 | 完成 | [#25](https://github.com/Jyunlion/health_management/pull/25) |
 | 39 | 外部資料 | 品質 | 同步失敗時的說明與重試檢查（以假伺服器演練） | 中 | 中 | 完成（既有測試已涵蓋） |  |
-| 40 | 記錄與回顧 | 功能 | 常一起吃的餐點可存成組合，一點就全部記下 | 中 | 中 | 待辦 |  |
-| 41 | 記錄與回顧 | 功能 | 長期變化可看一般日與不舒服日的飲食熱量差異 | 低 | 中 | 待辦 |  |
-| 42 | 品質與基礎設施 | 品質 | 相依套件更新檢查（只採用發布滿 7 天的版本） | 中 | 低 | 待辦 |  |
+| 40 | 記錄與回顧 | 功能 | 常一起吃的餐點可存成組合，一點就全部記下 | 中 | 中 | 完成 | [#26](https://github.com/Jyunlion/health_management/pull/26) |
+| 41 | 記錄與回顧 | 功能 | 長期變化可看一般日與不舒服日的飲食熱量差異 | 低 | 中 | 完成 | [#26](https://github.com/Jyunlion/health_management/pull/26) |
+| 42 | 品質與基礎設施 | 品質 | 相依套件更新檢查（只採用發布滿 7 天的版本） | 中 | 低 | 完成 | [#26](https://github.com/Jyunlion/health_management/pull/26) |
 
 ### #1 多來源資料不重複累計
 - 使用者故事：身為同時使用多個健康服務的人，我想要同一筆睡眠、步數或運動只算一次，以便數字可信。
@@ -280,6 +280,7 @@
 | 2026-12-30 | 看診摘要由本人按分享才離開手機 | 健康資料由本人決定給誰 | [#22](https://github.com/Jyunlion/health_management/pull/22) |
 | 2026-12-30 | 桌面小工具不顯示任何數字 | 避免健康資料出現在桌面 | [#24](https://github.com/Jyunlion/health_management/pull/24) |
 | 2026-12-30 | 一次記多樣時各存一筆，不合併成一餐 | 熱量與不舒服對照要能逐項計算 | [#25](https://github.com/Jyunlion/health_management/pull/25) |
+| 2026-12-30 | 常一起吃的組合由紀錄自動推算，不另外儲存或命名 | 不增加維護工作，資料庫不變 | [#26](https://github.com/Jyunlion/health_management/pull/26) |
 
 ## 交件前檢查
 | 改到什麼 | 要先跑的檢查 |
@@ -305,6 +306,7 @@
 | 12 | #34 | [#23](https://github.com/Jyunlion/health_management/pull/23) | 02:35 | 02:37 | 02:40 | 0 | #34 | 交付 0.14.0 安裝檔（累積 0.9.0 到 0.14.0） |
 | 13 | #33、#35、#36 | [#24](https://github.com/Jyunlion/health_management/pull/24) | 04:18 | 04:37 | 04:42 | 0 | #33 在桌面實際放置與點按 | 三年份資料量測後不需修正；安裝檔繼續累積 |
 | 14 | #37、#38、#39 | [#25](https://github.com/Jyunlion/health_management/pull/25) | 06:18 | 06:33 | 06:38 | 0 | #38 200% 字級檢查 | 小工具在放大字級時被切字，已修正 |
+| 15 | #40、#41、#42 | [#26](https://github.com/Jyunlion/health_management/pull/26) | 08:18 | 08:34 | 08:38 | 0 | #42 升級 Kotlin 後的編譯檢查 | 接著進行第四輪試用 |
 
 ## 需要你處理
 - 建立 Claude API 金鑰並在 APP「設定」輸入，試拍幾餐確認估算是否合理。
