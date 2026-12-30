@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +24,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -37,6 +39,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -200,7 +203,12 @@ class BackupStoreTest {
             RoomJournalRepository(journal.entries()).save(entry("written while stopping"))
         }
         model.confirmDelete()
-        assertEquals(BackupStep.Restarting(RestartNotice.DELETED), model.step.first { it !is BackupStep.Working })
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (model.step.value is BackupStep.Working && System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idleFor(10, TimeUnit.MILLISECONDS)
+            Thread.sleep(10)
+        }
+        assertEquals(BackupStep.Restarting(RestartNotice.DELETED), model.step.value)
         assertEquals(emptyList<String>(), entries())
         assertEquals(null, RoomSyncedRepository(synced.synced()).latestWeight().first())
     }
