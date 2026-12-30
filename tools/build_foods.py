@@ -15,6 +15,8 @@ ITEMS = {"熱量": "kcal", "粗蛋白": "protein", "粗脂肪": "fat", "總碳�
 
 STATES = {"生": "raw", "熟": "cooked"}
 MAX_UNIT_GRAMS = 500
+MISLEADING_ALIASES = {"豆薯": {"地瓜"}}
+EXTRA_ALIASES = {"豆漿(無糖)": ["無糖豆漿"]}
 
 
 def number(text):
@@ -25,7 +27,9 @@ def number(text):
 def aliases(text, name):
     parts = [part.strip() for part in re.split(r"[,，、;；|]", text)]
     parts += [word.replace("土司", "吐司") for word in (name, *parts) if "土司" in word]
-    return [part for part in dict.fromkeys(parts) if part and part != name]
+    parts += EXTRA_ALIASES.get(name, [])
+    skipped = MISLEADING_ALIASES.get(name, set()) | {"", name}
+    return [part for part in dict.fromkeys(parts) if part not in skipped]
 
 
 def main(source, target):

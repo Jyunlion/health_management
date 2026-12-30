@@ -20,6 +20,8 @@ class FoodTableTest {
         listOf("白飯", "地瓜", "雞蛋", "香蕉", "吐司", "無糖 豆漿", "雞胸").forEach { name ->
             assertTrue(name, searchFoods(foods, name).isNotEmpty())
         }
+        assertEquals("白皮甘藷", searchFoods(foods, "地瓜").first().name)
+        assertEquals("豆漿(無糖)", searchFoods(foods, "無糖豆漿").first().name)
         assertEquals(183, searchFoods(foods, "白飯").first().hundred.kcal?.toInt())
     }
 }
