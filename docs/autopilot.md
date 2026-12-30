@@ -58,6 +58,14 @@
 | 40 | 記錄與回顧 | 功能 | 常一起吃的餐點可存成組合，一點就全部記下 | 中 | 中 | 完成 | [#26](https://github.com/Jyunlion/health_management/pull/26) |
 | 41 | 記錄與回顧 | 功能 | 長期變化可看一般日與不舒服日的飲食熱量差異 | 低 | 中 | 完成 | [#26](https://github.com/Jyunlion/health_management/pull/26) |
 | 42 | 品質與基礎設施 | 品質 | 相依套件更新檢查（只採用發布滿 7 天的版本） | 中 | 低 | 完成 | [#26](https://github.com/Jyunlion/health_management/pull/26) |
+| 43 | 記錄與回顧 | 品質 | 「不舒服的前後」有吃與沒吃用同一種算法，數字可互相核對 | 高 | 低 | 完成 | [#27](https://github.com/Jyunlion/health_management/pull/27) |
+| 44 | 記錄與回顧 | 品質 | 每週回顧與看診摘要的熱量只平均每餐都有填的日子 | 高 | 低 | 完成 | [#27](https://github.com/Jyunlion/health_management/pull/27) |
+| 45 | 記錄與回顧 | 功能 | 「找餐點」補記時可先選日期與時間 | 高 | 低 | 完成 | [#27](https://github.com/Jyunlion/health_management/pull/27) |
+| 46 | 記錄與回顧 | 品質 | 長期變化的餐數不含今天 | 低 | 低 | 完成 | [#27](https://github.com/Jyunlion/health_management/pull/27) |
+| 47 | 記錄與回顧 | 功能 | 掃條碼帶出營養資訊：掃過的商品 → Open Food Facts → 拍營養標示（擁有者要求，優先） | 高 | 高 | 進行中 | `feat/scan-barcode` |
+| 48 | 記錄與回顧 | 功能 | 「不舒服的前後」可選更長的期間 | 中 | 低 | 待辦 |  |
+| 49 | 記錄與回顧 | 功能 | 長期變化的每週一列可展開看是哪幾天 | 低 | 中 | 待辦 |  |
+| 50 | 記錄與回顧 | 功能 | 每週回顧可和最近 3 個月的平常比較 | 中 | 中 | 待辦 |  |
 
 ### #1 多來源資料不重複累計
 - 使用者故事：身為同時使用多個健康服務的人，我想要同一筆睡眠、步數或運動只算一次，以便數字可信。
@@ -281,6 +289,7 @@
 | 2026-12-30 | 桌面小工具不顯示任何數字 | 避免健康資料出現在桌面 | [#24](https://github.com/Jyunlion/health_management/pull/24) |
 | 2026-12-30 | 一次記多樣時各存一筆，不合併成一餐 | 熱量與不舒服對照要能逐項計算 | [#25](https://github.com/Jyunlion/health_management/pull/25) |
 | 2026-12-30 | 常一起吃的組合由紀錄自動推算，不另外儲存或命名 | 不增加維護工作，資料庫不變 | [#26](https://github.com/Jyunlion/health_management/pull/26) |
+| 2026-12-30 | 「有吃」的日子改計當天任何不舒服，不分先後 | 兩組算法相同，可自行核對；逐筆清單仍列之前 8 小時吃的 | [#27](https://github.com/Jyunlion/health_management/pull/27) |
 
 ## 交件前檢查
 | 改到什麼 | 要先跑的檢查 |
@@ -307,6 +316,7 @@
 | 13 | #33、#35、#36 | [#24](https://github.com/Jyunlion/health_management/pull/24) | 04:18 | 04:37 | 04:42 | 0 | #33 在桌面實際放置與點按 | 三年份資料量測後不需修正；安裝檔繼續累積 |
 | 14 | #37、#38、#39 | [#25](https://github.com/Jyunlion/health_management/pull/25) | 06:18 | 06:33 | 06:38 | 0 | #38 200% 字級檢查 | 小工具在放大字級時被切字，已修正 |
 | 15 | #40、#41、#42 | [#26](https://github.com/Jyunlion/health_management/pull/26) | 08:18 | 08:34 | 08:38 | 0 | #42 升級 Kotlin 後的編譯檢查 | 接著進行第四輪試用 |
+| 16 | #43、#44、#45、#46 | [#27](https://github.com/Jyunlion/health_management/pull/27) | 09:06 | 09:36 | 09:40 | 0 | 測試執行一度卡住 | 新測試失敗後拖住後面的測試，修正後兩次完整執行都通過 |
 
 ## 需要你處理
 - 建立 Claude API 金鑰並在 APP「設定」輸入，試拍幾餐確認估算是否合理。
