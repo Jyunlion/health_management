@@ -25,7 +25,12 @@ enum class TrendPeriod(val days: Long, val daysPerPoint: Long) {
     YEAR(364, 7),
 }
 
-data class TrendPoint(val dates: ClosedRange<LocalDate>, val value: Double?, val daysWithData: Int)
+data class TrendPoint(
+    val dates: ClosedRange<LocalDate>,
+    val value: Double?,
+    val daysWithData: Int,
+    val days: List<TrendPoint> = emptyList(),
+)
 
 data class TrendChange(val from: LocalDate, val first: Double, val to: LocalDate, val last: Double)
 
@@ -53,12 +58,18 @@ fun trend(metric: TrendMetric, period: TrendPeriod, today: LocalDate, daily: Map
         .map { start ->
             val end = start.plusDays(period.daysPerPoint - 1)
             val values = whole.filterKeys { it in start..end }.values.ifEmpty { listOfNotNull(daily[start].takeIf { start == end }) }
-            TrendPoint(start..end, combine(metric, values), values.size)
+            TrendPoint(start..end, combine(metric, values), values.size, if (start == end) emptyList() else dayPoints(start..end, daily))
         }
         .toList()
     val all = whole.filterKeys { it in dates }
     return Trend(metric, period, points, combine(metric, all.values), all.size, change(metric, all))
 }
+
+private fun dayPoints(dates: ClosedRange<LocalDate>, daily: Map<LocalDate, Double>): List<TrendPoint> =
+    generateSequence(dates.start) { it.plusDays(1) }
+        .takeWhile { it <= dates.endInclusive }
+        .map { TrendPoint(it..it, daily[it], if (it in daily) 1 else 0) }
+        .toList()
 
 private fun change(metric: TrendMetric, daily: Map<LocalDate, Double>): TrendChange? {
     if (metric != TrendMetric.WEIGHT || daily.size < 2) return null

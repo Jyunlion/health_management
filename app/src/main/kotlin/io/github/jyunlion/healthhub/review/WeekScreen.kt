@@ -20,7 +20,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.EntryKind
+import io.github.jyunlion.healthhub.core.review.MIN_USUAL_WEEKS
 import io.github.jyunlion.healthhub.core.review.PeriodFacts
+import io.github.jyunlion.healthhub.core.review.USUAL_WEEKS
 import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.journal.label
 import io.github.jyunlion.healthhub.ui.Muted
@@ -36,16 +38,20 @@ fun WeekScreen(viewModel: ReviewViewModel, onBack: () -> Unit, modifier: Modifie
         val shown = state ?: return@LazyColumn
         item { WeekChoice(shown, viewModel::moveWeek) }
         item { SectionTitle(stringResource(R.string.week_entries)) }
-        item { Compared(stringResource(R.string.week_logged_days), shown) { loggedDaysText() } }
+        item {
+            val usual = shown.usual?.let { stringResource(R.string.week_usual_days, it.loggedDays) }
+            Compared(stringResource(R.string.week_logged_days), shown, usual) { loggedDaysText() }
+        }
         items(EntryKind.entries.size) { index ->
             val kind = EntryKind.entries[index]
-            Compared(stringResource(kind.label), shown) { countText(kind) }
+            val usual = shown.usual?.countText(kind)
+            Compared(stringResource(kind.label), shown, usual) { countText(kind) }
         }
         item { SectionTitle(stringResource(R.string.week_numbers)) }
-        item { Compared(stringResource(R.string.sleep_label), shown) { sleepText() } }
-        item { Compared(stringResource(R.string.steps_label), shown) { stepsText() } }
-        item { Compared(stringResource(R.string.energy_label), shown) { energyAverageText() } }
-        item { Compared(stringResource(R.string.weight_label), shown) { lastWeightText(shown.today) } }
+        item { Compared(stringResource(R.string.sleep_label), shown, shown.usual?.facts?.sleepText()) { sleepText() } }
+        item { Compared(stringResource(R.string.steps_label), shown, shown.usual?.facts?.stepsText()) { stepsText() } }
+        item { Compared(stringResource(R.string.energy_label), shown, shown.usual?.facts?.energyAverageText()) { energyAverageText() } }
+        item { Compared(stringResource(R.string.weight_label), shown, null) { lastWeightText(shown.today) } }
     }
 }
 
@@ -54,6 +60,10 @@ private fun WeekChoice(state: WeekState, onMove: (Long) -> Unit) {
     Column(Modifier.padding(horizontal = 20.dp)) {
         Text(state.week.dates.text(state.today), style = MaterialTheme.typography.titleMedium)
         if (state.isCurrent) Muted(stringResource(R.string.week_unfinished))
+        Muted(
+            state.usual?.let { stringResource(R.string.week_usual_rule, USUAL_WEEKS, it.weeks) }
+                ?: stringResource(R.string.week_usual_few, MIN_USUAL_WEEKS),
+        )
     }
     Row(Modifier.padding(horizontal = 8.dp)) {
         TextButton(onClick = { onMove(-1) }) { Text(stringResource(R.string.week_earlier)) }
@@ -62,7 +72,7 @@ private fun WeekChoice(state: WeekState, onMove: (Long) -> Unit) {
 }
 
 @Composable
-private fun Compared(label: String, state: WeekState, text: @Composable PeriodFacts.() -> String) {
+private fun Compared(label: String, state: WeekState, usual: String?, text: @Composable PeriodFacts.() -> String) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
@@ -79,6 +89,7 @@ private fun Compared(label: String, state: WeekState, text: @Composable PeriodFa
         Column(Modifier.weight(1f)) {
             Text(state.week.text(), style = MaterialTheme.typography.bodyLarge)
             Muted(stringResource(R.string.week_before, state.before.text()))
+            if (usual != null) Muted(stringResource(R.string.week_usual, usual))
         }
     }
 }

@@ -22,14 +22,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
@@ -50,6 +51,7 @@ import kotlin.math.roundToInt
 
 private const val MINUTES_PER_HOUR = 60
 private const val TENTHS = 10
+private const val TURN_DOWN = 90f
 private val shortDate = DateTimeFormatter.ofPattern("M/d")
 
 private val TrendMetric.kind: EntryKind?
@@ -77,7 +79,7 @@ private val TrendMetric.label: Int
     }
 
 @get:StringRes
-private val TrendPeriod.label: Int
+internal val TrendPeriod.label: Int
     get() = when (this) {
         TrendPeriod.MONTH -> R.string.trend_month
         TrendPeriod.QUARTER -> R.string.trend_quarter
@@ -119,6 +121,8 @@ fun TrendScreen(
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    var openWeek by rememberSaveable { mutableStateOf<String?>(null) }
+
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
         item {
             PageTitle(stringResource(R.string.trend_title), onBack)
@@ -130,7 +134,12 @@ fun TrendScreen(
             item { Summary(shown, choice.today) }
             if (shown.trend.points.any { it.value != null }) {
                 items(shown.trend.points.reversed(), key = { it.dates.start.toString() }) { point ->
-                    PointLine(shown, point, choice.today, onOpenDay)
+                    val key = point.dates.toString()
+                    if (point.days.isEmpty()) {
+                        PointLine(shown, point, choice.today) { onOpenDay(point.dates.start) }
+                    } else {
+                        WeekLines(shown, point, choice.today, key == openWeek, { openWeek = key.takeIf { it != openWeek } }, onOpenDay)
+                    }
                 }
             }
         }
@@ -265,21 +274,46 @@ private fun TrendChange.text(today: LocalDate): String {
 }
 
 @Composable
-private fun PointLine(state: TrendState, point: TrendPoint, today: LocalDate, onOpenDay: (LocalDate) -> Unit) {
-    val day = point.dates.start.takeIf { it == point.dates.endInclusive }
+private fun WeekLines(
+    state: TrendState,
+    week: TrendPoint,
+    today: LocalDate,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
+) {
+    Column {
+        PointLine(state, week, today, isOpen = isOpen, onClick = onToggle)
+        if (isOpen) {
+            week.days.reversed().forEach { day ->
+                PointLine(state, day, today, Modifier.padding(start = 16.dp)) { onOpenDay(day.dates.start) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PointLine(
+    state: TrendState,
+    point: TrendPoint,
+    today: LocalDate,
+    modifier: Modifier = Modifier,
+    isOpen: Boolean? = null,
+    onClick: () -> Unit,
+) {
     val note = point.note(state, today)
+    val clickLabel = isOpen?.let { stringResource(if (it) R.string.trend_week_close else R.string.trend_week_open) }
+    val turn = when (isOpen) {
+        null -> 0f
+        false -> TURN_DOWN
+        true -> -TURN_DOWN
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (day != null) {
-                    Modifier.clickable(role = Role.Button) { onOpenDay(day) }
-                } else {
-                    Modifier.semantics(mergeDescendants = true) {}
-                },
-            )
+            .clickable(role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
@@ -296,13 +330,11 @@ private fun PointLine(state: TrendState, point: TrendPoint, today: LocalDate, on
                 MaterialTheme.colorScheme.onSurface
             },
         )
-        if (day != null) {
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.size(20.dp).rotate(turn),
+        )
     }
 }

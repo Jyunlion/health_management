@@ -10,7 +10,6 @@ import java.time.Duration
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-const val PATTERN_DAYS = 91L
 const val MIN_COMPARED_DAYS = 3
 val MEAL_WINDOW: Duration = Duration.ofHours(8)
 private const val NIGHT_ENDS_AT_HOUR = 5
@@ -36,8 +35,6 @@ data class DiscomfortPatterns(
     val energyWithout: EnergyAverage?,
     val meals: List<MealPattern>,
 )
-
-fun patternDates(today: LocalDate): ClosedRange<LocalDate> = today.minusDays(PATTERN_DAYS - 1)..today
 
 fun discomfortPatterns(
     entries: List<Entry>,
