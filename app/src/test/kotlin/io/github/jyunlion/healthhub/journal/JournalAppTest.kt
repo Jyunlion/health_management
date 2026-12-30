@@ -576,6 +576,15 @@ class JournalAppTest {
         launch()
         tap("歷史")
         tap("不舒服的前後")
+        compose.onNodeWithText("最近一年", substring = true).assertDoesNotExist()
+        runBlocking {
+            repository.save(EntryRules.entryNow("old", EntryDetail.Discomfort(2), now.minusSeconds(200 * day), zone))
+        }
+        tap("一年")
+        compose.waitForIdle()
+        compose.onNodeWithText("最近一年記了 3 次").assertIsDisplayed()
+        tap("3 個月")
+        compose.waitForIdle()
         compose.onNodeWithText("最近 3 個月記了 2 次").assertIsDisplayed()
         compose.onNode(hasText("有吃") and hasText("3 天中有 2 天不舒服")).assertExists()
         compose.onNodeWithText("奶茶").assertExists()
@@ -679,6 +688,48 @@ class JournalAppTest {
         compose.onNode(hasText("嘴饞") and hasText("沒有記錄") and hasText("前一週：1 次")).assertIsDisplayed()
         compose.onNode(hasText("熱量") and hasText("平均每天 700 大卡（只算每餐都有填的 1 天）") and hasText("前一週：沒有資料")).assertIsDisplayed()
         compose.onNodeWithText("這週還沒過完", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a week is also compared with usual weeks once there are enough`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        fun cravings(weeksAgo: Long, count: Int) = runBlocking {
+            repeat(count) { n ->
+                repository.save(EntryRules.entryNow("$weeksAgo-$n", EntryDetail.Craving(), now.minusSeconds((weeksAgo * 7 - n) * 86_400), zone))
+            }
+        }
+        (2L..4L).forEach { cravings(it, 1) }
+        launch()
+        tap("歷史")
+        tap("每週回顧")
+        compose.waitForIdle()
+        compose.onNodeWithText("這週之前有 4 週以上的紀錄，才會和平常比較。").assertIsDisplayed()
+        cravings(5, 3)
+        compose.waitForIdle()
+        compose.onNodeWithText("其中有記錄的 4 週", substring = true).assertIsDisplayed()
+        compose.onNode(hasText("嘴饞") and hasText("平常：每週 1.5 次")).assertIsDisplayed()
+        compose.onNode(hasText("不舒服") and hasText("平常：沒有記錄")).assertExists()
+    }
+
+    @Test
+    fun `a week in long term changes opens into its days`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        runBlocking {
+            repository.save(EntryRules.entryNow("a", EntryDetail.Craving(), now.minusSeconds(86_400), zone))
+        }
+        launch()
+        tap("歷史")
+        tap("長期變化")
+        tap("嘴饞")
+        tap("3 個月")
+        compose.waitForIdle()
+        compose.onNodeWithText("3 月 9 日（一）").assertDoesNotExist()
+        compose.onNode(hasText("3/4", substring = true) and hasText("1 次")).performScrollTo().performClick()
+        compose.onNode(hasText("3 月 9 日（一）") and hasText("1 次")).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("3 月 9 日（一）") and hasText("1 次")).assertExists()
     }
 
     @Test

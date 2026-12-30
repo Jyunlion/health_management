@@ -6,6 +6,7 @@ import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.review.DayAverage
 import io.github.jyunlion.healthhub.core.review.PeriodFacts
+import io.github.jyunlion.healthhub.core.review.UsualWeek
 import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.journal.energyText
 import io.github.jyunlion.healthhub.journal.text
@@ -21,6 +22,10 @@ internal fun PeriodFacts.loggedDaysText(): String =
 @Composable
 internal fun PeriodFacts.countText(kind: EntryKind): String =
     counts[kind]?.let { stringResource(R.string.trend_times, it) } ?: stringResource(R.string.week_nothing)
+
+@Composable
+internal fun UsualWeek.countText(kind: EntryKind): String =
+    count(kind).takeIf { it > 0 }?.let { stringResource(R.string.week_usual_times, it) } ?: stringResource(R.string.week_nothing)
 
 @Composable
 internal fun PeriodFacts.sleepText(): String =

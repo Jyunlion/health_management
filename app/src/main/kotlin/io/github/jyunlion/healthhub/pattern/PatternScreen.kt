@@ -37,6 +37,7 @@ import io.github.jyunlion.healthhub.core.pattern.MEAL_WINDOW
 import io.github.jyunlion.healthhub.core.pattern.MIN_COMPARED_DAYS
 import io.github.jyunlion.healthhub.core.pattern.MealPattern
 import io.github.jyunlion.healthhub.core.pattern.NightAverage
+import io.github.jyunlion.healthhub.core.trend.TrendPeriod
 import io.github.jyunlion.healthhub.journal.FactLine
 import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.journal.energyText
@@ -45,12 +46,13 @@ import io.github.jyunlion.healthhub.journal.summary
 import io.github.jyunlion.healthhub.journal.text
 import io.github.jyunlion.healthhub.journal.timeText
 import io.github.jyunlion.healthhub.journal.title
+import io.github.jyunlion.healthhub.trend.label
 import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.PageTitle
 import io.github.jyunlion.healthhub.ui.SectionTitle
 import java.time.LocalDate
 
-private const val MONTHS = 3
+private val periods = listOf(TrendPeriod.QUARTER, TrendPeriod.YEAR)
 
 @Composable
 fun PatternScreen(
@@ -62,10 +64,11 @@ fun PatternScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
         item { PageTitle(stringResource(R.string.pattern_title), onBack) }
-        val (today, patterns) = state ?: return@LazyColumn
+        val (today, period, patterns) = state ?: return@LazyColumn
         item {
+            PeriodFilter(period, viewModel::choose)
             if (patterns.symptoms.size > 1) SymptomFilter(patterns, viewModel::choose)
-            Intro(patterns)
+            Intro(period, patterns)
         }
         if (patterns.episodes.isEmpty()) return@LazyColumn
         item { SectionTitle(stringResource(R.string.pattern_meals)) }
@@ -88,6 +91,22 @@ fun PatternScreen(
 }
 
 @Composable
+private fun PeriodFilter(chosen: TrendPeriod, onChoose: (TrendPeriod) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
+    ) {
+        periods.forEach { period ->
+            FilterChip(
+                selected = period == chosen,
+                onClick = { onChoose(period) },
+                label = { Text(stringResource(period.label)) },
+            )
+        }
+    }
+}
+
+@Composable
 private fun SymptomFilter(patterns: DiscomfortPatterns, onChoose: (Symptom?) -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -104,17 +123,18 @@ private fun SymptomFilter(patterns: DiscomfortPatterns, onChoose: (Symptom?) -> 
 }
 
 @Composable
-private fun Intro(patterns: DiscomfortPatterns) {
+private fun Intro(period: TrendPeriod, patterns: DiscomfortPatterns) {
+    val span = stringResource(if (period == TrendPeriod.YEAR) R.string.pattern_year else R.string.pattern_quarter)
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         if (patterns.episodes.isEmpty()) {
-            Text(stringResource(R.string.pattern_empty, MONTHS), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.pattern_empty, span), style = MaterialTheme.typography.bodyLarge)
             return@Column
         }
         Text(
-            text = stringResource(R.string.pattern_count, MONTHS, patterns.episodes.size),
+            text = stringResource(R.string.pattern_count, span, patterns.episodes.size),
             style = MaterialTheme.typography.titleMedium,
         )
         Muted(stringResource(R.string.pattern_caution))

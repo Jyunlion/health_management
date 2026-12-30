@@ -5,8 +5,9 @@ import androidx.lifecycle.viewModelScope
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.pattern.DiscomfortPatterns
 import io.github.jyunlion.healthhub.core.pattern.discomfortPatterns
-import io.github.jyunlion.healthhub.core.pattern.patternDates
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
+import io.github.jyunlion.healthhub.core.trend.TrendPeriod
+import io.github.jyunlion.healthhub.core.trend.trendDates
 import io.github.jyunlion.healthhub.journal.JournalRepository
 import io.github.jyunlion.healthhub.synced.SyncedRepository
 import java.time.LocalDate
@@ -20,8 +21,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
-data class PatternState(val today: LocalDate, val patterns: DiscomfortPatterns)
+data class PatternState(val today: LocalDate, val period: TrendPeriod, val patterns: DiscomfortPatterns)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PatternViewModel(
@@ -30,14 +32,14 @@ class PatternViewModel(
     private val today: () -> LocalDate = LocalDate::now,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    private val date = MutableStateFlow(today())
+    private val shown = MutableStateFlow(today() to TrendPeriod.QUARTER)
     private val symptom = MutableStateFlow<Symptom?>(null)
 
-    val state: StateFlow<PatternState?> = date
-        .flatMapLatest { day ->
-            val dates = patternDates(day)
+    val state: StateFlow<PatternState?> = shown
+        .flatMapLatest { (day, period) ->
+            val dates = trendDates(period, day)
             combine(journal.entriesBetween(dates), synced.between(dates), symptom) { entries, days, chosen ->
-                PatternState(day, discomfortPatterns(entries, sleepOf(days), day, chosen))
+                PatternState(day, period, discomfortPatterns(entries, sleepOf(days), day, chosen))
             }
         }
         .flowOn(dispatcher)
@@ -47,9 +49,11 @@ class PatternViewModel(
         symptom.value = wanted
     }
 
-    fun refreshDate() {
-        date.value = today()
+    fun choose(period: TrendPeriod) {
+        shown.value = today() to period
     }
+
+    fun refreshDate() = shown.update { (_, period) -> today() to period }
 
     private fun sleepOf(days: List<SyncedDay>) =
         days.mapNotNull { day -> day.sleep?.let { day.date to it.value.asleep } }.toMap()

@@ -19,8 +19,10 @@
     <string name="history_empty_kind">還沒有「%1$s」的紀錄</string>
     <string name="day_empty">這天沒有自己記的紀錄</string>
     <string name="pattern_title">不舒服的前後</string>
-    <string name="pattern_empty">最近 %1$d 個月沒有不舒服的紀錄</string>
-    <string name="pattern_count">最近 %1$d 個月記了 %2$d 次</string>
+    <string name="pattern_empty">最近%1$s沒有不舒服的紀錄</string>
+    <string name="pattern_count">最近%1$s記了 %2$d 次</string>
+    <string name="pattern_quarter">" 3 個月"</string>
+    <string name="pattern_year">一年</string>
     <string name="pattern_caution">以下只是一起出現的次數，不代表原因。天數越少，越可能只是巧合；只算有記錄餐點的日子，不含今天。</string>
     <string name="pattern_meals">吃過和沒吃的日子</string>
     <string name="pattern_meals_few">同一道有名稱的餐點，吃過和沒吃都滿 %1$d 天才會列出比較。</string>
@@ -56,6 +58,11 @@
     <string name="week_with_missing">%1$s，%2$s</string>
     <string name="week_weight">%1$s（%2$s）</string>
     <string name="week_before">前一週：%1$s</string>
+    <string name="week_usual">平常：%1$s</string>
+    <string name="week_usual_days">每週 %1$.1f 天</string>
+    <string name="week_usual_times">每週 %1$.1f 次</string>
+    <string name="week_usual_rule">「平常」是這週之前 %1$d 週的平均；次數與天數只算其中有記錄的 %2$d 週。</string>
+    <string name="week_usual_few">這週之前有 %1$d 週以上的紀錄，才會和平常比較。</string>
     <string name="summary_title">看診摘要</string>
     <string name="summary_intro">把一段時間的紀錄整理成文字，可以現場給醫生看。按分享之前，內容不會離開這支手機。</string>
     <string name="summary_no_topic">至少選一項才會有內容</string>
@@ -367,6 +374,8 @@
     <string name="trend_only_today">目前只有今天的資料，過完今天才會算平均</string>
     <string name="trend_today">今天還沒結束，不算進平均</string>
     <string name="trend_missing">%1$d 餐沒填</string>
+    <string name="trend_week_open">展開每一天</string>
+    <string name="trend_week_close">收合每一天</string>
     <string name="trend_week_average">%1$d 天的平均</string>
     <string name="trend_change">%1$s %2$s，%3$s %4$s，%5$s</string>
     <string name="weight_change">相差 %1$+.1f 公斤</string>

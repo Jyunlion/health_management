@@ -3,7 +3,10 @@ package io.github.jyunlion.healthhub.review
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jyunlion.healthhub.core.review.PeriodFacts
+import io.github.jyunlion.healthhub.core.review.UsualWeek
 import io.github.jyunlion.healthhub.core.review.periodFacts
+import io.github.jyunlion.healthhub.core.review.usualDates
+import io.github.jyunlion.healthhub.core.review.usualWeek
 import io.github.jyunlion.healthhub.core.review.weekOf
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.trend.TrendPeriod
@@ -27,7 +30,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
-data class WeekState(val today: LocalDate, val week: PeriodFacts, val before: PeriodFacts) {
+data class WeekState(val today: LocalDate, val week: PeriodFacts, val before: PeriodFacts, val usual: UsualWeek?) {
     val isCurrent: Boolean get() = today in week.dates
 }
 
@@ -48,7 +51,10 @@ class ReviewViewModel(
         .flatMapLatest { (today, day) ->
             val dates = weekOf(day)
             val before = weekOf(day.minusWeeks(1))
-            facts(today, listOf(dates, before)).map { (week, previous) -> WeekState(today, week, previous) }
+            val usual = usualDates(dates)
+            combine(facts(today, listOf(dates, before, usual)), journal.countsBetween(usual)) { (week, previous, earlier), counts ->
+                WeekState(today, week, previous, usualWeek(earlier, counts.map { it.date }))
+            }
         }
         .flowOn(dispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
