@@ -12,7 +12,6 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import org.json.JSONException
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -104,7 +103,7 @@ class GarminJsonTest {
             { GarminJson.workouts("""[{"activityId":11}]""") },
             { GarminJson.weights("""{"items":[]}""") },
             { GarminJson.weights("<html>") },
-        ).forEach { read -> assertThrows(JSONException::class.java) { read() } }
+        ).forEach { read -> assertEquals(JSONException::class.java, runCatching(read).exceptionOrNull()?.javaClass) }
     }
 
     @Test
