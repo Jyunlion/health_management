@@ -32,7 +32,9 @@ internal fun PeriodFacts.stepsText(): String =
 
 @Composable
 internal fun PeriodFacts.energyAverageText(): String {
-    val average = energy.averageText { energyText(it.roundToInt(), energyIsEstimate) }
+    val average = energy?.let {
+        stringResource(R.string.week_energy, energyText(it.value.roundToInt(), energyIsEstimate), it.days)
+    } ?: stringResource(if (mealsWithoutEnergy == 0) R.string.no_data else R.string.week_energy_incomplete)
     return if (mealsWithoutEnergy == 0) {
         average
     } else {

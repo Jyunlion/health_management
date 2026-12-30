@@ -48,7 +48,9 @@ fun periodFacts(
     val logged = entries.filter { it.date in dates }
     val synced = days.filter { it.date in dates }
     val measured = weights.filter { it.date in dates }
-    val energy = energyAmounts(logged.filter { it.date < today })
+    val finished = logged.filter { it.date < today }
+    val missing = energyAmounts(finished).missing
+    val energy = energyAmounts(finished.filter { it.date !in missing })
     return PeriodFacts(
         dates = dates,
         loggedDays = logged.distinctBy(Entry::date).size,
@@ -58,7 +60,7 @@ fun periodFacts(
         steps = average(synced.filter { it.date < today }.mapNotNull { it.steps?.value?.toDouble() }),
         energy = average(energy.daily.values),
         energyIsEstimate = energy.includesEstimate,
-        mealsWithoutEnergy = energy.meals - energy.mealsWithAmount,
+        mealsWithoutEnergy = missing.values.sum(),
         firstWeight = measured.minByOrNull(DailyWeight::date),
         lastWeight = measured.maxByOrNull(DailyWeight::date),
     )

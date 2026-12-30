@@ -24,6 +24,7 @@
     <string name="pattern_caution">以下只是一起出現的次數，不代表原因。天數越少，越可能只是巧合；只算有記錄餐點的日子，不含今天。</string>
     <string name="pattern_meals">吃過和沒吃的日子</string>
     <string name="pattern_meals_few">同一道有名稱的餐點，吃過和沒吃都滿 %1$d 天才會列出比較。</string>
+    <string name="pattern_meals_rule">比較當天有沒有不舒服，不分吃之前或之後；凌晨 5 點前的不舒服算前一天。差別大的排在前面。</string>
     <string name="pattern_eaten">有吃</string>
     <string name="pattern_not_eaten">沒吃</string>
     <string name="pattern_days">%1$d 天中有 %2$d 天不舒服</string>
@@ -50,6 +51,8 @@
     <string name="week_days">%1$d 天</string>
     <string name="week_nothing">沒有記錄</string>
     <string name="week_average">平均每天 %1$s（%2$d 天有資料）</string>
+    <string name="week_energy">平均每天 %1$s（只算每餐都有填的 %2$d 天）</string>
+    <string name="week_energy_incomplete">沒有每餐都填的日子</string>
     <string name="week_with_missing">%1$s，%2$s</string>
     <string name="week_weight">%1$s（%2$s）</string>
     <string name="week_before">前一週：%1$s</string>
@@ -85,6 +88,8 @@
 
     <string name="message_logged">記下了「%1$s」</string>
     <string name="message_logged_meals">記下了 %1$d 樣餐點</string>
+    <string name="message_logged_on">記下了「%1$s」，存到 %2$s</string>
+    <string name="message_logged_meals_on">記下了 %1$d 樣餐點，存到 %2$s</string>
     <string name="message_saved">已儲存</string>
     <string name="message_saved_on">已存到 %1$s</string>
     <string name="message_meal_saved">餐點庫已存好「%1$s」</string>
@@ -120,6 +125,7 @@
     <string name="meals_add">新增到餐點庫</string>
     <string name="meals_edit_detail">請填一份的數字。這裡的修改只影響之後帶出的資料，已經記下的紀錄不會變。</string>
     <string name="meals_log_chosen">記下這 %1$d 樣</string>
+    <string name="meals_time_now">時間：現在</string>
     <string name="meals_together">常一起吃，點一下全部記下</string>
     <string name="meals_total">合計 %1$s</string>
     <string name="meals_choose_named">一起記「%1$s」</string>
@@ -319,7 +325,7 @@
     <string name="trend_times">%1$d 次</string>
     <string name="trend_coverage">%1$d 天中有 %2$d 天有資料</string>
     <string name="trend_coverage_entries">%1$d 天中有 %2$d 天有記錄；沒記錄的日子不代表沒有發生</string>
-    <string name="trend_coverage_meals">記錄的 %1$d 餐中有 %2$d 餐填了數字，只計算有填的餐</string>
+    <string name="trend_coverage_meals">記錄的 %1$d 餐中有 %2$d 餐填了數字，只計算有填的餐，不含今天</string>
     <string name="trend_estimated">數字包含估計值</string>
     <string name="trend_complete_days">其中 %1$d 天每餐都有填，平均每天 %2$s</string>
     <string name="trend_only_today">目前只有今天的資料，過完今天才會算平均</string>

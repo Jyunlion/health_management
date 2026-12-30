@@ -24,6 +24,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.core.journal.Energy
 import io.github.jyunlion.healthhub.core.journal.EnergyBasis
+import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryRules
@@ -54,6 +55,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -77,8 +79,11 @@ class JournalAppTest {
     private val estimator = FakeEstimator()
     private var estimates = estimatesWith()
 
+    private lateinit var journal: JournalViewModel
+
     private fun launch() {
         val model = JournalViewModel(repository, synced, weights, { now }, { ZoneId.of("Asia/Taipei") })
+        journal = model
         val weightModel = WeightViewModel(weights, { now }, { ZoneId.of("Asia/Taipei") })
         val trends = TrendViewModel(repository, synced, weights, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
         val patterns = PatternViewModel(repository, synced, { LocalDate.of(2026, 3, 10) }, Dispatchers.Unconfined)
@@ -658,7 +663,7 @@ class JournalAppTest {
         compose.waitForIdle()
         compose.onNodeWithText("3 月 9 日（一） 到 3 月 15 日（日）").assertIsDisplayed()
         compose.onNode(hasText("嘴饞") and hasText("沒有記錄") and hasText("前一週：1 次")).assertIsDisplayed()
-        compose.onNode(hasText("熱量") and hasText("平均每天 700 大卡（1 天有資料）") and hasText("前一週：沒有資料")).assertIsDisplayed()
+        compose.onNode(hasText("熱量") and hasText("平均每天 700 大卡（只算每餐都有填的 1 天）") and hasText("前一週：沒有資料")).assertIsDisplayed()
         compose.onNodeWithText("這週還沒過完", substring = true).assertIsDisplayed()
     }
 
@@ -734,5 +739,32 @@ class JournalAppTest {
         tap("復原")
         compose.waitForIdle()
         assertEquals(4, repository.stored.value.size)
+    }
+
+    @Test
+    fun `meals of another time are logged together at that time`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        runBlocking {
+            listOf("便當", "豆漿").forEach { name ->
+                repository.save(EntryRules.entryNow(name, EntryDetail.Meal(MealSlot.LUNCH, name), now.minusSeconds(86_400), zone))
+            }
+        }
+        val eatenAt = now.minusSeconds(86_400 - 7 * 3_600)
+        val saved = runBlocking { repository.savedMeals().first() }
+        launch()
+        tap("找餐點")
+        tap("時間：現在")
+        compose.onNode(hasText("3 月 10 日（二）") and hasClickAction()).assertExists()
+        compose.onNodeWithText("12:00").assertExists()
+        compose.onNodeWithContentDescription("一起記「便當」").performClick()
+        tap("記下這 1 樣")
+        compose.waitForIdle()
+        assertEquals(1, repository.stored.value.values.count { it.occurredAt == now })
+        journal.logSaved(saved, eatenAt)
+        compose.waitForIdle()
+        val added = repository.stored.value.values.filter { it.occurredAt == eatenAt }
+        assertEquals(listOf(MealSlot.DINNER, MealSlot.DINNER), added.map { (it.detail as EntryDetail.Meal).slot })
+        assertEquals(setOf(now), added.map(Entry::createdAt).toSet())
+        compose.onNodeWithText("記下了 2 樣餐點，存到 3 月 9 日（一）").assertIsDisplayed()
     }
 }

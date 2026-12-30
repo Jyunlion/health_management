@@ -50,6 +50,7 @@ data class TrendState(
     val sources: Set<Source>,
     val hasManual: Boolean,
     val amounts: MealAmounts? = null,
+    val finished: MealAmounts? = null,
     val complete: Trend? = null,
 )
 
@@ -136,7 +137,14 @@ class TrendViewModel(
         amounts: (List<Entry>) -> MealAmounts,
     ): Flow<TrendState> = journal.entriesBetween(dates).map { entries ->
         val found = amounts(entries)
-        TrendState(choice.trendOf(found.daily), emptySet(), found.daily.isNotEmpty(), found, choice.trendOf(found.daily - found.missing.keys))
+        TrendState(
+            trend = choice.trendOf(found.daily),
+            sources = emptySet(),
+            hasManual = found.daily.isNotEmpty(),
+            amounts = found,
+            finished = amounts(entries.filter { it.date < choice.today }),
+            complete = choice.trendOf(found.daily - found.missing.keys),
+        )
     }
 
     private fun TrendChoice.trendOf(daily: Map<LocalDate, Double>) = trend(metric, period, today, daily)

@@ -137,9 +137,10 @@ fun JournalApp(
         MealSearchSheet(
             meals = savedMeals,
             sets = usualSets,
-            onLog = { close { viewModel.logSaved(it) } },
-            onLogSeveral = { close { viewModel.logSaved(it) } },
-            onLogNamed = { close { viewModel.logNamed(it) } },
+            now = viewModel.clock(),
+            onLog = { meal, at -> close { viewModel.logSaved(meal, at) } },
+            onLogSeveral = { meals, at -> close { viewModel.logSaved(meals, at) } },
+            onLogNamed = { name, at -> close { viewModel.logNamed(name, at) } },
             onEstimate = if (canEstimate) { text -> close { estimates.describe(text) } } else null,
             onAdd = { close { viewModel.addMeal(it) } },
             onEdit = { close { viewModel.editMeal(it) } },
@@ -205,9 +206,16 @@ internal fun JournalMessageBar(
     onTimeout: () -> Unit,
 ) {
     val text = when (message) {
-        is JournalMessage.Logged ->
+        is JournalMessage.Logged -> if (message.isToday) {
             stringResource(R.string.message_logged, message.entry.loggedName())
-        is JournalMessage.LoggedMeals -> stringResource(R.string.message_logged_meals, message.entries.size)
+        } else {
+            stringResource(R.string.message_logged_on, message.entry.loggedName(), message.entry.date.dateText())
+        }
+        is JournalMessage.LoggedMeals -> if (message.isToday) {
+            stringResource(R.string.message_logged_meals, message.entries.size)
+        } else {
+            stringResource(R.string.message_logged_meals_on, message.entries.size, message.entries.first().date.dateText())
+        }
         is JournalMessage.Deleted -> stringResource(R.string.message_deleted, message.entry.title())
         is JournalMessage.Saved -> if (message.isToday) {
             stringResource(R.string.message_saved)
