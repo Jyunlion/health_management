@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -99,7 +100,6 @@ fun MealSearchSheet(
         weighedFoods.firstOrNull { it.name == name }?.toMeal(foods, now.toInstant()) ?: meals.named(name)
     }
     val list = rememberLazyListState()
-    HideKeyboardWhenDragged(list)
     weighing?.let { food ->
         val called = food.calledBy(keyword.text.toString())
         val add = { name: String, grams: Int ->
@@ -130,76 +130,79 @@ fun MealSearchSheet(
         val found = searchMeals(meals, typed)
         val common = remember(foods, typed) { searchFoods(foods, typed) }
         LaunchedEffect(typed) { showsAllFoods = false }
-        LazyColumn(Modifier.imePadding().padding(bottom = 24.dp), state = list) {
-            item {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.meals_find_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    OutlinedTextField(
-                        state = keyword,
-                        label = { Text(stringResource(R.string.meals_keyword)) },
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    val at = eatenAt
-                    if (at == null) {
-                        OutlinedButton(onClick = { eatenAt = now.toInstant() }) {
-                            Text(stringResource(R.string.meals_time_now))
+        HideKeyboardWhenDragged(list)
+        Column(Modifier.imePadding()) {
+            LazyColumn(Modifier.weight(1f, fill = false), state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
+                item {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.meals_find_title),
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .semantics { heading() },
+                            )
+                            if (eatenAt == null) {
+                                OutlinedButton(onClick = { eatenAt = now.toInstant() }) {
+                                    Text(stringResource(R.string.meals_time_now))
+                                }
+                            }
                         }
-                    } else {
-                        TimeField(at, now.zone, inFuture) { eatenAt = it }
-                    }
-                    if (chosen.isNotEmpty()) {
-                        ChosenMeals(chosen) { chosenNames = chosenNames - it.name }
-                        Button(onClick = { onLogSeveral(chosen, eatenAt) }, enabled = !inFuture) {
-                            Text(stringResource(R.string.meals_log_chosen, chosen.size))
-                        }
-                    }
-                    if (found.isEmpty() && common.isEmpty()) {
-                        Text(
-                            text = stringResource(
-                                if (meals.isEmpty() && typed.isEmpty()) R.string.meals_library_empty else R.string.meals_no_match,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        OutlinedTextField(
+                            state = keyword,
+                            label = { Text(stringResource(R.string.meals_keyword)) },
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            modifier = Modifier.fillMaxWidth(),
                         )
-                    }
-                }
-            }
-            if (chosen.isEmpty()) {
-                val usual = sets.withKeywords(typed)
-                if (usual.isNotEmpty()) item { SetsHeading() }
-                items(usual, key = MealSet::names) { set -> MealSetLine(set, canLog = !inFuture) { onLogSeveral(set.meals, eatenAt) } }
-            }
-            items(found, key = SavedMeal::name) { meal ->
-                SavedMealLine(
-                    meal = meal,
-                    isChosen = meal.name in chosenNames,
-                    onChoose = { chosenNames = if (it) chosenNames + meal.name else chosenNames - meal.name },
-                    canLog = !inFuture,
-                    onLog = { onLog(it, eatenAt) },
-                    onEdit = onEdit,
-                )
-            }
-            if (common.isNotEmpty()) {
-                item { FoodsHeading() }
-                val shown = if (showsAllFoods) common else common.take(FIRST_FOODS)
-                items(shown, key = { "food ${it.name}" }) { food -> FoodLine(food, typed) { weighing = food } }
-                if (shown.size < common.size) {
-                    item {
-                        TextButton(onClick = { showsAllFoods = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
-                            Text(stringResource(R.string.foods_more, common.size - shown.size))
+                        eatenAt?.let { at -> TimeField(at, now.zone, inFuture) { eatenAt = it } }
+                        if (chosen.isNotEmpty() && typed.isEmpty()) {
+                            ChosenMeals(chosen) { chosenNames = chosenNames - it.name }
+                        }
+                        if (found.isEmpty() && common.isEmpty()) {
+                            Text(
+                                text = stringResource(
+                                    if (meals.isEmpty() && typed.isEmpty()) R.string.meals_library_empty else R.string.meals_no_match,
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
+                if (chosen.isEmpty()) {
+                    val usual = sets.withKeywords(typed)
+                    if (usual.isNotEmpty()) item { SetsHeading() }
+                    items(usual, key = MealSet::names) { set -> MealSetLine(set, canLog = !inFuture) { onLogSeveral(set.meals, eatenAt) } }
+                }
+                items(found, key = SavedMeal::name) { meal ->
+                    SavedMealLine(
+                        meal = meal,
+                        isChosen = meal.name in chosenNames,
+                        onChoose = { chosenNames = if (it) chosenNames + meal.name else chosenNames - meal.name },
+                        canLog = !inFuture,
+                        onLog = { onLog(it, eatenAt) },
+                        onEdit = onEdit,
+                    )
+                }
+                if (common.isNotEmpty()) {
+                    item { FoodsHeading() }
+                    val shown = if (showsAllFoods) common else common.take(FIRST_FOODS)
+                    items(shown, key = { "food ${it.name}" }) { food -> FoodLine(food, typed) { weighing = food } }
+                    if (shown.size < common.size) {
+                        item {
+                            TextButton(onClick = { showsAllFoods = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                                Text(stringResource(R.string.foods_more, common.size - shown.size))
+                            }
+                        }
+                    }
+                }
+                item { NewMealButtons(typed, meals.named(typed) != null, !inFuture, { onLogNamed(it, eatenAt) }, onEstimate, onAdd) }
             }
-            item { NewMealButtons(typed, meals.named(typed) != null, !inFuture, { onLogNamed(it, eatenAt) }, onEstimate, onAdd) }
+            if (chosen.isNotEmpty()) LogChosen(chosen, canLog = !inFuture) { onLogSeveral(chosen, eatenAt) }
         }
     }
 }
@@ -226,28 +229,38 @@ private fun HideKeyboardWhenDragged(list: LazyListState) {
 
 @Composable
 private fun ChosenMeals(chosen: List<SavedMeal>, onRemove: (SavedMeal) -> Unit) {
-    Column {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            chosen.forEach { meal ->
-                val remove = stringResource(R.string.meals_remove_named, meal.name)
-                InputChip(
-                    selected = true,
-                    onClick = { onRemove(meal) },
-                    label = { Text(meal.name) },
-                    trailingIcon = { Text("✕", Modifier.semantics { contentDescription = remove }) },
-                )
-            }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        chosen.forEach { meal ->
+            val remove = stringResource(R.string.meals_remove_named, meal.name)
+            InputChip(
+                selected = true,
+                onClick = { onRemove(meal) },
+                label = { Text(meal.name) },
+                trailingIcon = { Text("✕", Modifier.semantics { contentDescription = remove }) },
+            )
         }
-        val total = totalEnergy(chosen.map(SavedMeal::energy))
-        val kcal = total.kcal ?: return@Column
+    }
+}
+
+@Composable
+private fun LogChosen(chosen: List<SavedMeal>, canLog: Boolean, onLog: () -> Unit) {
+    val total = totalEnergy(chosen.map(SavedMeal::energy))
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
         Text(
             text = listOfNotNull(
-                stringResource(R.string.meals_total, energyText(kcal, total.includesEstimate)),
+                total.kcal?.let { stringResource(R.string.meals_total, energyText(it, total.includesEstimate)) },
                 total.mealsWithoutEnergy.takeIf { it > 0 }?.let { stringResource(R.string.energy_missing, it) },
             ).joinToString("、"),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { liveRegion = LiveRegionMode.Polite },
         )
+        Button(onClick = onLog, enabled = canLog) { Text(stringResource(R.string.meals_log_chosen, chosen.size)) }
     }
 }
 
