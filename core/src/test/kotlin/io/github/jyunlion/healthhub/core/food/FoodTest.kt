@@ -19,6 +19,14 @@ class FoodTest {
             "茶\t\t0\t\t\t\t\t",
         ),
     )
+    private val eggs = parseFoods(
+        sequenceOf(
+            "蛋塔\t\t300\t5\t18\t30\t60\t",
+            "雞水煮蛋\t水煮雞蛋\t144\t14\t9.2\t1.7\t55\t\t\t2",
+            "雞蛋\t\t135\t12.7\t8.9\t1.6\t54\traw\t\t1",
+            "雞蛋豆腐\t\t79\t7\t4\t2\t\t\t盒:300",
+        ),
+    )
 
     private fun names(keywords: String) = searchFoods(foods, keywords).map(Food::name)
 
@@ -29,6 +37,23 @@ class FoodTest {
         assertEquals(listOf("雞蛋豆腐"), names("豆腐 蛋"))
         assertEquals(emptyList<String>(), names(" "))
         assertEquals(emptyList<String>(), names("便當"))
+    }
+
+    @Test
+    fun `everyday foods come before others that only contain the word`() {
+        assertEquals(listOf("雞蛋", "雞水煮蛋", "蛋塔", "雞蛋豆腐"), searchFoods(eggs, "蛋").map(Food::name))
+        assertEquals(listOf("雞蛋", "雞水煮蛋", "雞蛋豆腐"), searchFoods(eggs, "雞蛋").map(Food::name))
+        assertEquals("蛋塔", searchFoods(eggs, "蛋塔").first().name)
+        assertEquals(listOf(null, null, null, Measure("盒", 300)), eggs.map(Food::measure))
+    }
+
+    @Test
+    fun `a plain way of cooking still finds the food`() {
+        assertEquals(listOf("甘藷", "甘藷葉"), names("蒸地瓜"))
+        assertEquals(listOf("甘藷", "甘藷葉"), names("水煮的地瓜"))
+        assertEquals("地瓜", foods.first().calledBy("烤地瓜"))
+        assertEquals(emptyList<String>(), names("炸地瓜"))
+        assertEquals(emptyList<String>(), names("煮"))
     }
 
     @Test

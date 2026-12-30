@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.core.pattern
 
+import io.github.jyunlion.healthhub.core.food.withoutWeight
 import io.github.jyunlion.healthhub.core.journal.DayEnergy
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
@@ -78,14 +79,14 @@ private fun mealPatterns(
 ): List<MealPattern> {
     return meals
         .filter { it.date in days && it.mealName.isNotBlank() }
-        .groupBy { searchable(it.mealName) }
+        .groupBy { searchable(withoutWeight(it.mealName)) }
         .values
         .mapNotNull { eaten ->
             val eatenDays = eaten.map(Entry::date).toSet()
             val otherDays = days - eatenDays
             if (eatenDays.size < MIN_COMPARED_DAYS || otherDays.size < MIN_COMPARED_DAYS) return@mapNotNull null
             MealPattern(
-                name = eaten.last().mealName.trim(),
+                name = withoutWeight(eaten.last().mealName),
                 eaten = DayGroup(eatenDays.size, eatenDays.count { it in daysWith }, nightAverage(eatenDays, sleep)),
                 notEaten = DayGroup(otherDays.size, otherDays.count { it in daysWith }, nightAverage(otherDays, sleep)),
             )

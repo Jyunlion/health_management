@@ -16,7 +16,40 @@ ITEMS = {"熱量": "kcal", "粗蛋白": "protein", "粗脂肪": "fat", "總碳�
 STATES = {"生": "raw", "熟": "cooked"}
 MAX_UNIT_GRAMS = 500
 MISLEADING_ALIASES = {"豆薯": {"地瓜"}}
-EXTRA_ALIASES = {"豆漿(無糖)": ["無糖豆漿"]}
+EXTRA_ALIASES = {"豆漿(無糖)": ["無糖豆漿"], "雞水煮蛋": ["水煮雞蛋"]}
+MEASURES = {
+    "白飯": "碗:150",
+    "全脂鮮乳": "杯:240",
+    "低脂鮮乳": "杯:240",
+    "豆漿": "杯:240",
+    "豆漿(無糖)": "杯:240",
+}
+EVERYDAY = [
+    "白飯",
+    "雞蛋",
+    "雞水煮蛋",
+    "荷包蛋(加油1小匙)",
+    "茶葉蛋",
+    "滷蛋",
+    "全脂鮮乳",
+    "豆漿(無糖)",
+    "北蕉",
+    "蘋果(混色)",
+    "珍珠芭樂",
+    "木瓜",
+    "奇異果",
+    "土司",
+    "白饅頭",
+    "燕麥片",
+    "甘藍",
+    "馬鈴薯",
+    "南瓜",
+    "傳統豆腐",
+    "嫩豆腐",
+    "去皮清肉(肉雞)",
+    "骨腿(肉雞)",
+    "豬絞肉",
+]
 
 
 def number(text):
@@ -57,7 +90,13 @@ def main(source, target):
         columns += [food.get(key, "") for key in ("kcal", "protein", "fat", "carbs")]
         columns.append(str(grams) if 0 < grams <= MAX_UNIT_GRAMS else "")
         columns.append(STATES.get(state[1], "") if state else "")
+        if name in MEASURES or name in EVERYDAY:
+            columns.append(MEASURES.get(name, ""))
+            columns.append(str(EVERYDAY.index(name)) if name in EVERYDAY else "")
         lines.append("\t".join(columns))
+    missing = (set(MEASURES) | set(EVERYDAY)) - {line.split("\t")[0] for line in lines}
+    if missing:
+        sys.exit(f"names not in the table: {sorted(missing)}")
     with open(target, "w", encoding="utf-8", newline="\n") as out:
         out.write("\n".join(lines) + "\n")
 
