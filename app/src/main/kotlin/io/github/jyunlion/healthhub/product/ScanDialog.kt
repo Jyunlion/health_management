@@ -19,7 +19,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -30,6 +34,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.PORTIONS
+import io.github.jyunlion.healthhub.core.journal.SavedMeal
+import io.github.jyunlion.healthhub.core.journal.eaten
+import io.github.jyunlion.healthhub.journal.ChipField
+import io.github.jyunlion.healthhub.journal.amountsText
+import io.github.jyunlion.healthhub.journal.portionText
 
 @get:StringRes
 private val MissingReason.text: Int
@@ -51,6 +62,8 @@ fun ScanDialog(
     onTakeLabel: (ScanStep.Missing) -> Unit,
     onPickLabel: (ScanStep.Missing) -> Unit,
     onFillIn: (ScanStep.Missing) -> Unit,
+    onLog: (SavedMeal, Double) -> Unit,
+    onChange: (ScanStep.Known) -> Unit,
     onClose: () -> Unit,
 ) {
     when (step) {
@@ -79,8 +92,30 @@ fun ScanDialog(
             confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) } },
         )
         is ScanStep.Missing -> MissingDialog(step, canReadLabel, onRetry, onTakeLabel, onPickLabel, onFillIn, onClose)
+        is ScanStep.Known -> KnownDialog(step.meal, onLog = { onLog(step.meal, it) }, onChange = { onChange(step) }, onClose)
         is ScanStep.Done -> Unit
     }
+}
+
+@Composable
+private fun KnownDialog(meal: SavedMeal, onLog: (Double) -> Unit, onChange: () -> Unit, onClose: () -> Unit) {
+    var portion by rememberSaveable { mutableDoubleStateOf(1.0) }
+    val eaten = meal.toDetail(MealSlot.SNACK).copy(portion = portion).eaten()
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(meal.name) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                ChipField(R.string.scan_known_portion, PORTIONS, { portionText(it) }, { it == portion }) { portion = it }
+                Text(eaten.amountsText(), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+        },
+        confirmButton = { Button(onClick = { onLog(portion) }) { Text(stringResource(R.string.scan_log)) } },
+        dismissButton = { TextButton(onClick = onChange) { Text(stringResource(R.string.scan_change)) } },
+    )
 }
 
 @Composable

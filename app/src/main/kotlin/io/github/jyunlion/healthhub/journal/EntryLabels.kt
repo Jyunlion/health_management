@@ -125,6 +125,12 @@ fun Entry.loggedName(): String =
     (detail as? EntryDetail.Meal)?.name?.takeIf(String::isNotBlank) ?: stringResource(detail.kind.label)
 
 @Composable
+fun EntryDetail.Meal.amountsText(): String = listOfNotNull(
+    energy?.let { energyText(it.kcal, it.isEstimate) },
+    nutrients.text().takeIf(String::isNotEmpty),
+).joinToString("；")
+
+@Composable
 fun Entry.loggedNumbers(showsEnergy: Boolean): String {
     val meal = detail as? EntryDetail.Meal ?: return ""
     val energy = meal.energy?.takeIf { showsEnergy }?.let { energyText(it.kcal, it.isEstimate) }

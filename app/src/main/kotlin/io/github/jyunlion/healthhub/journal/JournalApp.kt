@@ -222,6 +222,11 @@ fun JournalApp(
                 scans.close()
                 viewModel.review(ScannedProduct(it.barcode, it.name, ProductOrigin.TYPED))
             },
+            onLog = { meal, portion ->
+                scans.close()
+                viewModel.logSaved(meal, portion)
+            },
+            onChange = scans::change,
             onClose = scans::close,
         )
     }

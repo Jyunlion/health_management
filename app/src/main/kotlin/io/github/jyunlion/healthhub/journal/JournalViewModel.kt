@@ -231,6 +231,9 @@ class JournalViewModel(
 
     fun logSaved(meal: SavedMeal, at: Instant? = null) = log(mealAt(at, meal::toDetail))
 
+    fun logSaved(meal: SavedMeal, portion: Double) =
+        log(mealAt(null) { meal.toDetail(it).copy(portion = portion).eaten() })
+
     fun logSaved(meals: List<SavedMeal>, at: Instant? = null) {
         val eatenAt = at ?: now()
         val entries = meals.map { mealAt(eatenAt, it::toDetail) }

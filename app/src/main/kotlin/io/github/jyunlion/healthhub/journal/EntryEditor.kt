@@ -306,13 +306,10 @@ private val EditorState.typedBasis: EnergyBasis
 
 @Composable
 private fun EatenTotal(eaten: EntryDetail.Meal) {
-    val parts = listOfNotNull(
-        eaten.energy?.let { energyText(it.kcal, it.isEstimate) },
-        eaten.nutrients.text().takeIf(String::isNotEmpty),
-    )
-    if (parts.isEmpty()) return
+    val amounts = eaten.amountsText()
+    if (amounts.isEmpty()) return
     Text(
-        text = stringResource(R.string.portion_total, portionText(eaten.portion), parts.joinToString("；")),
+        text = stringResource(R.string.portion_total, portionText(eaten.portion), amounts),
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
