@@ -50,6 +50,14 @@ class DiscomfortPatternsTest {
     }
 
     @Test
+    fun `the same food in different weights is one meal`() {
+        val entries = listOf(meal(1, "白飯（160 克）"), meal(2, "白飯（200 克）"), meal(3, "白飯")) +
+            (4L..6).map { meal(it, "湯") } + discomfort(2)
+        val rice = patterns(entries).meals.first { it.name == "白飯" }
+        assertEquals(DayGroup(3, 1, null) to DayGroup(3, 0, null), rice.eaten to rice.notEaten)
+    }
+
+    @Test
     fun `both groups count every day with discomfort and nights belong to the day before`() {
         val entries = (1L..3).map { meal(it, "茶", hour = 8) } + (4L..6).map { meal(it, "湯") } +
             listOf(discomfort(1, 7), discomfort(2, 21), discomfort(3, 20), discomfort(4, 2), discomfort(4, 20))

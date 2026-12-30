@@ -22,6 +22,10 @@ class FoodTableTest {
         }
         assertEquals("白皮甘藷", searchFoods(foods, "地瓜").first().name)
         assertEquals("豆漿(無糖)", searchFoods(foods, "無糖豆漿").first().name)
+        assertEquals(listOf("雞蛋", "雞水煮蛋"), searchFoods(foods, "蛋").map { it.name }.take(2))
+        assertEquals(listOf("雞蛋", "雞水煮蛋"), searchFoods(foods, "雞蛋").map { it.name }.take(2))
+        assertEquals("白皮甘藷", searchFoods(foods, "煮地瓜").first().name)
+        assertEquals(150, searchFoods(foods, "白飯").first().measure?.grams)
         assertEquals(183, searchFoods(foods, "白飯").first().hundred.kcal?.toInt())
     }
 }
