@@ -725,6 +725,16 @@ class JournalAppTest {
         compose.onNodeWithText("其中有記錄的 4 週", substring = true).assertIsDisplayed()
         compose.onNode(hasText("嘴饞") and hasText("平常：每週 1.5 次")).assertIsDisplayed()
         compose.onNode(hasText("不舒服") and hasText("平常：沒有記錄")).assertExists()
+        val steps = { month: Int, count: Int ->
+            (2..4).associate { day ->
+                val date = LocalDate.of(2026, month, day)
+                date to sampleDay(date).copy(steps = Sourced(Source.GARMIN, count))
+            }
+        }
+        synced.days.value = steps(3, 8_040) + steps(2, 7_000)
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("步數"))
+        compose.onNode(hasText("步數") and hasText("比平常多 1,000 步")).assertExists()
     }
 
     @Test

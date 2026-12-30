@@ -65,6 +65,9 @@
     <string name="week_weight">%1$s（%2$s）</string>
     <string name="week_before">前一週：%1$s</string>
     <string name="week_usual">平常：%1$s</string>
+    <string name="week_more">比平常多 %1$s</string>
+    <string name="week_less">比平常少 %1$s</string>
+    <string name="week_same">和平常差不多</string>
     <string name="week_usual_days">每週 %1$.1f 天</string>
     <string name="week_usual_times">每週 %1$.1f 次</string>
     <string name="week_usual_rule">「平常」是這週之前 %1$d 週的平均；次數與天數只算其中有記錄的 %2$d 週。</string>
