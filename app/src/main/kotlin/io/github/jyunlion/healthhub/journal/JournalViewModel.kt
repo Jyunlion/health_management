@@ -3,6 +3,7 @@ package io.github.jyunlion.healthhub.journal
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.jyunlion.healthhub.core.food.Food
 import io.github.jyunlion.healthhub.core.journal.DayEnergy
 import io.github.jyunlion.healthhub.core.journal.DayNutrients
 import io.github.jyunlion.healthhub.core.journal.Energy
@@ -31,6 +32,7 @@ import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.WeightReading
 import io.github.jyunlion.healthhub.core.weight.Weight
 import io.github.jyunlion.healthhub.estimate.MealEstimate
+import io.github.jyunlion.healthhub.food.FoodTable
 import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.SyncedRepository
 import io.github.jyunlion.healthhub.weight.WeightRepository
@@ -137,6 +139,7 @@ class JournalViewModel(
     private val now: () -> Instant = Instant::now,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    private val foodTable: FoodTable = FoodTable { emptyList() },
 ) : ViewModel() {
     private val date = MutableStateFlow(currentDate())
     private val slot = MutableStateFlow(currentSlot())
@@ -150,6 +153,9 @@ class JournalViewModel(
 
     private val _mealEditor = MutableStateFlow<MealEditorState?>(null)
     val mealEditor: StateFlow<MealEditorState?> = _mealEditor.asStateFlow()
+
+    private val _foods = MutableStateFlow<List<Food>>(emptyList())
+    val foods: StateFlow<List<Food>> = _foods.asStateFlow()
 
     private val _message = MutableStateFlow<JournalMessage?>(null)
     val message: StateFlow<JournalMessage?> = _message.asStateFlow()
@@ -243,6 +249,13 @@ class JournalViewModel(
             repository.saveAll(entries)
         }
     }
+
+    fun findFoods() {
+        viewModelScope.launch { _foods.value = foodTable.read() }
+    }
+
+    fun logFood(food: Food, name: String, grams: Int, at: Instant? = null) =
+        log(mealAt(at) { food.eaten(grams, it, name.take(EntryRules.MAX_NAME_LENGTH)) })
 
     fun logNamed(name: String, at: Instant? = null) =
         log(mealAt(at) { EntryDetail.Meal(it, name.trim().take(EntryRules.MAX_NAME_LENGTH)) })

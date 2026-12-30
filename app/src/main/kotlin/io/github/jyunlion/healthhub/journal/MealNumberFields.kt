@@ -36,6 +36,8 @@ private const val ENERGY_DIGITS = 6
 private const val STACKED_FONT_SCALE = 1.5f
 private val gramsPattern = Regex("""\d{0,4}(\.\d?)?""")
 
+private val typeable = setOf(EnergyBasis.ESTIMATE, EnergyBasis.LABEL)
+
 @Composable
 internal fun MealNumberFields(
     energy: Energy?,
@@ -50,7 +52,7 @@ internal fun MealNumberFields(
         value = energy?.kcal?.toString().orEmpty(),
         onValueChange = { text ->
             val kcal = text.filter(Char::isDigit).take(ENERGY_DIGITS).toIntOrNull()
-            onEnergy(kcal?.let { Energy(it, energy?.basis?.takeUnless(EnergyBasis.AI::equals) ?: typedBasis) })
+            onEnergy(kcal?.let { Energy(it, energy?.basis?.takeIf(typeable::contains) ?: typedBasis) })
         },
         label = { Text(stringResource(R.string.field_energy)) },
         singleLine = true,
@@ -64,7 +66,7 @@ internal fun MealNumberFields(
     energy?.let { known ->
         ChipField(
             label = R.string.field_energy_basis,
-            options = EnergyBasis.entries.filter { it != EnergyBasis.AI || known.basis == it },
+            options = EnergyBasis.entries.filter { it in typeable || known.basis == it },
             text = { stringResource(it.label) },
             isSelected = { it == known.basis },
             onSelect = { onEnergy(known.copy(basis = it)) },

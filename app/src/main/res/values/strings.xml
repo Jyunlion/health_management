@@ -144,6 +144,19 @@
     <string name="meals_choose_named">一起記「%1$s」</string>
     <string name="meals_log_named">只記下「%1$s」</string>
     <string name="meals_estimate_named">用 AI 估算「%1$s」</string>
+    <string name="foods_heading">常見食物</string>
+    <string name="foods_note">食藥署的平均值，實際會因品種與做法不同。</string>
+    <string name="foods_hundred">每 100 克約 %1$d 大卡</string>
+    <string name="foods_hundred_raw">生的，每 100 克約 %1$d 大卡</string>
+    <string name="foods_hundred_cooked">熟的，每 100 克約 %1$d 大卡</string>
+    <string name="foods_also">%1$s，資料名稱「%2$s」</string>
+    <string name="foods_more">再看 %1$d 種</string>
+    <string name="food_grams">吃了幾克</string>
+    <string name="food_unit">一個約 %1$d 克，只算可以吃的部分</string>
+    <string name="food_no_unit">只算可以吃的部分</string>
+    <string name="food_name_weight">%1$s（%2$d 克）</string>
+    <string name="food_source">來源：衛生福利部食品藥物管理署「食品營養成分資料集」</string>
+    <string name="food_log">記下</string>
     <string name="meals_saved">存過的餐點</string>
     <string name="meals_recent">最近吃過</string>
     <string name="nutrients_label">營養素（克）</string>
@@ -177,6 +190,7 @@
     <string name="slot_dinner">晚餐</string>
     <string name="basis_estimate">自己估計</string>
     <string name="basis_ai">AI 估計</string>
+    <string name="basis_food_table">食藥署平均值</string>
     <string name="basis_label">包裝標示</string>
 
     <string name="trigger_saw_food">看到食物</string>

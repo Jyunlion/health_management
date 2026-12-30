@@ -10,6 +10,8 @@ import io.github.jyunlion.healthhub.estimate.ClaudeMealEstimator
 import io.github.jyunlion.healthhub.estimate.MealEstimator
 import io.github.jyunlion.healthhub.estimate.MealPhotos
 import io.github.jyunlion.healthhub.estimate.UrlConnectionClaudeHttp
+import io.github.jyunlion.healthhub.food.BuiltInFoodTable
+import io.github.jyunlion.healthhub.food.FoodTable
 import io.github.jyunlion.healthhub.garmin.GarminClient
 import io.github.jyunlion.healthhub.garmin.GarminSync
 import io.github.jyunlion.healthhub.garmin.UrlConnectionGarminHttp
@@ -90,6 +92,8 @@ class HealthHubApp : Application() {
     val productLookup: ProductLookup by lazy {
         OpenFoodFacts(UrlConnectionProductHttp(packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()))
     }
+
+    val foodTable: FoodTable by lazy { BuiltInFoodTable(this) }
 
     val mealPhotos: MealPhotos by lazy { MealPhotos(this) }
 
