@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.pattern.DiscomfortPatterns
+import io.github.jyunlion.healthhub.core.pattern.Onset
 import io.github.jyunlion.healthhub.core.pattern.discomfortPatterns
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.trend.TrendPeriod
@@ -23,7 +24,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
-data class PatternState(val today: LocalDate, val period: TrendPeriod, val patterns: DiscomfortPatterns)
+data class PatternState(val today: LocalDate, val period: TrendPeriod, val onset: Onset, val patterns: DiscomfortPatterns)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PatternViewModel(
@@ -34,12 +35,13 @@ class PatternViewModel(
 ) : ViewModel() {
     private val shown = MutableStateFlow(today() to TrendPeriod.QUARTER)
     private val symptom = MutableStateFlow<Symptom?>(null)
+    private val onset = MutableStateFlow(Onset.SAME_DAY)
 
     val state: StateFlow<PatternState?> = shown
         .flatMapLatest { (day, period) ->
             val dates = trendDates(period, day)
-            combine(journal.entriesBetween(dates), synced.between(dates), symptom) { entries, days, chosen ->
-                PatternState(day, period, discomfortPatterns(entries, sleepOf(days), day, chosen))
+            combine(journal.entriesBetween(dates), synced.between(dates), symptom, onset) { entries, days, chosen, wanted ->
+                PatternState(day, period, wanted, discomfortPatterns(entries, sleepOf(days), day, chosen, wanted))
             }
         }
         .flowOn(dispatcher)
@@ -47,6 +49,10 @@ class PatternViewModel(
 
     fun choose(wanted: Symptom?) {
         symptom.value = wanted
+    }
+
+    fun choose(wanted: Onset) {
+        onset.value = wanted
     }
 
     fun choose(period: TrendPeriod) {

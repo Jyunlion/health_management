@@ -14,6 +14,8 @@ const val MIN_COMPARED_DAYS = 3
 val MEAL_WINDOW: Duration = Duration.ofHours(8)
 private const val NIGHT_ENDS_AT_HOUR = 5
 
+enum class Onset(val days: Long) { SAME_DAY(0), NEXT_DAY(1) }
+
 data class Episode(val entry: Entry, val mealsBefore: List<Entry>, val sleepAfter: Duration?)
 
 data class NightAverage(val nights: Int, val asleep: Duration)
@@ -41,14 +43,15 @@ fun discomfortPatterns(
     sleep: Map<LocalDate, Duration>,
     today: LocalDate,
     symptom: Symptom?,
+    onset: Onset = Onset.SAME_DAY,
 ): DiscomfortPatterns {
     val discomforts = entries.filter { it.detail is EntryDetail.Discomfort }
     val chosen = discomforts
         .filter { symptom == null || symptom in (it.detail as EntryDetail.Discomfort).symptoms }
         .sortedByDescending(Entry::occurredAt)
     val meals = entries.filter { it.detail is EntryDetail.Meal }.sortedBy(Entry::occurredAt)
-    val days = meals.map(Entry::date).toSet() - today
-    val daysWith = chosen.map { it.discomfortDay }.toSet()
+    val days = meals.map(Entry::date).filter { it.plusDays(onset.days) < today }.toSet()
+    val daysWith = chosen.map { it.discomfortDay.minusDays(onset.days) }.toSet()
     val energies = meals.filter { it.date in days }.groupBy(Entry::date)
         .mapValues { (_, eaten) -> dayEnergy(eaten) }
         .filterValues { it.mealsWithoutEnergy == 0 }
