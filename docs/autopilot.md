@@ -71,14 +71,14 @@
 | 53 | 記錄與回顧 | 品質 | 營養素欄位照台灣包裝的順序；熱量和營養素差太多時輕輕提醒，不擋 | 中 | 低 | 完成 | [#34](https://github.com/Jyunlion/health_management/pull/34) |
 | 54 | 記錄與回顧 | 品質 | 改數字時保留原本的「包裝標示」；存好後的提示寫出份量與熱量 | 中 | 低 | 完成 | [#34](https://github.com/Jyunlion/health_management/pull/34) |
 | 55 | 記錄與回顧 | 品質 | 掃條碼流程：輸入視窗自動開鍵盤、「自己填」更明顯、說明 Open Food Facts 是什麼、隱私說明前後一致 | 中 | 低 | 完成 | [#34](https://github.com/Jyunlion/health_management/pull/34) |
-| 56 | 記錄與回顧 | 功能 | 掃到存過的商品時顯示小卡，一下就記，也可修改 | 高 | 低 | 進行中 | `feat/common-foods-search` |
-| 57 | 記錄與回顧 | 品質 | 長期變化的熱量與蛋白質以每餐都有填的日子為主要數字 | 高 | 低 | 進行中 | `feat/common-foods-search` |
-| 58 | 記錄與回顧 | 功能 | 「不舒服的前後」可選當天或隔天（產品研究） | 高 | 中 | 進行中 | `feat/common-foods-search` |
-| 59 | 記錄與回顧 | 功能 | AI 估算前可補一句食材或份量，並註明蛋白質可能偏低（產品研究） | 高 | 低 | 進行中 | `feat/common-foods-search` |
-| 60 | 記錄與回顧 | 功能 | 內建食藥署 2,213 種食物的營養資料，離線搜尋（產品研究） | 高 | 中 | 進行中 | `feat/common-foods-search` |
-| 61 | 外部資料 | 功能 | Garmin 金鑰到期前提示（產品研究） | 中 | 低 | 進行中 | `feat/common-foods-search` |
+| 56 | 記錄與回顧 | 功能 | 掃到存過的商品時顯示小卡，一下就記，也可修改 | 高 | 低 | 完成 | [#35](https://github.com/Jyunlion/health_management/pull/35) |
+| 57 | 記錄與回顧 | 品質 | 長期變化的熱量與蛋白質以每餐都有填的日子為主要數字 | 高 | 低 | 完成 | [#35](https://github.com/Jyunlion/health_management/pull/35) |
+| 58 | 記錄與回顧 | 功能 | 「不舒服的前後」可選當天或隔天（產品研究） | 高 | 中 | 完成 | [#35](https://github.com/Jyunlion/health_management/pull/35) |
+| 59 | 記錄與回顧 | 功能 | AI 估算前可補一句食材或份量，並註明蛋白質可能偏低（產品研究） | 高 | 低 | 完成 | [#35](https://github.com/Jyunlion/health_management/pull/35) |
+| 60 | 記錄與回顧 | 功能 | 內建食藥署 2,213 種食物的營養資料，離線搜尋（產品研究） | 高 | 中 | 完成 | [#35](https://github.com/Jyunlion/health_management/pull/35) |
+| 61 | 外部資料 | 功能 | Garmin 金鑰到期前提示（產品研究） | 中 | 低 | 完成 | [#35](https://github.com/Jyunlion/health_management/pull/35) |
 | 62 | 隱私與資料安全 | 品質 | 量測自動備份大小，接近 25 MB 才提醒（產品研究） | 中 | 低 | 完成（量測後不需提醒：十年、每天 8 筆的資料約 18 MB） |  |
-| 63 | 記錄與回顧 | 功能 | 每週回顧寫出和平常相差多少，不評價 | 低 | 低 | 進行中 | `feat/common-foods-search` |
+| 63 | 記錄與回顧 | 功能 | 每週回顧寫出和平常相差多少，不評價 | 低 | 低 | 完成 | [#35](https://github.com/Jyunlion/health_management/pull/35) |
 
 ### #1 多來源資料不重複累計
 - 使用者故事：身為同時使用多個健康服務的人，我想要同一筆睡眠、步數或運動只算一次，以便數字可信。
@@ -342,6 +342,7 @@
 | 17 | #47 | [#28](https://github.com/Jyunlion/health_management/pull/28) | 09:40 | 10:35 | 10:41 | 0 | #47 正式版按下掃描會閃退 | R8 移除 ML Kit 需要的建構子；單元測試測不到，在模擬器的正式版才發現 |
 | 18 | #48、#49、#50 | [#29](https://github.com/Jyunlion/health_management/pull/29) | 10:37 | 10:55 | 11:44 | 0 | 等第五輪試用結束才合併 | CI 10:59 前後已通過；之後試用改在合併後開始 |
 | 19 | #51–#55 | [#34](https://github.com/Jyunlion/health_management/pull/34) | 11:45 | 11:57 | 13:08 | 0 | CI 兩次卡到逾時 | 刪除資料的測試把清空資料庫跑在主執行緒而永遠等待；改用背景執行緒，乾淨環境連跑三次通過 |
+| 20 | #56–#61、#63 | [#35](https://github.com/Jyunlion/health_management/pull/35) | 11:58 | 13:09 | 13:14 | 0 | #60 整理食藥署資料與搜尋 | 等第十九批的 CI 修好才送出；接著進行第六輪試用 |
 
 ## 需要你處理
 - 建立 Claude API 金鑰並在 APP「設定」輸入，試拍幾餐確認估算是否合理。
