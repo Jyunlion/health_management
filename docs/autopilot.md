@@ -348,7 +348,7 @@
 | 18 | #48、#49、#50 | [#29](https://github.com/Jyunlion/health_management/pull/29) | 10:37 | 10:55 | 11:44 | 0 | 等第五輪試用結束才合併 | CI 10:59 前後已通過；之後試用改在合併後開始 |
 | 19 | #51–#55 | [#34](https://github.com/Jyunlion/health_management/pull/34) | 11:45 | 11:57 | 13:08 | 0 | CI 兩次卡到逾時 | 刪除資料的測試把清空資料庫跑在主執行緒而永遠等待；改用背景執行緒，乾淨環境連跑三次通過 |
 | 20 | #56–#61、#63 | [#35](https://github.com/Jyunlion/health_management/pull/35) | 11:58 | 13:09 | 13:14 | 0 | #60 整理食藥署資料與搜尋 | 等第十九批的 CI 修好才送出；接著進行第六輪試用 |
-| 21 | 「地瓜」搜尋修正 | [#36](https://github.com/Jyunlion/health_management/pull/36) | 13:15 | 14:04 | MERGED | 0 | 等第六輪試用結束 | 擁有者要求試用後結束，不再開新批次 |
+| 21 | 「地瓜」搜尋修正 | [#36](https://github.com/Jyunlion/health_management/pull/36) | 13:15 | 13:58 | 14:04 | 0 | 等第六輪試用結束 | 擁有者要求試用後結束，不再開新批次 |
 
 ## 需要你處理
 - 建立 Claude API 金鑰並在 APP「設定」輸入，試拍幾餐確認估算是否合理。
