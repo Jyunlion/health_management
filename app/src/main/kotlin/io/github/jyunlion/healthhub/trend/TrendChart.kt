@@ -86,7 +86,7 @@ private fun DrawScope.line(trend: Trend, color: Color, selected: Int?) {
     val places = trend.points.mapIndexed { index, point ->
         point.value?.let { Offset(slot * (index + 0.5f), size.height - heightOf(trend, it)) }
     }
-    places.zipWithNext { from, to ->
+    places.zipWithNext().forEach { (from, to) ->
         if (from != null && to != null) drawLine(color, from, to, 2.dp.toPx(), StrokeCap.Round)
     }
     places.forEachIndexed { index, place ->
