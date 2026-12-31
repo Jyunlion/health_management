@@ -23,7 +23,7 @@ class KeyExpiry(context: Context) {
 
     fun set(date: LocalDate?) {
         _date.value = date
-        stored.edit { if (date == null) remove(DAY) else putLong(DAY, date.toEpochDay()) }
+        stored.edit(commit = true) { if (date == null) remove(DAY) else putLong(DAY, date.toEpochDay()) }
     }
 
     private companion object {
