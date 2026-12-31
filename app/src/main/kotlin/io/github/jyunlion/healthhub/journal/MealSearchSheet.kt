@@ -85,6 +85,7 @@ fun MealSearchSheet(
     onLogFood: (Food, String, Int, Instant?) -> Unit,
     onLogNamed: (String, Instant?) -> Unit,
     onEstimate: ((String) -> Unit)?,
+    preview: TotalPreview,
     onAdd: (String) -> Unit,
     onEdit: (SavedMeal) -> Unit,
     onDismiss: () -> Unit,
@@ -116,6 +117,9 @@ fun MealSearchSheet(
             onClose = { weighing = null },
             canConfirm = chosen.isNotEmpty() || !inFuture,
             onAdd = add.takeIf { chosen.isEmpty() },
+            preview = { name, energy ->
+                preview(PlannedMeals(chosen.filterNot { it.name == name }.map(SavedMeal::energy) + energy, eatenAt))
+            },
         )
         return
     }
@@ -202,7 +206,14 @@ fun MealSearchSheet(
                 }
                 item { NewMealButtons(typed, meals.named(typed) != null, !inFuture, { onLogNamed(it, eatenAt) }, onEstimate, onAdd) }
             }
-            if (chosen.isNotEmpty()) LogChosen(chosen, canLog = !inFuture) { onLogSeveral(chosen, eatenAt) }
+            if (chosen.isNotEmpty()) {
+                LogChosen(
+                    chosen = chosen,
+                    canLog = !inFuture,
+                    preview = { preview(PlannedMeals(chosen.map(SavedMeal::energy), eatenAt)) },
+                    onLog = { onLogSeveral(chosen, eatenAt) },
+                )
+            }
         }
     }
 }
@@ -243,24 +254,29 @@ private fun ChosenMeals(chosen: List<SavedMeal>, onRemove: (SavedMeal) -> Unit) 
 }
 
 @Composable
-private fun LogChosen(chosen: List<SavedMeal>, canLog: Boolean, onLog: () -> Unit) {
+private fun LogChosen(chosen: List<SavedMeal>, canLog: Boolean, preview: @Composable () -> Unit, onLog: () -> Unit) {
     val total = totalEnergy(chosen.map(SavedMeal::energy))
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
-        Text(
-            text = listOfNotNull(
-                total.kcal?.let { stringResource(R.string.meals_total, energyText(it, total.includesEstimate)) },
-                total.mealsWithoutEnergy.takeIf { it > 0 }?.let { stringResource(R.string.energy_missing, it) },
-            ).joinToString("、"),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        Button(onClick = onLog, enabled = canLog) { Text(stringResource(R.string.meals_log_chosen, chosen.size)) }
+        preview()
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = listOfNotNull(
+                    total.kcal?.let { stringResource(R.string.meals_this_time, energyText(it, total.includesEstimate)) },
+                    total.mealsWithoutEnergy.takeIf { it > 0 }?.let { stringResource(R.string.energy_missing, it) },
+                ).joinToString("、"),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Button(onClick = onLog, enabled = canLog) { Text(stringResource(R.string.meals_log_chosen, chosen.size)) }
+        }
     }
 }
 
