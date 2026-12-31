@@ -1,0 +1,21 @@
+name: dependency-scan
+on:
+  pull_request:
+    branches: [develop]
+    paths: ['**/gradle.lockfile', '.github/workflows/dependency-scan.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  osv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - run: go run github.com/google/osv-scanner/v2/cmd/osv-scanner@latest scan source -L core/gradle.lockfile -L app/gradle.lockfile

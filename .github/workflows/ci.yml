@@ -20,9 +20,12 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew --console=plain :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      - if: github.base_ref == 'main'
+        run: ./gradlew --console=plain :app:assembleRelease
   dependency-scan:
     if: github.base_ref == 'main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
