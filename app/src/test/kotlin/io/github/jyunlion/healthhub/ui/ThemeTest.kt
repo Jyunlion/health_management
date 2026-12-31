@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -23,5 +24,18 @@ class ThemeTest {
         compose.setContent { HealthHubTheme { background = MaterialTheme.colorScheme.background } }
         compose.waitForIdle()
         assertTrue(background.luminance() < 0.05f)
+    }
+
+    @Test
+    fun `every text size uses digits of equal width`() {
+        var features = emptyList<String?>()
+        compose.setContent {
+            HealthHubTheme {
+                val styles = with(MaterialTheme.typography) { listOf(headlineSmall, titleMedium, bodyLarge, bodyMedium) }
+                features = styles.map { it.fontFeatureSettings }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(List(4) { "tnum" }, features)
     }
 }
