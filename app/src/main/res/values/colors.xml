@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#17152C</color>
+    <color name="launcher_line">#FBF4EE</color>
+    <color name="launcher_sun">#FFE5AC</color>
+    <color name="launcher_top">#3A1F5C</color>
+    <color name="launcher_middle">#A33F6C</color>
+    <color name="launcher_bottom">#F08A50</color>
+    <color name="meal_top">#C27A1C</color>
+    <color name="meal_bottom">#82440E</color>
+    <color name="hunger_top">#3786D2</color>
+    <color name="hunger_bottom">#1B4688</color>
+    <color name="craving_top">#A15BDC</color>
+    <color name="craving_bottom">#562A92</color>
+    <color name="discomfort_top">#DC5268</color>
+    <color name="discomfort_bottom">#8A2342</color>
+    <color name="ink">#FFFFFF</color>
+</resources>
