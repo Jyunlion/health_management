@@ -16,6 +16,7 @@ import io.github.jyunlion.healthhub.ui.HealthHubTheme
 import io.github.jyunlion.healthhub.weight.FakeWeightRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -65,8 +66,17 @@ class QuickLogTest {
     @Test
     fun `recreating the activity does not log twice`() {
         val intent = Intent(app, QuickLogActivity::class.java).putExtra(QuickLogActivity.KIND, "HUNGER")
-        ActivityScenario.launch<QuickLogActivity>(intent).use { it.recreate() }
-        val entries = runBlocking { app.journalRepository.recentDays(1).first { it.isNotEmpty() } }
-        assertEquals(listOf(EntryKind.HUNGER), entries.map { it.detail.kind })
+        fun logged() = runBlocking {
+            withTimeout(SAVE_TIMEOUT_MILLIS) { app.journalRepository.recentDays(1).first { it.isNotEmpty() } }
+        }
+        ActivityScenario.launch<QuickLogActivity>(intent).use {
+            assertEquals(listOf(EntryKind.HUNGER), logged().map { entry -> entry.detail.kind })
+            it.recreate()
+            assertEquals(1, logged().size)
+        }
+    }
+
+    private companion object {
+        const val SAVE_TIMEOUT_MILLIS = 10_000L
     }
 }
