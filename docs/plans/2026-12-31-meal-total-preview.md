@@ -2,7 +2,7 @@
 
 - 日期：2026-12-31
 - 狀態：完成
-- PR：PRLINK
+- PR：[#48](https://github.com/Jyunlion/health_management/pull/48)
 
 ## 目標
 決定吃不吃、吃多少的時候，就看得到加上這份之後今天合計多少，旁邊放參考熱量。
