@@ -46,7 +46,7 @@ suspend fun httpCall(
         val status = connection.responseCode
         val stream = if (status < HttpURLConnection.HTTP_BAD_REQUEST) connection.inputStream else connection.errorStream
         HttpAnswer(status, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
-    } catch (failure: IOException) {
+    } catch (failure: Exception) {
         ensureActive()
         throw failure
     } finally {
