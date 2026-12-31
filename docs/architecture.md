@@ -173,6 +173,7 @@ docs/    專案文件
 - `core`：JUnit 單元測試。
 - `app`：ViewModel、Room 與 Compose 畫面測試在 JVM 執行（Robolectric）。
 - 測試資料一律為合成資料。
+- CI：lockfile 有變的 PR 與發布 PR 都掃描相依套件漏洞；發布 PR 另外建置正式版，確認 R8 能完成（不簽章，也不能代替在手機上實際開啟）。
 - 相依套件優先從 Google 的 Maven Central 鏡像下載，因為 Maven Central 會對 CI 的大型檔案限流（HTTP 429）。
 - 間接相依套件有已知漏洞時，在 `app/build.gradle.kts` 的 `constraints` 指定修正版；Android lint 工具與 KSP 的套件要各自指定，不會隨 `implementation` 更新。
 
