@@ -108,6 +108,9 @@
     <string name="energy_logged_label">已記錄熱量</string>
     <string name="energy_goal_label">熱量目標</string>
     <string name="energy_reference_label">參考熱量</string>
+    <string name="energy_today">今天的熱量</string>
+    <string name="energy_reference_none">還沒有</string>
+    <string name="energy_reference_how">連結 Garmin 或到設定填寫</string>
     <string name="energy_reference_own">自己填的</string>
     <string name="energy_reference_goal">%1$s 的每日目標，不隨運動增減</string>
     <string name="energy_reference_goal_on">%1$s 的每日目標（%2$s），不隨運動增減</string>
@@ -199,7 +202,7 @@
     <string name="meals_recent">最近吃過</string>
     <string name="nutrients_label">營養素（克）</string>
     <string name="nutrients_add">加上蛋白質、脂肪、碳水</string>
-    <string name="nutrients_of_meals">營養素（%1$d 樣合計）：%2$s</string>
+    <string name="nutrients_of_meals">營養素（%1$d 樣合計）</string>
     <string name="nutrient_protein">蛋白質</string>
     <string name="nutrient_carbs">碳水</string>
     <string name="nutrient_fat">脂肪</string>
@@ -328,6 +331,11 @@
 
     <string name="source_manual">自己記錄</string>
     <string name="weight_none">還沒記錄</string>
+    <string name="weight_week_label">體重（近 7 天平均）</string>
+    <string name="weight_week_days">%1$d 天有測量</string>
+    <string name="weight_week_before">再前 7 天平均 %1$.1f 公斤</string>
+    <string name="weight_week_same">兩段相同</string>
+    <string name="weight_latest">最近一次 %1$s</string>
     <string name="weight_add">記錄體重</string>
     <string name="field_weight">體重（公斤）</string>
     <string name="problem_weight">請輸入 %1$d 到 %2$d 之間的數字，例如 60.5</string>

@@ -125,8 +125,9 @@ private fun glow(time: LocalTime, background: Color): Brush = object : ShaderBru
 
 fun Modifier.skyScene(time: LocalTime, ground: Color, side: Dp, arc: Dp): Modifier = clipToBounds().drawBehind {
     val sky = skyAt(time)
+    val arcTop = (1 - arc.toPx() / size.height).coerceAtLeast(0f)
     drawRect(
-        Brush.verticalGradient(0f to sky.top, 0.35f to sky.upper, 0.68f to sky.lower, 1f to sky.horizon),
+        Brush.verticalGradient(0f to sky.top, arcTop to sky.upper, (1 + arcTop) / 2 to sky.lower, 1f to sky.horizon),
     )
     stars(sky.stars)
     val now = time.dayFraction()

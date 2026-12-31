@@ -3,10 +3,13 @@ package io.github.jyunlion.healthhub.journal
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -118,6 +121,11 @@ class JournalAppTest {
         compose.setContent { HealthHubTheme { JournalApp(model, weightModel, trends, patterns, reviews, home, estimates, scans, { scans.scanned(barcode) }, { labelPhotos++ }, {}) {} } }
     }
 
+    private fun scrollTo(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(matcher)
+        return compose.onNode(matcher)
+    }
+
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
 
     @Test
@@ -134,7 +142,7 @@ class JournalAppTest {
         compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
 
-        compose.onNode(hasText("便當") and hasText("午餐、約 700 大卡")).assertIsDisplayed()
+        scrollTo(hasText("便當") and hasText("午餐、約 700 大卡")).assertIsDisplayed()
         assertEquals("便當", (repository.stored.value.values.single().detail as EntryDetail.Meal).name)
 
         tap("歷史")
@@ -165,15 +173,15 @@ class JournalAppTest {
             Dataset.WEIGHT to DatasetStatus(now, null, null, SyncError.SERVER, null),
         )
         launch()
-        compose.onNodeWithText("7 小時 12 分").assertIsDisplayed()
-        compose.onNodeWithText("8,123 步").assertIsDisplayed()
-        compose.onNode(hasText("60.5 公斤") and hasText("3 月 9 日（一）測量、Garmin Connect")).assertIsDisplayed()
-        compose.onNodeWithText("沒有資料").assertIsDisplayed()
-        compose.onNodeWithText("來源：Garmin", substring = true).assertIsDisplayed()
+        scrollTo(hasText("7 小時 12 分")).assertIsDisplayed()
+        scrollTo(hasText("8,123 步")).assertIsDisplayed()
+        scrollTo(hasText("60.5 公斤") and hasText("3 月 9 日（一）測量、Garmin Connect")).assertIsDisplayed()
+        scrollTo(hasText("沒有資料")).assertIsDisplayed()
+        scrollTo(hasText("來源：Garmin", substring = true)).assertIsDisplayed()
         compose.onNodeWithText("Garmin 金鑰大約在", substring = true).assertDoesNotExist()
         garminKeyEnds.value = LocalDate.of(2026, 3, 13)
         compose.onNodeWithText("Garmin 金鑰大約在 3 月 13 日（五）到期，請到「設定」換新的").assertExists()
-        compose.onNodeWithText("有資料沒更新成功", substring = true).assertIsDisplayed()
+        scrollTo(hasText("有資料沒更新成功", substring = true)).assertIsDisplayed()
 
         tap("歷史")
         compose.onNodeWithText("跑步　5.2 公里　32 分").assertIsDisplayed()
@@ -193,9 +201,9 @@ class JournalAppTest {
         synced.states.value = status
         synced.otherStates.value = status
         launch()
-        compose.onNode(hasText("7,900 步") and hasText("Health Connect")).assertIsDisplayed()
-        compose.onNodeWithText("來源：Garmin Connect", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("來源：Health Connect", substring = true).assertIsDisplayed()
+        scrollTo(hasText("7,900 步") and hasText("Health Connect")).assertIsDisplayed()
+        scrollTo(hasText("來源：Garmin Connect", substring = true)).assertIsDisplayed()
+        scrollTo(hasText("來源：Health Connect", substring = true)).assertIsDisplayed()
     }
 
     @Test
@@ -222,6 +230,33 @@ class JournalAppTest {
         tap("復原")
         compose.waitForIdle()
         assertEquals(61.0, weights.stored.value.values.single().kilograms, 0.0)
+    }
+
+    @Test
+    fun `calories come first on home and say when there is nothing yet`() {
+        launch()
+        fun top(text: String) = compose.onNode(hasText(text)).fetchSemanticsNode().boundsInRoot.top
+        compose.onNode(hasText("已記錄熱量") and hasText("沒有記錄")).assertIsDisplayed()
+        compose.onNode(hasText("參考熱量") and hasText("還沒有") and hasText("連結 Garmin 或到設定填寫")).assertIsDisplayed()
+        assertTrue(top("已記錄熱量") < top("吃了東西"))
+        compose.onNodeWithText("不舒服").assertIsDisplayed()
+        compose.runOnIdle { home.showEnergy(false) }
+        compose.onNodeWithText("已記錄熱量").assertDoesNotExist()
+        compose.onNodeWithText("現在怎麼了？").assertIsDisplayed()
+    }
+
+    @Test
+    fun `weight on home is a seven day average beside the latest measurement`() {
+        runBlocking {
+            listOf(0L to 60.0, 1L to 60.4, 2L to 60.5, 7L to 61.0, 8L to 61.0, 9L to 61.3).forEach { (days, kilograms) ->
+                weights.save(weightAt(now.minusSeconds(days * 86_400), kilograms))
+            }
+        }
+        launch()
+        compose.onNode(
+            hasText("體重（近 7 天平均）") and hasText("60.3 公斤") and
+                hasText("3 天有測量、再前 7 天平均 61.1 公斤、相差 -0.8 公斤\n最近一次 60.0 公斤、自己記錄"),
+        ).assertExists()
     }
 
     @Test
@@ -321,7 +356,7 @@ class JournalAppTest {
         compose.onNodeWithText("記下了「便當」：700 大卡").assertIsDisplayed()
         val again = repository.stored.value.values.single { it.id != "old" }
         assertEquals(eaten.copy(slot = MealSlot.LUNCH), again.detail)
-        compose.onNodeWithText("營養素（1 樣合計）：蛋白質 30、碳水 90 克", substring = true).assertExists()
+        compose.onNode(hasText("營養素（1 樣合計）") and hasText("蛋白質 30、碳水 90 克")).assertExists()
     }
 
     @Test
@@ -572,8 +607,8 @@ class JournalAppTest {
         tap("嘴饞")
         tap("吃了東西")
         compose.waitForIdle()
+        scrollTo(hasContentDescription("吃了東西")).assertExists()
         compose.onNodeWithContentDescription("嘴饞").assertDoesNotExist()
-        compose.onNodeWithContentDescription("吃了東西").assertExists()
     }
 
     @Test

@@ -65,7 +65,7 @@ class SkyTest {
         compose.waitForIdle()
         everyTenMinutes.forEach { time ->
             val sky = skyAt(time)
-            assertTrue("title at $time", contrast(ink, lerp(sky.top, sky.upper, 0.9f)) >= TEXT)
+            assertTrue("title at $time", contrast(ink, sky.upper) >= TEXT)
             assertTrue("secondary text at $time", contrast(muted, glowAt(time, background)) >= TEXT)
         }
         listOf(kinds.meal, kinds.hunger, kinds.craving, kinds.discomfort).forEach {

@@ -152,7 +152,7 @@ private fun stepsFact(steps: Sourced<Int>?, missing: String?, withSource: Boolea
 }
 
 @Composable
-fun latestWeightFact(weight: ShownWeight?, today: LocalDate, onAdd: () -> Unit): Fact {
+private fun latestWeightFact(weight: ShownWeight?, today: LocalDate, onAdd: () -> Unit): Fact {
     val source = when (weight) {
         is ShownWeight.Manual -> stringResource(R.string.source_manual)
         is ShownWeight.Synced -> stringResource(weight.reading.source.label)
@@ -165,6 +165,26 @@ fun latestWeightFact(weight: ShownWeight?, today: LocalDate, onAdd: () -> Unit):
         value = weight?.let { stringResource(R.string.weight_value, it.kilograms) } ?: stringResource(R.string.weight_none),
         note = notes(measured, source),
         action = FactAction(R.string.weight_add, onAdd),
+    )
+}
+
+@Composable
+fun weightFact(state: TodayState, onAdd: () -> Unit): Fact {
+    val latest = latestWeightFact(state.weight, state.date, onAdd)
+    val week = state.weekWeight ?: return latest
+    val days = stringResource(R.string.weight_week_days, week.days)
+    val before = week.before?.let { stringResource(R.string.weight_week_before, it) }
+    val change = week.change?.let {
+        if (it == 0.0) stringResource(R.string.weight_week_same) else stringResource(R.string.weight_change, it)
+    }
+    return latest.copy(
+        label = stringResource(R.string.weight_week_label),
+        value = stringResource(R.string.weight_value, week.kilograms),
+        note = listOfNotNull(
+            notes(days, before, change),
+            notes(stringResource(R.string.weight_latest, latest.value), latest.note),
+        ).joinToString("\n"),
+        isWide = true,
     )
 }
 
