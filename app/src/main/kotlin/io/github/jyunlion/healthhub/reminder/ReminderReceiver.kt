@@ -31,15 +31,15 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun remindIfNeeded(app: HealthHubApp) {
-        val time = app.eveningReminder.time.value ?: return
-        val now = ZonedDateTime.now()
-        val today = app.journalRepository.entriesOn(now.toLocalDate()).first()
-        val meals = today.filter { it.detail.kind == EntryKind.MEAL }.map(Entry::occurredAt)
-        if (needsReminder(now, time, meals)) showReminder(app)
-    }
-
     companion object {
         const val REMIND = "io.github.jyunlion.healthhub.REMIND"
     }
+}
+
+internal suspend fun remindIfNeeded(app: HealthHubApp, now: ZonedDateTime = ZonedDateTime.now()) {
+    val time = app.eveningReminder.time.value ?: return
+    val today = now.toLocalDate()
+    val entries = app.journalRepository.entriesBetween(today.minusDays(1)..today).first()
+    val meals = entries.filter { it.detail.kind == EntryKind.MEAL }.map(Entry::occurredAt)
+    if (needsReminder(now, time, meals)) showReminder(app)
 }

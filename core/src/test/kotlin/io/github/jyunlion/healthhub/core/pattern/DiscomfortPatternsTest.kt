@@ -70,6 +70,18 @@ class DiscomfortPatternsTest {
     }
 
     @Test
+    fun `a meal before five in the morning belongs to the same day as the discomfort after it`() {
+        val nights = listOf(2L, 5L, 8L)
+        val entries = (1L..9).map { meal(it, "便當", hour = 12) } +
+            nights.flatMap { listOf(meal(it, "泡麵", hour = 1), discomfort(it, 3)) }
+        val sleep = nights.associate { today.minusDays(it) to Duration.ofHours(5) }
+        val noodles = patterns(entries, sleep).meals.first { it.name == "泡麵" }
+        assertEquals(DayGroup(3, 3, NightAverage(3, Duration.ofHours(5))), noodles.eaten)
+        assertEquals(0, noodles.notEaten.withDiscomfort)
+        assertEquals(1, patterns(listOf(meal(3, "泡麵", hour = 1), meal(2, "湯"))).recordedDays)
+    }
+
+    @Test
     fun `few days, today and unnamed meals give no comparison`() {
         val entries = listOf(meal(0, "茶"), meal(1, "茶"), meal(2, "茶"), meal(1, "", 12)) +
             (3L..6).map { meal(it, "") } + discomfort(0)
