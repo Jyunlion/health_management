@@ -27,6 +27,8 @@ Single source of truth for all AI coding agents. Every line costs context in eve
 - Missing data is `null` and shown as missing, never as 0.
 - After changing dependencies, run `./gradlew :core:dependencies :app:dependencies --write-locks` and commit the lockfiles.
 - Never edit a merged Room migration or use a destructive one; commit `app/schemas/`.
+- Autopilot: start the next batch right after one merges; the 2-hourly auto-resume only recovers interrupted runs.
+- Run `wf-usertest` as a background agent; keep building and answer owner messages while it runs.
 - Involvement default: autonomous <!-- autonomous | involved -->
 <!-- ai-workflow:project:end -->
 
