@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 
 data class KindCount(val date: LocalDate, val kind: EntryKind, val count: Int)
 
+typealias MealsBefore = Map<String, SavedMeal?>
+
 interface JournalRepository {
     fun entriesOn(date: LocalDate): Flow<List<Entry>>
 
@@ -32,13 +34,13 @@ interface JournalRepository {
 
     suspend fun forgetMeal(name: String)
 
-    suspend fun save(entry: Entry, serving: EntryDetail.Meal? = null)
+    suspend fun save(entry: Entry, serving: EntryDetail.Meal? = null): MealsBefore
 
-    suspend fun saveProduct(entry: Entry, barcode: String, serving: EntryDetail.Meal? = null)
+    suspend fun saveProduct(entry: Entry, barcode: String, serving: EntryDetail.Meal? = null): MealsBefore
 
-    suspend fun saveAll(entries: List<Entry>)
+    suspend fun saveAll(entries: List<Entry>): MealsBefore
 
     suspend fun delete(id: String)
 
-    suspend fun deleteAll(ids: List<String>)
+    suspend fun undoSave(ids: List<String>, meals: MealsBefore)
 }

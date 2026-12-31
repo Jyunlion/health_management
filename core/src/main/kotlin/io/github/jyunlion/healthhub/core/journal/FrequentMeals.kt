@@ -10,14 +10,14 @@ fun frequentMeals(
     slot: MealSlot,
     limit: Int,
 ): List<EntryDetail.Meal> {
-    val savedByName = saved.associateBy(SavedMeal::name)
+    val savedByName = saved.bySearchableName()
     return rankedNames(entries, slot).mapNotNull { savedByName[it]?.toDetail(slot) }.take(limit)
 }
 
 private fun rankedNames(entries: List<Entry>, slot: MealSlot): List<String> = entries
     .mapNotNull { entry -> (entry.detail as? EntryDetail.Meal)?.let { NamedMeal(it, entry.occurredAt) } }
     .filter { it.meal.name.isNotBlank() }
-    .groupBy { it.meal.name.trim() }
+    .groupBy { searchable(it.meal.name) }
     .map { (name, eaten) ->
         RankedName(
             name = name,

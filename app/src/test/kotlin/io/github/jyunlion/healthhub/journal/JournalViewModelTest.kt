@@ -8,6 +8,9 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryProblem
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import io.github.jyunlion.healthhub.core.journal.MealSlot
+import io.github.jyunlion.healthhub.core.journal.Nutrients
+import io.github.jyunlion.healthhub.core.journal.SavedMeal
+import io.github.jyunlion.healthhub.estimate.MealEstimate
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
 import io.github.jyunlion.healthhub.synced.sampleDay
 import io.github.jyunlion.healthhub.weight.FakeWeightRepository
@@ -88,6 +91,25 @@ class JournalViewModelTest {
         assertNull(model.message.value)
         model.log(EntryKind.HUNGER)
         assertEquals(1, repository.stored.value.size)
+    }
+
+    @Test
+    fun `undo takes back what the logged meals changed in the library`() = runTest(dispatcher) {
+        val rice = SavedMeal("飯", Energy(280, EnergyBasis.LABEL), Nutrients(), now.minusSeconds(60))
+        repository.keepMeal(rice)
+        val model = started()
+        model.review(MealEstimate("飯", 2_800, null, Nutrients(), ""))
+        model.saveEdit()
+        assertEquals(2_800, repository.meals.value["飯"]?.energy?.kcal)
+        model.undo()
+        assertEquals(mapOf("飯" to rice), repository.meals.value)
+        model.logNamed("便噹")
+        model.undo()
+        assertEquals(mapOf("飯" to rice), repository.meals.value)
+        model.logSaved(listOf(rice, SavedMeal("湯", null, Nutrients(), now)))
+        model.undo()
+        assertEquals(mapOf("飯" to rice), repository.meals.value)
+        assertEquals(0, repository.stored.value.size)
     }
 
     @Test
