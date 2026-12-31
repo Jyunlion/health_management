@@ -116,6 +116,18 @@ interface SyncedDao {
     @Query("DELETE FROM energy_goals WHERE source = :source")
     suspend fun deleteGoal(source: String)
 
+    @Query("DELETE FROM sync_states WHERE source = :source AND last_success_at IS NULL")
+    suspend fun deleteUnsyncedStates(source: String)
+
+    @Query("UPDATE sync_states SET error = NULL WHERE source = :source AND error IS NOT NULL")
+    suspend fun deleteErrors(source: String)
+
+    @Transaction
+    suspend fun clearErrors(source: String) {
+        deleteUnsyncedStates(source)
+        deleteErrors(source)
+    }
+
     @Query("DELETE FROM sync_states WHERE source = :source")
     suspend fun deleteStates(source: String)
 
@@ -251,6 +263,8 @@ class RoomSyncedRepository(private val dao: SyncedDao) : SyncedRepository {
 
     override suspend fun recordFailure(source: Source, dataset: Dataset, error: SyncError, attemptedAt: Instant) =
         dao.fail(source.name, dataset.name, error.name, attemptedAt.toEpochMilli())
+
+    override suspend fun clearErrors(source: Source) = dao.clearErrors(source.name)
 
     override suspend fun deleteAll(source: Source) = dao.deleteSource(source.name)
 

@@ -4,7 +4,11 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class HttpAnswer(val status: Int, val body: String)
@@ -21,6 +25,13 @@ suspend fun httpCall(
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): HttpAnswer = withContext(dispatcher) {
     val connection = URL(url).openConnection() as HttpURLConnection
+    val closing = launch(start = CoroutineStart.UNDISPATCHED) {
+        try {
+            awaitCancellation()
+        } finally {
+            connection.disconnect()
+        }
+    }
     try {
         connection.requestMethod = method
         connection.connectTimeout = CONNECT_TIMEOUT_MILLIS
@@ -35,7 +46,10 @@ suspend fun httpCall(
         val status = connection.responseCode
         val stream = if (status < HttpURLConnection.HTTP_BAD_REQUEST) connection.inputStream else connection.errorStream
         HttpAnswer(status, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
+    } catch (failure: Exception) {
+        ensureActive()
+        throw failure
     } finally {
-        connection.disconnect()
+        closing.cancel()
     }
 }

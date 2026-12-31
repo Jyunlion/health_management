@@ -20,7 +20,11 @@ class FakeGarmin : GarminHttp {
 }
 
 class FakeApiKeyStore(var stored: String? = null, private val writable: Boolean = true) : ApiKeyStore {
-    override suspend fun read(): String? = stored
+    var readable = true
+
+    override suspend fun read(): String? = stored?.takeIf { readable }
+
+    override suspend fun isStored(): Boolean = stored != null
 
     override suspend fun write(apiKey: String): Boolean {
         if (writable) stored = apiKey

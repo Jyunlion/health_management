@@ -3,6 +3,7 @@ package io.github.jyunlion.healthhub.garmin
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.jyunlion.healthhub.core.synced.EnergyGoal
+import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.remote.ApiKeyStore
 import io.github.jyunlion.healthhub.remote.HttpAnswer
 import io.github.jyunlion.healthhub.synced.Connection
@@ -186,6 +187,34 @@ class GarminSyncTest {
         sync.sync()
         assertEquals(true, sync.storageFailed.value)
         assertEquals(false, sync.syncing.value)
+    }
+
+    @Test
+    fun `a disconnected source keeps its data but no problem`() = runTest {
+        val sync = sync()
+        sync.sync()
+        garmin.answers["sleep-service"] = { HttpAnswer(500, "") }
+        sync.sync()
+        assertEquals(SyncError.SERVER, errors()[Dataset.SLEEP])
+        sync.disconnect(deleteData = false)
+        assertEquals(Dataset.entries.associateWith { null }, errors())
+
+        repository.recordFailure(Source.GARMIN, Dataset.SLEEP, SyncError.KEY_REJECTED, now)
+        sync.syncIfStale()
+        assertNull(errors()[Dataset.SLEEP])
+    }
+
+    @Test
+    fun `a key that cannot be read for a moment keeps its end date`() = runTest {
+        val keys = FakeApiKeyStore()
+        val sync = sync(keys)
+        sync.connect("good", 90)
+        keys.readable = false
+        sync.syncIfStale()
+        assertEquals(sync.today().plusDays(90), sync.keyEnds.value)
+        keys.stored = null
+        sync.syncIfStale()
+        assertNull(sync.keyEnds.value)
     }
 
     @Test

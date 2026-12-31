@@ -58,6 +58,15 @@ class SyncRunner(
         }
     }
 
+    suspend fun clearErrors() {
+        try {
+            val statuses = repository.statuses(source).first()
+            if (statuses.values.any { it.error != null }) repository.clearErrors(source)
+        } catch (_: SQLiteException) {
+            _storageFailed.value = true
+        }
+    }
+
     private fun isDue(status: DatasetStatus?): Boolean {
         val since = if (status?.error == SyncError.OFFLINE) status.lastSuccessAt else status?.attemptedAt
         return SyncWindow.isStale(since, now())
