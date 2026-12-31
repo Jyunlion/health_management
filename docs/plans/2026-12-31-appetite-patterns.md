@@ -2,7 +2,7 @@
 
 - 日期：2026-12-31
 - 狀態：完成
-- PR：PRLINK
+- PR：[#49](https://github.com/Jyunlion/health_management/pull/49)
 
 ## 目標
 看出肚子餓與嘴饞通常在什麼時段出現，之前吃了什麼、前一晚睡多久。
