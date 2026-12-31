@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,9 +26,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private const val SINGLE_COLUMN_FONT_SCALE = 1.5f
+
+const val FOUR_CHARACTERS = 4.2f
 
 data class Fact(
     val label: String,
@@ -46,7 +51,10 @@ data class FactAction(@get:StringRes val label: Int, val run: () -> Unit)
 fun columnsForFont(): Int = if (LocalDensity.current.fontScale >= SINGLE_COLUMN_FONT_SCALE) 1 else 2
 
 @Composable
-fun FactLine(fact: Fact, modifier: Modifier = Modifier) {
+fun widthOf(characters: Float, style: TextStyle): Dp = with(LocalDensity.current) { style.fontSize.toDp() * characters }
+
+@Composable
+fun FactLine(fact: Fact, modifier: Modifier = Modifier, labelCharacters: Float = 0f) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
@@ -57,6 +65,7 @@ fun FactLine(fact: Fact, modifier: Modifier = Modifier) {
             text = fact.label,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.widthIn(min = widthOf(labelCharacters, MaterialTheme.typography.bodyLarge)),
         )
         Column {
             Text(fact.value, style = MaterialTheme.typography.bodyLarge)

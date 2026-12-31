@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.journal
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,20 +45,26 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.ui.Fact
 import io.github.jyunlion.healthhub.ui.FactCards
+import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.columnsForFont
 import io.github.jyunlion.healthhub.ui.skyScene
 import java.time.LocalTime
 
 private const val VEIL = 0.94f
+private val UNIT_SIZE = 0.65.em
 private val SIDE = 20.dp
 private val ARC = 132.dp
 
@@ -148,13 +156,28 @@ private fun EnergyInSky(facts: List<Fact>, modifier: Modifier) {
                             .semantics(mergeDescendants = true) {},
                     ) {
                         Text(fact.label, style = MaterialTheme.typography.bodyMedium)
-                        Text(fact.value, style = MaterialTheme.typography.headlineSmall)
+                        BigValue(fact.value)
                         fact.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun BigValue(value: String) {
+    val digitsEnd = value.indexOfLast(Char::isDigit) + 1
+    Text(
+        text = buildAnnotatedString {
+            append(value)
+            if (digitsEnd > 0) addStyle(SpanStyle(fontSize = UNIT_SIZE), digitsEnd, value.length)
+        },
+        style = MaterialTheme.typography.headlineSmall,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = MaterialTheme.typography.headlineSmall.fontSize),
+    )
 }
 
 @Composable
@@ -302,7 +325,30 @@ fun EntryLine(
     modifier: Modifier = Modifier,
     showsEnergy: Boolean = true,
 ) {
-    Surface(onClick = { onOpen(entry) }, color = Color.Transparent, modifier = modifier) {
+    RecordLine(
+        time = entry.occurredAt.timeText(entry.zone),
+        icon = entry.detail.kind.icon,
+        color = entry.detail.kind.color,
+        title = entry.title(),
+        summary = entry.summary(showsEnergy),
+        onOpen = { onOpen(entry) },
+        modifier = modifier,
+        iconDescription = if (entry.detail is EntryDetail.Meal) stringResource(R.string.kind_meal) else null,
+    )
+}
+
+@Composable
+internal fun RecordLine(
+    time: String,
+    @DrawableRes icon: Int,
+    color: Color,
+    title: String,
+    summary: String,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconDescription: String? = null,
+) {
+    Surface(onClick = onOpen, color = Color.Transparent, modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -311,26 +357,19 @@ fun EntryLine(
                 .heightIn(min = 56.dp)
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
-            Text(entry.occurredAt.timeText(entry.zone), style = MaterialTheme.typography.bodyLarge)
+            Text(time, style = MaterialTheme.typography.bodyLarge)
             Icon(
-                painter = painterResource(entry.detail.kind.icon),
-                contentDescription = if (entry.detail is EntryDetail.Meal) stringResource(R.string.kind_meal) else null,
-                tint = entry.detail.kind.color,
+                painter = painterResource(icon),
+                contentDescription = iconDescription,
+                tint = color,
                 modifier = Modifier
-                    .background(entry.detail.kind.color.copy(alpha = 0.18f), CircleShape)
+                    .background(color.copy(alpha = 0.18f), CircleShape)
                     .padding(8.dp)
                     .size(20.dp),
             )
             Column(Modifier.weight(1f)) {
-                Text(entry.title(), style = MaterialTheme.typography.bodyLarge)
-                val summary = entry.summary(showsEnergy)
-                if (summary.isNotEmpty()) {
-                    Text(
-                        text = summary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (summary.isNotEmpty()) Muted(summary)
             }
             Icon(
                 painter = painterResource(R.drawable.ic_chevron),

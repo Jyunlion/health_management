@@ -102,7 +102,25 @@ data class TodayState(
     val weekWeight: WeekWeight? = null,
 )
 
-data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val weights: List<Weight>, val synced: SyncedDay?)
+data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val weights: List<Weight>, val synced: SyncedDay?) {
+    val records: List<HistoryRecord>
+        get() = (entries.map(HistoryRecord::Logged) + weights.map(HistoryRecord::Weighed)).sortedByDescending(HistoryRecord::at)
+}
+
+sealed interface HistoryRecord {
+    val id: String
+    val at: Instant
+
+    data class Logged(val entry: Entry) : HistoryRecord {
+        override val id get() = entry.id
+        override val at: Instant get() = entry.occurredAt
+    }
+
+    data class Weighed(val weight: Weight) : HistoryRecord {
+        override val id get() = weight.id
+        override val at: Instant get() = weight.measuredAt
+    }
+}
 
 sealed interface HistoryFilter {
     data class Kind(val kind: EntryKind) : HistoryFilter

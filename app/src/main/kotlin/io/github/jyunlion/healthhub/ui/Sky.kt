@@ -42,6 +42,7 @@ private const val HOURS_PER_DAY = 24
 private const val PATH_DOTS = 60
 private const val GLOW_SHARE = 0.6f
 private const val NIGHT = 1f
+private const val STARLESS_SHARE = 0.4f
 
 data class Sky(val top: Color, val upper: Color, val lower: Color, val horizon: Color, val stars: Float) {
     fun between(other: Sky, share: Float) = Sky(
@@ -129,7 +130,7 @@ fun Modifier.skyScene(time: LocalTime, ground: Color, side: Dp, arc: Dp): Modifi
     drawRect(
         Brush.verticalGradient(0f to sky.top, arcTop to sky.upper, (1 + arcTop) / 2 to sky.lower, 1f to sky.horizon),
     )
-    stars(sky.stars)
+    stars(sky.stars, top = size.height - arc.toPx(), bottom = size.height - arc.toPx() * STARLESS_SHARE)
     val now = time.dayFraction()
     val inset = side.toPx()
     fun place(fraction: Float) = Offset(
@@ -145,15 +146,15 @@ fun Modifier.skyScene(time: LocalTime, ground: Color, side: Dp, arc: Dp): Modifi
 }
 
 private val starPlaces = listOf(
-    0.08f to 0.42f, 0.2f to 0.56f, 0.52f to 0.08f, 0.6f to 0.26f, 0.72f to 0.12f,
-    0.8f to 0.36f, 0.91f to 0.2f, 0.52f to 0.44f, 0.96f to 0.5f, 0.36f to 0.5f,
+    0.08f to 0.7f, 0.2f to 0.95f, 0.52f to 0.1f, 0.6f to 0.4f, 0.72f to 0.15f,
+    0.8f to 0.6f, 0.91f to 0.3f, 0.5f to 0.75f, 0.96f to 0.9f, 0.34f to 0.85f,
 )
 
-private fun DrawScope.stars(brightness: Float) {
+private fun DrawScope.stars(brightness: Float, top: Float, bottom: Float) {
     if (brightness == 0f) return
     starPlaces.forEachIndexed { index, (x, y) ->
         val radius = if (index % 3 == 0) 1.4.dp else 1.dp
-        drawCircle(Color.White.copy(alpha = 0.8f * brightness), radius.toPx(), Offset(size.width * x, size.height * y))
+        drawCircle(Color.White.copy(alpha = 0.8f * brightness), radius.toPx(), Offset(size.width * x, top + (bottom - top) * y))
     }
 }
 

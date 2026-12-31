@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.pattern.Appetite
@@ -33,7 +34,10 @@ import io.github.jyunlion.healthhub.ui.FactLine
 import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.PageTitle
 import io.github.jyunlion.healthhub.ui.SectionTitle
+import io.github.jyunlion.healthhub.ui.Segments
 import java.time.LocalDate
+
+private const val COUNT_LABEL = 8.4f
 
 @get:StringRes
 private val DayPart.label: Int
@@ -68,7 +72,7 @@ fun AppetiteScreen(
         val (today, period, patterns) = state ?: return@LazyColumn
         item {
             Choices(Appetite.entries, patterns.appetite, { it.kind.label }, viewModel::choose)
-            Choices(patternPeriods, period, { it.label }, viewModel::choose)
+            Segments(patternPeriods, period, { it.label }, viewModel::choose, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             Intro(period, patterns)
         }
         if (patterns.episodes.isEmpty()) return@LazyColumn
@@ -117,7 +121,7 @@ private fun Counts(@StringRes title: Int, counts: List<Pair<String, Int>>) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle(stringResource(title))
         counts.forEach { (label, times) ->
-            FactLine(Fact(label, stringResource(R.string.appetite_times, times)), Modifier.padding(horizontal = 20.dp))
+            FactLine(Fact(label, stringResource(R.string.appetite_times, times)), Modifier.padding(horizontal = 20.dp), COUNT_LABEL)
         }
     }
 }

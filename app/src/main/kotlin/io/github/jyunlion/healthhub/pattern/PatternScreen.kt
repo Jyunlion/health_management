@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
-import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.pattern.DayGroup
 import io.github.jyunlion.healthhub.core.pattern.DiscomfortPatterns
 import io.github.jyunlion.healthhub.core.pattern.EnergyAverage
@@ -52,6 +51,7 @@ import io.github.jyunlion.healthhub.ui.FactLine
 import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.PageTitle
 import io.github.jyunlion.healthhub.ui.SectionTitle
+import io.github.jyunlion.healthhub.ui.Segments
 import java.time.LocalDate
 
 @get:StringRes
@@ -75,7 +75,7 @@ fun PatternScreen(
         item { PageTitle(stringResource(R.string.pattern_title), onBack) }
         val (today, period, onset, patterns) = state ?: return@LazyColumn
         item {
-            Choices(patternPeriods, period, { it.label }, viewModel::choose)
+            Segments(patternPeriods, period, { it.label }, viewModel::choose, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             if (patterns.symptoms.size > 1) {
                 Choices(listOf(null) + patterns.symptoms, patterns.symptom, { it?.label ?: R.string.history_all }, viewModel::choose)
             }

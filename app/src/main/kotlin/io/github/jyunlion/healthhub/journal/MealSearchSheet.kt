@@ -61,9 +61,9 @@ import io.github.jyunlion.healthhub.core.food.searchFoods
 import io.github.jyunlion.healthhub.core.journal.MealSet
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
-import io.github.jyunlion.healthhub.core.journal.totalEnergy
 import io.github.jyunlion.healthhub.core.journal.named
 import io.github.jyunlion.healthhub.core.journal.searchMeals
+import io.github.jyunlion.healthhub.core.journal.totalEnergy
 import io.github.jyunlion.healthhub.core.journal.withKeywords
 import io.github.jyunlion.healthhub.food.FoodDialog
 import java.time.Instant
@@ -429,7 +429,7 @@ private fun SavedMealLine(
                     text = listOfNotNull(
                         meal.energy?.let { energyText(it.kcal, it.isEstimate) } ?: stringResource(R.string.meals_no_numbers),
                         meal.nutrients.text().ifEmpty { null },
-                    ).joinToString("、"),
+                    ).joinToString("\n"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
