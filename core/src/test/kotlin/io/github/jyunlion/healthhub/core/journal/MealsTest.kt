@@ -67,6 +67,18 @@ class MealsTest {
     }.values.toList()
 
     @Test
+    fun `names in another case or width count as one meal`() {
+        val entries = listOf(
+            meal("Latte", 1), meal("蛋餅", 1), meal("ｌatte", 2), meal("蛋餅", 2),
+            meal("便當", 3), meal("便當", 4), meal("便當", 5),
+            meal("LATTE", 6), meal("latte", 7),
+        )
+        val saved = listOf("Latte", "蛋餅", "便當").map { SavedMeal(it, null, Nutrients(), now) }
+        assertEquals(listOf("Latte", "便當", "蛋餅"), frequentMeals(entries, saved, MealSlot.LUNCH, 5).map(EntryDetail.Meal::name))
+        assertEquals(setOf("Latte", "蛋餅"), usualSets(entries, saved, MealSlot.LUNCH, 3).single().names.toSet())
+    }
+
+    @Test
     fun `a meal removed from the library is no longer suggested`() {
         val entries = listOf(meal("便當", 1), meal("牛肉麵", 2))
         val saved = library(entries).filter { it.name != "便當" }
@@ -155,8 +167,8 @@ class MealsTest {
         )
         val entries = listOf(meal("便當", 0, kcal = 700), labelled, meal("茶", 1))
         val today = labelled.date
-        assertEquals(MealAmounts(mapOf(today to 820.0), 3, 2, true, mapOf(today.minusDays(1) to 1)), energyAmounts(entries))
-        assertEquals(MealAmounts(mapOf(today to 8.0), 3, 1, false, mapOf(today to 1, today.minusDays(1) to 1)), proteinAmounts(entries))
+        assertEquals(MealAmounts(mapOf(today to 820.0), 3, 2, setOf(today), mapOf(today.minusDays(1) to 1)), energyAmounts(entries))
+        assertEquals(MealAmounts(mapOf(today to 8.0), 3, 1, emptySet(), mapOf(today to 1, today.minusDays(1) to 1)), proteinAmounts(entries))
     }
 
     @Test

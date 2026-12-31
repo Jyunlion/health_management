@@ -29,11 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
-import io.github.jyunlion.healthhub.core.journal.Symptom
 import io.github.jyunlion.healthhub.core.pattern.DayGroup
 import io.github.jyunlion.healthhub.core.pattern.DiscomfortPatterns
 import io.github.jyunlion.healthhub.core.pattern.EnergyAverage
-import io.github.jyunlion.healthhub.core.pattern.Episode
 import io.github.jyunlion.healthhub.core.pattern.MEAL_WINDOW
 import io.github.jyunlion.healthhub.core.pattern.MIN_COMPARED_DAYS
 import io.github.jyunlion.healthhub.core.pattern.MealPattern
@@ -53,6 +51,7 @@ import io.github.jyunlion.healthhub.ui.FactLine
 import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.PageTitle
 import io.github.jyunlion.healthhub.ui.SectionTitle
+import io.github.jyunlion.healthhub.ui.Segments
 import java.time.LocalDate
 
 @get:StringRes
@@ -62,7 +61,7 @@ private val Onset.label: Int
         Onset.NEXT_DAY -> R.string.pattern_next_day
     }
 
-private val periods = listOf(TrendPeriod.QUARTER, TrendPeriod.YEAR)
+internal val patternPeriods = listOf(TrendPeriod.QUARTER, TrendPeriod.YEAR)
 
 @Composable
 fun PatternScreen(
@@ -76,7 +75,7 @@ fun PatternScreen(
         item { PageTitle(stringResource(R.string.pattern_title), onBack) }
         val (today, period, onset, patterns) = state ?: return@LazyColumn
         item {
-            Choices(periods, period, { it.label }, viewModel::choose)
+            Segments(patternPeriods, period, { it.label }, viewModel::choose, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             if (patterns.symptoms.size > 1) {
                 Choices(listOf(null) + patterns.symptoms, patterns.symptom, { it?.label ?: R.string.history_all }, viewModel::choose)
             }
@@ -99,12 +98,16 @@ fun PatternScreen(
         item { SleepComparison(patterns, onset) }
         item { EnergyComparison(patterns, onset) }
         item { SectionTitle(stringResource(R.string.pattern_episodes, MEAL_WINDOW.toHours().toInt())) }
-        items(patterns.episodes, key = { it.entry.id }) { EpisodeLine(it, today, onOpenDay) }
+        items(patterns.episodes, key = { it.entry.id }) { episode ->
+            val slept = episode.sleepAfter?.let { stringResource(R.string.pattern_slept, it.text()) }
+                ?: stringResource(R.string.pattern_no_sleep)
+            EpisodeLine(episode.entry, episode.mealsBefore, slept, today, onOpenDay)
+        }
     }
 }
 
 @Composable
-private fun <T> Choices(options: List<T>, chosen: T, label: (T) -> Int, onChoose: (T) -> Unit) {
+internal fun <T> Choices(options: List<T>, chosen: T, label: (T) -> Int, onChoose: (T) -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(horizontal = 20.dp),
@@ -120,8 +123,12 @@ private fun <T> Choices(options: List<T>, chosen: T, label: (T) -> Int, onChoose
 }
 
 @Composable
+internal fun TrendPeriod.span(): String =
+    stringResource(if (this == TrendPeriod.YEAR) R.string.pattern_year else R.string.pattern_quarter)
+
+@Composable
 private fun Intro(period: TrendPeriod, patterns: DiscomfortPatterns) {
-    val span = stringResource(if (period == TrendPeriod.YEAR) R.string.pattern_year else R.string.pattern_quarter)
+    val span = period.span()
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
@@ -194,8 +201,13 @@ private fun EnergyComparison(patterns: DiscomfortPatterns, onset: Onset) {
 }
 
 @Composable
-private fun EpisodeLine(episode: Episode, today: LocalDate, onOpenDay: (LocalDate) -> Unit) {
-    val entry = episode.entry
+internal fun EpisodeLine(
+    entry: Entry,
+    mealsBefore: List<Entry>,
+    slept: String,
+    today: LocalDate,
+    onOpenDay: (LocalDate) -> Unit,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -212,16 +224,13 @@ private fun EpisodeLine(episode: Episode, today: LocalDate, onOpenDay: (LocalDat
             )
             entry.summary().takeIf(String::isNotEmpty)?.let { Muted(it) }
             Muted(
-                if (episode.mealsBefore.isEmpty()) {
+                if (mealsBefore.isEmpty()) {
                     stringResource(R.string.pattern_no_meals)
                 } else {
-                    stringResource(R.string.pattern_ate, episode.mealsBefore.map { it.withTime() }.joinToString("、"))
+                    stringResource(R.string.pattern_ate, mealsBefore.map { it.withTime() }.joinToString("、"))
                 },
             )
-            Muted(
-                episode.sleepAfter?.let { stringResource(R.string.pattern_slept, it.text()) }
-                    ?: stringResource(R.string.pattern_no_sleep),
-            )
+            Muted(slept)
         }
         Icon(
             painter = painterResource(R.drawable.ic_chevron),

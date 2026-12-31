@@ -102,7 +102,25 @@ data class TodayState(
     val weekWeight: WeekWeight? = null,
 )
 
-data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val weights: List<Weight>, val synced: SyncedDay?)
+data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val weights: List<Weight>, val synced: SyncedDay?) {
+    val records: List<HistoryRecord>
+        get() = (entries.map(HistoryRecord::Logged) + weights.map(HistoryRecord::Weighed)).sortedByDescending(HistoryRecord::at)
+}
+
+sealed interface HistoryRecord {
+    val id: String
+    val at: Instant
+
+    data class Logged(val entry: Entry) : HistoryRecord {
+        override val id get() = entry.id
+        override val at: Instant get() = entry.occurredAt
+    }
+
+    data class Weighed(val weight: Weight) : HistoryRecord {
+        override val id get() = weight.id
+        override val at: Instant get() = weight.measuredAt
+    }
+}
 
 sealed interface HistoryFilter {
     data class Kind(val kind: EntryKind) : HistoryFilter
@@ -166,6 +184,7 @@ class JournalViewModel(
     private val historyFilter = MutableStateFlow<HistoryFilter?>(null)
     private val historySearch = MutableStateFlow(MealSearch())
     private var lastLogged: Entry? = null
+    private var mealsBeforeLog: MealsBefore = emptyMap()
 
     private val _editor = MutableStateFlow<EditorState?>(null)
     val editor: StateFlow<EditorState?> = _editor.asStateFlow()
@@ -271,7 +290,7 @@ class JournalViewModel(
         lastLogged = null
         refreshDate()
         write(JournalMessage.LoggedMeals(entries, isToday = entries.all { it.date == currentDate() })) {
-            repository.saveAll(entries)
+            mealsBeforeLog = repository.saveAll(entries)
         }
     }
 
@@ -284,6 +303,8 @@ class JournalViewModel(
 
     fun logNamed(name: String, at: Instant? = null) =
         log(mealAt(at) { EntryDetail.Meal(it, name.trim().take(EntryRules.MAX_NAME_LENGTH)) })
+
+    fun entriesOn(date: LocalDate): Flow<List<Entry>> = repository.entriesOn(date)
 
     fun clock(): ZonedDateTime = now().atZone(zone())
 
@@ -354,7 +375,9 @@ class JournalViewModel(
         if (EntryRules.isAccidentalRepeat(lastLogged, entry)) return
         lastLogged = entry
         refreshDate()
-        write(JournalMessage.Logged(entry, isToday = entry.date == currentDate()), onFailed = { lastLogged = null }) { repository.save(entry) }
+        write(JournalMessage.Logged(entry, isToday = entry.date == currentDate()), onFailed = { lastLogged = null }) {
+            mealsBeforeLog = repository.save(entry)
+        }
     }
 
     fun edit(entry: Entry) {
@@ -435,7 +458,7 @@ class JournalViewModel(
             JournalMessage.Saved(saved, isToday = saved.date == currentDate())
         }
         write(message, onSaved = { _editor.value = null }) {
-            if (editor.product == null) {
+            mealsBeforeLog = if (editor.product == null) {
                 repository.save(saved, editor.serving)
             } else {
                 repository.saveProduct(saved, editor.product.barcode, editor.serving)
@@ -461,9 +484,11 @@ class JournalViewModel(
         when (val message = _message.value) {
             is JournalMessage.Logged -> {
                 lastLogged = null
-                write(null) { repository.delete(message.entry.id) }
+                write(null) { repository.undoSave(listOf(message.entry.id), mealsBeforeLog) }
             }
-            is JournalMessage.LoggedMeals -> write(null) { repository.deleteAll(message.entries.map(Entry::id)) }
+            is JournalMessage.LoggedMeals -> write(null) {
+                repository.undoSave(message.entries.map(Entry::id), mealsBeforeLog)
+            }
             is JournalMessage.Deleted -> write(null) { repository.save(message.entry) }
             is JournalMessage.MealForgotten -> write(null) { repository.keepMeal(message.meal) }
             is JournalMessage.Discarded -> {

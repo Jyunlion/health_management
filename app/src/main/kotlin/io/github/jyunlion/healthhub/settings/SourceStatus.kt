@@ -27,6 +27,7 @@ import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.DatasetStatus
 import io.github.jyunlion.healthhub.synced.SyncError
 import io.github.jyunlion.healthhub.synced.datasets
+import io.github.jyunlion.healthhub.ui.FOUR_CHARACTERS
 import io.github.jyunlion.healthhub.ui.Fact
 import io.github.jyunlion.healthhub.ui.FactLine
 import java.time.LocalDate
@@ -99,6 +100,7 @@ fun SourceStatus(
                         ?: stringResource(R.string.no_data),
                     note = if (shared == null) status?.error?.let { stringResource(errorLabel(it)) } else null,
                 ),
+                labelCharacters = FOUR_CHARACTERS,
             )
         }
     }

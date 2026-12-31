@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jyunlion.healthhub.R
+import io.github.jyunlion.healthhub.pattern.AppetiteScreen
 import io.github.jyunlion.healthhub.pattern.PatternScreen
 import io.github.jyunlion.healthhub.pattern.PatternViewModel
 import io.github.jyunlion.healthhub.review.ReviewViewModel
@@ -26,8 +27,9 @@ enum class HistoryPage(@get:StringRes val title: Int?) {
     LIST(null),
     WEEK(R.string.week_title),
     TRENDS(R.string.trend_title),
-    PATTERNS(R.string.pattern_title),
     SUMMARY(R.string.summary_title),
+    PATTERNS(R.string.pattern_title),
+    APPETITE(R.string.appetite_title),
 }
 
 @Composable
@@ -75,7 +77,7 @@ fun HistoryPages(
                             HistoryPage.LIST -> Unit
                             HistoryPage.WEEK -> reviews.openWeek()
                             HistoryPage.TRENDS -> trends.refreshDate()
-                            HistoryPage.PATTERNS -> patterns.refreshDate()
+                            HistoryPage.PATTERNS, HistoryPage.APPETITE -> patterns.refreshDate()
                             HistoryPage.SUMMARY -> reviews.openSummary()
                         }
                         page = opened
@@ -86,6 +88,7 @@ fun HistoryPages(
             HistoryPage.WEEK -> WeekScreen(reviews, ::back, modifier)
             HistoryPage.TRENDS -> TrendScreen(trends, ::back, { openedDay = it }, modifier)
             HistoryPage.PATTERNS -> PatternScreen(patterns, ::back, { openedDay = it }, modifier)
+            HistoryPage.APPETITE -> AppetiteScreen(patterns, ::back, { openedDay = it }, modifier)
             HistoryPage.SUMMARY -> SummaryScreen(reviews, ::back, modifier)
         }
     }

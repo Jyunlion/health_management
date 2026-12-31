@@ -19,7 +19,7 @@ fun savedMealAfter(saved: SavedMeal?, entry: Entry, serving: EntryDetail.Meal? =
     val meal = entry.detail as? EntryDetail.Meal ?: return null
     if (meal.name.isBlank()) return null
     val single = serving ?: meal.serving(saved)
-    val eaten = SavedMeal(meal.name.trim(), single.energy, single.nutrients, entry.occurredAt)
+    val eaten = SavedMeal(saved?.name ?: meal.name.trim(), single.energy, single.nutrients, entry.occurredAt)
     return when {
         saved == null -> eaten
         !eaten.hasNumbers -> saved.copy(lastEatenAt = maxOf(saved.lastEatenAt, eaten.lastEatenAt))
@@ -44,7 +44,11 @@ fun hasKeywords(name: String, keywords: String): Boolean {
     return keywords.trim().split(whitespace).map(::searchable).all(searched::contains)
 }
 
-fun List<SavedMeal>.named(name: String): SavedMeal? = firstOrNull { searchable(it.name) == searchable(name) }
+fun List<SavedMeal>.named(name: String): SavedMeal? =
+    firstOrNull { it.name == name } ?: firstOrNull { searchable(it.name) == searchable(name) }
+
+internal fun List<SavedMeal>.bySearchableName(): Map<String, SavedMeal> =
+    sortedBy(SavedMeal::lastEatenAt).associateBy { searchable(it.name) }
 
 private val whitespace = Regex("""\s+""")
 

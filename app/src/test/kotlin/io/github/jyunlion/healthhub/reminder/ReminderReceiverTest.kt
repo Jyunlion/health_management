@@ -9,6 +9,7 @@ import io.github.jyunlion.healthhub.HealthHubApp
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.EntryRules
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
@@ -40,6 +41,18 @@ class ReminderReceiverTest {
         val shown = notifications.allNotifications.single()
         assertEquals("要補上今天的紀錄嗎？", shown.extras.getString("android.title"))
         assertEquals(null, shown.extras.getString("android.text"))
+    }
+
+    @Test
+    fun `a reminder after midnight sees the meal of the evening before`() = runBlocking {
+        val midnight = LocalDate.of(2026, 3, 10).atStartOfDay(ZoneId.systemDefault())
+        app.eveningReminder.setTime(LocalTime.of(0, 30))
+        val evening = midnight.minusMinutes(30).toInstant()
+        app.journalRepository.save(EntryRules.quickEntry("late", EntryKind.MEAL, evening, midnight.zone))
+        remindIfNeeded(app, midnight.plusMinutes(30))
+        assertEquals(0, notifications.size())
+        remindIfNeeded(app, midnight.plusDays(1).plusMinutes(30))
+        assertEquals(1, notifications.size())
     }
 
     @Test

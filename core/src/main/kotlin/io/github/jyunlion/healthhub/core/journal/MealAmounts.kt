@@ -6,9 +6,11 @@ data class MealAmounts(
     val daily: Map<LocalDate, Double>,
     val meals: Int,
     val mealsWithAmount: Int,
-    val includesEstimate: Boolean,
+    val estimated: Set<LocalDate>,
     val missing: Map<LocalDate, Int>,
-)
+) {
+    val includesEstimate: Boolean get() = estimated.isNotEmpty()
+}
 
 fun energyAmounts(entries: List<Entry>): MealAmounts = mealAmounts(entries) { it.energy?.kcal?.toDouble() }
 
@@ -21,7 +23,7 @@ private fun mealAmounts(entries: List<Entry>, amount: (EntryDetail.Meal) -> Doub
         daily = known.groupBy(KnownAmount::date).mapValues { (_, day) -> day.sumOf(KnownAmount::amount) },
         meals = meals.size,
         mealsWithAmount = known.size,
-        includesEstimate = known.any(KnownAmount::isEstimate),
+        estimated = known.filter(KnownAmount::isEstimate).map(KnownAmount::date).toSet(),
         missing = meals.filter { (_, meal) -> amount(meal) == null }.groupingBy { it.first }.eachCount(),
     )
 }

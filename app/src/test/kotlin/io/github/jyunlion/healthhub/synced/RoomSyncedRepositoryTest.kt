@@ -91,6 +91,20 @@ class RoomSyncedRepositoryTest {
     }
 
     @Test
+    fun `clearing errors keeps data and the last success of that source only`() = runTest {
+        store(SyncBatch.Sleeps(day..day, listOf(sampleSleep(day))))
+        repository.recordFailure(Source.GARMIN, Dataset.SLEEP, SyncError.KEY_REJECTED, at)
+        repository.recordFailure(Source.GARMIN, Dataset.WEIGHT, SyncError.KEY_REJECTED, at)
+        repository.recordFailure(Source.HEALTH_CONNECT, Dataset.SLEEP, SyncError.SERVER, at)
+        repository.clearErrors(Source.GARMIN)
+        val left = repository.statuses(Source.GARMIN).first()
+        assertEquals(setOf(Dataset.SLEEP), left.keys)
+        assertEquals(null to at, left.getValue(Dataset.SLEEP).let { it.error to it.lastSuccessAt })
+        assertEquals(SyncError.SERVER, repository.statuses(Source.HEALTH_CONNECT).first()[Dataset.SLEEP]?.error)
+        assertEquals(1, repository.recentDays(5).first().size)
+    }
+
+    @Test
     fun `deleting a source leaves nothing behind`() = runTest {
         store(SyncBatch.Sleeps(day..day, listOf(sampleSleep(day))))
         store(SyncBatch.Weights(day..day, listOf(sampleWeight(day))))

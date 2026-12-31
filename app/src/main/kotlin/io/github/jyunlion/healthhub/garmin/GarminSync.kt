@@ -51,7 +51,7 @@ class GarminSync(
         keys.clear()
         expiry.set(null)
         _connection.value = Connection.DISCONNECTED
-        if (deleteData) repository.deleteAll(Source.GARMIN)
+        if (deleteData) repository.deleteAll(Source.GARMIN) else runner.clearErrors()
     }
 
     suspend fun sync() = mutex.withLock {
@@ -64,8 +64,11 @@ class GarminSync(
     }
 
     private suspend fun storedKey(): String? = keys.read().also {
-        if (it == null) expiry.set(null)
         _connection.value = if (it == null) Connection.DISCONNECTED else Connection.CONNECTED
+        if (it == null && !keys.isStored()) {
+            expiry.set(null)
+            runner.clearErrors()
+        }
     }
 
     private suspend fun run(apiKey: String) = runner.run { dataset, dates -> client.fetch(apiKey, dataset, dates) }

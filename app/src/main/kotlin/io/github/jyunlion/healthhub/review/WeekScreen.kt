@@ -62,12 +62,15 @@ private fun WeekState.entryFacts(): List<Fact> {
 
 @Composable
 private fun WeekState.numberFacts(): List<Fact> = listOf(
-    compared(stringResource(R.string.sleep_label), usual?.facts?.sleepText(), sleepDifference()) { sleepText() },
-    compared(stringResource(R.string.steps_label), usual?.facts?.stepsText(), stepsDifference()) { stepsText() },
-    compared(stringResource(R.string.energy_label), usual?.facts?.energyAverageText(), energyDifference()) { energyAverageText() },
-    compared(stringResource(R.string.burned_label), usual?.facts?.burnedText()) { burnedText() },
-    compared(stringResource(R.string.weight_label), null) { lastWeightText(today) },
+    compared(stringResource(R.string.sleep_label), usual?.facts?.sleepText(), sleepDifference()) { sleepText() }.led(week.sleepHeadline()),
+    compared(stringResource(R.string.steps_label), usual?.facts?.stepsText(), stepsDifference()) { stepsText() }.led(week.stepsHeadline()),
+    compared(stringResource(R.string.energy_label), usual?.facts?.energyAverageText(), energyDifference()) { energyAverageText() }.led(week.energyHeadline()),
+    compared(stringResource(R.string.burned_label), usual?.facts?.burnedText()) { burnedText() }.led(week.burnedHeadline()),
+    compared(stringResource(R.string.weight_label), null) { lastWeightText(today) }.led(week.weightHeadline(today)),
 ).map { it.copy(isWide = true) }
+
+private fun Fact.led(headline: Headline?): Fact =
+    if (headline == null) this else copy(value = headline.value, note = listOfNotNull(headline.basis, note).joinToString("\n"))
 
 @Composable
 private fun WeekState.compared(

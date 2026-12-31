@@ -155,6 +155,8 @@ fun JournalApp(
         }
     }
 
+    val preview: TotalPreview = { DayTotalPreview(viewModel, today, numbers, it) }
+
     if (findingMeal) {
         fun close(action: () -> Unit) {
             findingMeal = false
@@ -171,6 +173,7 @@ fun JournalApp(
             onLogFood = { food, name, grams, at -> close { viewModel.logFood(food, name, grams, at) } },
             onLogNamed = { name, at -> close { viewModel.logNamed(name, at) } },
             onEstimate = if (canEstimate) { text -> close { estimates.describe(text) } } else null,
+            preview = preview,
             onAdd = { close { viewModel.addMeal(it) } },
             onEdit = { close { viewModel.editMeal(it) } },
             onDismiss = { findingMeal = false },
@@ -195,6 +198,7 @@ fun JournalApp(
             saveFailed = message == JournalMessage.Failed,
             onEstimate = if (canEstimate) estimates::describe else null,
             onRefine = if (canEstimate) estimates::refine else null,
+            preview = preview,
             onChange = viewModel::change,
             onServing = viewModel::changeServing,
             onSave = viewModel::saveEdit,
@@ -240,6 +244,7 @@ fun JournalApp(
                 scans.close()
                 viewModel.logSaved(meal, portion)
             },
+            preview = preview,
             onChange = scans::change,
             onClose = scans::close,
         )

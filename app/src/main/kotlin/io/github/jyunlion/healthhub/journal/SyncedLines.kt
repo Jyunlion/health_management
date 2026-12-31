@@ -1,22 +1,12 @@
 package io.github.jyunlion.healthhub.journal
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.jyunlion.healthhub.R
@@ -27,6 +17,7 @@ import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.Workout
 import io.github.jyunlion.healthhub.core.synced.WorkoutKind
 import io.github.jyunlion.healthhub.core.weight.Weight
+import io.github.jyunlion.healthhub.ui.FOUR_CHARACTERS
 import io.github.jyunlion.healthhub.ui.Fact
 import io.github.jyunlion.healthhub.ui.FactAction
 import io.github.jyunlion.healthhub.ui.FactLine
@@ -115,7 +106,7 @@ fun SyncedDayLines(day: SyncedDay, modifier: Modifier = Modifier) {
         syncedWeightFact(day),
         workoutFact(day.workouts, null, true),
     )
-    Column(modifier) { facts.forEach { FactLine(it, Modifier.padding(vertical = 4.dp)) } }
+    Column(modifier) { facts.forEach { FactLine(it, Modifier.padding(vertical = 4.dp), FOUR_CHARACTERS) } }
 }
 
 @Composable
@@ -190,35 +181,14 @@ fun weightFact(state: TodayState, onAdd: () -> Unit): Fact {
 
 @Composable
 fun ManualWeightLine(weight: Weight, onOpen: (Weight) -> Unit) {
-    Surface(onClick = { onOpen(weight) }, color = Color.Transparent) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-        ) {
-            Text(weight.measuredAt.timeText(weight.zone), style = MaterialTheme.typography.bodyLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.weight_label),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Column {
-                    Text(stringResource(R.string.weight_value, weight.kilograms), style = MaterialTheme.typography.bodyLarge)
-                    Muted(stringResource(R.string.source_manual))
-                }
-            }
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
+    RecordLine(
+        time = weight.measuredAt.timeText(weight.zone),
+        icon = R.drawable.ic_weight,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        title = stringResource(R.string.weight_label),
+        summary = "${stringResource(R.string.weight_value, weight.kilograms)}、${stringResource(R.string.source_manual)}",
+        onOpen = { onOpen(weight) },
+    )
 }
 
 @Composable

@@ -17,6 +17,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -29,6 +30,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +69,7 @@ import io.github.jyunlion.healthhub.food.FoodDialog
 import io.github.jyunlion.healthhub.product.label
 import io.github.jyunlion.healthhub.product.note
 import io.github.jyunlion.healthhub.ui.ClockDialog
+import io.github.jyunlion.healthhub.ui.columnsForFont
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -85,6 +89,7 @@ fun EntryEditor(
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
     onRefine: ((String) -> Unit)?,
+    preview: TotalPreview,
     onChange: (Entry) -> Unit,
     onServing: (EntryDetail.Meal) -> Unit,
     onSave: () -> Unit,
@@ -98,7 +103,7 @@ fun EntryEditor(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        EntryForm(state, meals, savedMeals, foods, saveFailed, onEstimate, onRefine, onChange, onServing, onSave, onDelete)
+        EntryForm(state, meals, savedMeals, foods, saveFailed, onEstimate, onRefine, preview, onChange, onServing, onSave, onDelete)
     }
 }
 
@@ -111,85 +116,131 @@ fun EntryForm(
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
     onRefine: ((String) -> Unit)?,
+    preview: TotalPreview,
     onChange: (Entry) -> Unit,
     onServing: (EntryDetail.Meal) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val draft = state.draft
-    Column(
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-        modifier = Modifier
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-    ) {
-        Text(
-            text = stringResource(draft.detail.kind.label),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
-        )
-        TimeField(draft.occurredAt, draft.zone, EntryProblem.TIME_IN_FUTURE in state.problems) {
-            onChange(EntryRules.moved(draft, it))
+    val focus = remember { ProblemFocus() }
+    SideEffect { focus.problems = state.problems }
+    val pinsTotal = columnsForFont() > 1
+    val total: @Composable () -> Unit = {
+        val meal = draft.detail as? EntryDetail.Meal
+        val canSave = meal?.energy?.let { it.kcal in EntryRules.ENERGY_RANGE } != false
+        if (meal != null && canSave) {
+            preview(PlannedMeals(listOf(meal.energy), draft.occurredAt, draft.id.takeUnless { state.isNew }))
         }
-        when (val detail = draft.detail) {
-            is EntryDetail.Meal -> {
-                state.estimate?.let { EstimateNote(it, onRefine?.let { refine -> { refine(detail.name) } }) }
-                val serving = state.serving ?: detail
-                state.product?.let { product -> ProductNote(product, serving, onServing) }
-                MealFields(state, serving, detail, meals, savedMeals, foods, onEstimate, onServing)
-            }
-            is EntryDetail.Hunger -> LevelField(detail.level) {
-                onChange(draft.copy(detail = detail.copy(level = it)))
-            }
-            is EntryDetail.Craving -> {
-                ChipField(
-                    label = R.string.field_triggers,
-                    options = Trigger.entries,
-                    text = { stringResource(it.label) },
-                    isSelected = { it in detail.triggers },
-                    onSelect = { onChange(draft.copy(detail = detail.copy(triggers = detail.triggers.toggle(it)))) },
-                )
-                LevelField(detail.level) { onChange(draft.copy(detail = detail.copy(level = it))) }
-            }
-            is EntryDetail.Discomfort -> {
-                ChipField(
-                    label = R.string.field_symptoms,
-                    options = Symptom.entries,
-                    text = { stringResource(it.label) },
-                    isSelected = { it in detail.symptoms },
-                    onSelect = { onChange(draft.copy(detail = detail.copy(symptoms = detail.symptoms.toggle(it)))) },
-                )
-                LevelField(detail.level) { onChange(draft.copy(detail = detail.copy(level = it))) }
-            }
-        }
-        val noteTooLong = EntryProblem.NOTE_TOO_LONG in state.problems
-        OutlinedTextField(
-            value = draft.note,
-            onValueChange = { onChange(draft.copy(note = it)) },
-            label = { Text(stringResource(R.string.field_note)) },
-            isError = noteTooLong,
-            supportingText = errorText(noteTooLong) {
-                stringResource(R.string.problem_note, EntryRules.MAX_NOTE_LENGTH)
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (saveFailed) {
-            Text(stringResource(R.string.message_failed), color = MaterialTheme.colorScheme.error)
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                onClick = onDelete,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+    }
+    Column(Modifier.imePadding()) {
+        CompositionLocalProvider(LocalProblemFocus provides focus) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
             ) {
-                Text(stringResource(if (state.isNew) R.string.action_discard else R.string.action_delete))
+                EntryFields(state, meals, savedMeals, foods, onEstimate, onRefine, onChange, onServing)
+                if (!pinsTotal) total()
             }
-            Button(onClick = onSave, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.action_save))
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
+        ) {
+            if (pinsTotal) total()
+            if (saveFailed) {
+                Text(stringResource(R.string.message_failed), color = MaterialTheme.colorScheme.error)
             }
+            SaveButtons(state.isNew, onDelete) {
+                focus.isWaiting = true
+                onSave()
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryFields(
+    state: EditorState,
+    meals: List<EntryDetail.Meal>,
+    savedMeals: List<SavedMeal>,
+    foods: List<Food>,
+    onEstimate: ((String) -> Unit)?,
+    onRefine: ((String) -> Unit)?,
+    onChange: (Entry) -> Unit,
+    onServing: (EntryDetail.Meal) -> Unit,
+) {
+    val draft = state.draft
+    Text(
+        text = stringResource(draft.detail.kind.label),
+        style = MaterialTheme.typography.headlineSmall,
+        modifier = Modifier.semantics { heading() },
+    )
+    TimeField(draft.occurredAt, draft.zone, EntryProblem.TIME_IN_FUTURE in state.problems) {
+        onChange(EntryRules.moved(draft, it))
+    }
+    when (val detail = draft.detail) {
+        is EntryDetail.Meal -> {
+            state.estimate?.let { EstimateNote(it, onRefine?.let { refine -> { refine(detail.name) } }) }
+            val serving = state.serving ?: detail
+            state.product?.let { product -> ProductNote(product, serving, onServing) }
+            MealFields(state, serving, detail, meals, savedMeals, foods, onEstimate, onServing)
+        }
+        is EntryDetail.Hunger -> LevelField(detail.level) {
+            onChange(draft.copy(detail = detail.copy(level = it)))
+        }
+        is EntryDetail.Craving -> {
+            ChipField(
+                label = R.string.field_triggers,
+                options = Trigger.entries,
+                text = { stringResource(it.label) },
+                isSelected = { it in detail.triggers },
+                onSelect = { onChange(draft.copy(detail = detail.copy(triggers = detail.triggers.toggle(it)))) },
+            )
+            LevelField(detail.level) { onChange(draft.copy(detail = detail.copy(level = it))) }
+        }
+        is EntryDetail.Discomfort -> {
+            ChipField(
+                label = R.string.field_symptoms,
+                options = Symptom.entries,
+                text = { stringResource(it.label) },
+                isSelected = { it in detail.symptoms },
+                onSelect = { onChange(draft.copy(detail = detail.copy(symptoms = detail.symptoms.toggle(it)))) },
+            )
+            LevelField(detail.level) { onChange(draft.copy(detail = detail.copy(level = it))) }
+        }
+    }
+    val noteTooLong = EntryProblem.NOTE_TOO_LONG in state.problems
+    OutlinedTextField(
+        value = draft.note,
+        onValueChange = { onChange(draft.copy(note = it)) },
+        label = { Text(stringResource(R.string.field_note)) },
+        isError = noteTooLong,
+        supportingText = errorText(noteTooLong) {
+            stringResource(R.string.problem_note, EntryRules.MAX_NOTE_LENGTH)
+        },
+        modifier = Modifier.fillMaxWidth().shownWhenWrong(EntryProblem.NOTE_TOO_LONG),
+    )
+}
+
+@Composable
+private fun SaveButtons(isNew: Boolean, onDelete: () -> Unit, onSave: () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(
+            onClick = onDelete,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) {
+            Text(stringResource(if (isNew) R.string.action_discard else R.string.action_delete))
+        }
+        Button(onClick = onSave, modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.action_save))
         }
     }
 }
@@ -268,7 +319,9 @@ private fun MealFields(
         singleLine = true,
         isError = nameProblem != null,
         supportingText = nameProblem?.let { { Text(it) } },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .shownWhenWrong(EntryProblem.NAME_MISSING, EntryProblem.NAME_TAKEN, EntryProblem.NAME_TOO_LONG),
     )
     val suggestions = if (meal.name.isBlank()) {
         meals
@@ -421,7 +474,7 @@ fun TimeField(at: Instant, zone: ZoneId, inFuture: Boolean, onChange: (Instant) 
         onChange(date.atTime(time).atZone(zone).toInstant())
     }
 
-    Column {
+    Column(Modifier.shownWhenWrong(EntryProblem.TIME_IN_FUTURE)) {
         FieldLabel(R.string.field_time)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { pickingDate = true }) { Text(local.toLocalDate().dateText()) }

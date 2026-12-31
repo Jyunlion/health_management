@@ -37,4 +37,17 @@ class DayEnergyTest {
     fun `label only totals are not marked as estimated`() {
         assertEquals(DayEnergy(300, false, 0), dayEnergy(listOf(meal(Energy(300, EnergyBasis.LABEL)))))
     }
+
+    @Test
+    fun `a planned meal is added to the day and an edited one replaces itself`() {
+        val day = listOf(meal(Energy(300, EnergyBasis.LABEL)).copy(id = "a"), meal(null).copy(id = "b"), entry(EntryDetail.Hunger()))
+        assertEquals(DayEnergy(500, false, 2), dayEnergyAfter(day, listOf(Energy(200, EnergyBasis.LABEL), null)))
+        assertEquals(DayEnergy(250, true, 1), dayEnergyAfter(day, listOf(Energy(250, EnergyBasis.AI)), replacing = "a"))
+        assertEquals(DayEnergy(500, false, 0), dayEnergyAfter(day, listOf(Energy(200, EnergyBasis.LABEL)), replacing = "b"))
+    }
+
+    @Test
+    fun `nothing is previewed when the planned meal has no energy`() {
+        assertEquals(null, dayEnergyAfter(listOf(meal(Energy(300, EnergyBasis.LABEL))), listOf(null)))
+    }
 }

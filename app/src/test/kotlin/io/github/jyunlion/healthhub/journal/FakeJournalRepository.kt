@@ -5,6 +5,7 @@ import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
+import io.github.jyunlion.healthhub.core.journal.named
 import io.github.jyunlion.healthhub.core.journal.savedMealAfter
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -51,14 +52,16 @@ class FakeJournalRepository : JournalRepository {
 
     override suspend fun mealWithBarcode(barcode: String): SavedMeal? = meals.value.values.find { it.barcode == barcode }
 
-    override suspend fun saveProduct(entry: Entry, barcode: String, serving: EntryDetail.Meal?) {
-        save(entry, serving)
-        val name = (entry.detail as EntryDetail.Meal).name.trim()
+    override suspend fun saveProduct(entry: Entry, barcode: String, serving: EntryDetail.Meal?): MealsBefore {
+        val linked = mealWithBarcode(barcode)
+        val before = save(entry, serving)
+        val name = before.keys.single()
         meals.update { all ->
             all.mapValues { (key, meal) ->
                 if (key == name) meal.copy(barcode = barcode) else if (meal.barcode == barcode) meal.copy(barcode = null) else meal
             }
         }
+        return listOfNotNull(linked).associateBy(SavedMeal::name) + before
     }
 
     override suspend fun keepMeal(meal: SavedMeal) = meals.update { it + (meal.name to meal) }
@@ -70,11 +73,14 @@ class FakeJournalRepository : JournalRepository {
 
     override suspend fun forgetMeal(name: String) = meals.update { it - name }
 
-    override suspend fun save(entry: Entry, serving: EntryDetail.Meal?) {
+    override suspend fun save(entry: Entry, serving: EntryDetail.Meal?): MealsBefore {
         if (failing) throw SQLiteException("disk full")
         stored.update { it + (entry.id to entry) }
         val name = (entry.detail as? EntryDetail.Meal)?.name.orEmpty().trim()
-        savedMealAfter(meals.value[name], entry, serving)?.let { keepMeal(it) }
+        val known = meals.value.values.toList().named(name)
+        val meal = savedMealAfter(known, entry, serving) ?: return emptyMap()
+        keepMeal(meal)
+        return mapOf(meal.name to known)
     }
 
     override suspend fun delete(id: String) {
@@ -82,7 +88,11 @@ class FakeJournalRepository : JournalRepository {
         stored.update { it - id }
     }
 
-    override suspend fun saveAll(entries: List<Entry>) = entries.forEach { save(it) }
+    override suspend fun saveAll(entries: List<Entry>): MealsBefore =
+        entries.fold(emptyMap()) { before, entry -> save(entry) + before }
 
-    override suspend fun deleteAll(ids: List<String>) = ids.forEach { delete(it) }
+    override suspend fun undoSave(ids: List<String>, meals: MealsBefore) {
+        ids.forEach { delete(it) }
+        meals.forEach { (name, meal) -> if (meal == null) forgetMeal(name) else keepMeal(meal) }
+    }
 }

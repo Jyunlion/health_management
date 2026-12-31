@@ -74,5 +74,7 @@ interface SyncedRepository {
 
     suspend fun recordFailure(source: Source, dataset: Dataset, error: SyncError, attemptedAt: Instant)
 
+    suspend fun clearErrors(source: Source)
+
     suspend fun deleteAll(source: Source)
 }

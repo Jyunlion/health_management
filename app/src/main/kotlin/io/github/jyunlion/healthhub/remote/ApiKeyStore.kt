@@ -18,6 +18,8 @@ import kotlinx.coroutines.withContext
 interface ApiKeyStore {
     suspend fun read(): String?
 
+    suspend fun isStored(): Boolean
+
     suspend fun write(apiKey: String): Boolean
 
     suspend fun clear()
@@ -46,6 +48,8 @@ class EncryptedApiKeyStore(
             null
         }
     }
+
+    override suspend fun isStored(): Boolean = withContext(dispatcher) { file.exists() }
 
     override suspend fun write(apiKey: String): Boolean = withContext(dispatcher) {
         try {
