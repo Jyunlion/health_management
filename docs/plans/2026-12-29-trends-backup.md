@@ -2,7 +2,7 @@
 
 - 日期：2026-12-29
 - 狀態：完成
-- PR：見 [`docs/autopilot.md`](../autopilot.md) 的 #4、#6
+- PR：[#13](https://github.com/Jyunlion/health_management/pull/13)
 
 ## 目標
 補齊第一版的回顧與資料自主功能。需求與驗收條件見 [`docs/autopilot.md`](../autopilot.md) 的 #4、#6。

@@ -1,7 +1,8 @@
 # 更快記錄餐點與 AI 估算
 
+- 日期：2026-12-29
 - 狀態：完成
-- PR：見 `docs/autopilot.md` 第 4 批
+- PR：[#15](https://github.com/Jyunlion/health_management/pull/15)
 
 ## 目標
 讓飲食紀錄以本 APP 為主：吃過的餐點一鍵再記，沒吃過的用照片或一句話取得估計值。
