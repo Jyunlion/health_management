@@ -67,6 +67,18 @@ class MealsTest {
     }.values.toList()
 
     @Test
+    fun `names in another case or width count as one meal`() {
+        val entries = listOf(
+            meal("Latte", 1), meal("蛋餅", 1), meal("ｌatte", 2), meal("蛋餅", 2),
+            meal("便當", 3), meal("便當", 4), meal("便當", 5),
+            meal("LATTE", 6), meal("latte", 7),
+        )
+        val saved = listOf("Latte", "蛋餅", "便當").map { SavedMeal(it, null, Nutrients(), now) }
+        assertEquals(listOf("Latte", "便當", "蛋餅"), frequentMeals(entries, saved, MealSlot.LUNCH, 5).map(EntryDetail.Meal::name))
+        assertEquals(setOf("Latte", "蛋餅"), usualSets(entries, saved, MealSlot.LUNCH, 3).single().names.toSet())
+    }
+
+    @Test
     fun `a meal removed from the library is no longer suggested`() {
         val entries = listOf(meal("便當", 1), meal("牛肉麵", 2))
         val saved = library(entries).filter { it.name != "便當" }

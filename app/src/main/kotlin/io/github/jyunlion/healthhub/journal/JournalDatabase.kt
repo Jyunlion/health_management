@@ -14,6 +14,7 @@ import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
+import io.github.jyunlion.healthhub.core.journal.named
 import io.github.jyunlion.healthhub.core.journal.savedMealAfter
 import io.github.jyunlion.healthhub.weight.WeightDao
 import io.github.jyunlion.healthhub.weight.WeightRow
@@ -64,8 +65,8 @@ interface EntryDao {
     @Query("SELECT * FROM meals ORDER BY last_eaten_at DESC")
     fun meals(): Flow<List<MealRow>>
 
-    @Query("SELECT * FROM meals WHERE name = :name")
-    suspend fun meal(name: String): MealRow?
+    @Query("SELECT * FROM meals ORDER BY last_eaten_at DESC")
+    suspend fun mealList(): List<MealRow>
 
     @Upsert
     suspend fun upsertMeal(row: MealRow)
@@ -80,10 +81,14 @@ interface EntryDao {
     }
 
     @Transaction
-    suspend fun save(entry: Entry, serving: EntryDetail.Meal? = null) {
+    suspend fun save(entry: Entry, serving: EntryDetail.Meal? = null): MealsBefore {
         upsert(entry.toRow())
         val name = (entry.detail as? EntryDetail.Meal)?.name?.trim().orEmpty()
-        if (name.isNotEmpty()) savedMealAfter(meal(name)?.toSavedMeal(), entry, serving)?.let { upsertMeal(it.toRow()) }
+        if (name.isEmpty()) return emptyMap()
+        val known = mealList().map(MealRow::toSavedMeal).named(name)
+        val meal = savedMealAfter(known, entry, serving) ?: return emptyMap()
+        upsertMeal(meal.toRow())
+        return mapOf(meal.name to known)
     }
 
     @Query("SELECT * FROM meals WHERE barcode = :barcode ORDER BY last_eaten_at DESC LIMIT 1")
@@ -93,13 +98,22 @@ interface EntryDao {
     suspend fun linkBarcode(name: String, barcode: String)
 
     @Transaction
-    suspend fun saveProduct(entry: Entry, barcode: String, serving: EntryDetail.Meal?) {
-        save(entry, serving)
-        linkBarcode((entry.detail as EntryDetail.Meal).name.trim(), barcode)
+    suspend fun saveProduct(entry: Entry, barcode: String, serving: EntryDetail.Meal?): MealsBefore {
+        val linked = mealWithBarcode(barcode)?.toSavedMeal()
+        val before = save(entry, serving)
+        linkBarcode(before.keys.single(), barcode)
+        return listOfNotNull(linked).associateBy(SavedMeal::name) + before
     }
 
     @Transaction
-    suspend fun saveAll(entries: List<Entry>) = entries.forEach { save(it) }
+    suspend fun saveAll(entries: List<Entry>): MealsBefore =
+        entries.fold(emptyMap()) { before, entry -> save(entry) + before }
+
+    @Transaction
+    suspend fun undoSave(ids: List<String>, meals: MealsBefore) {
+        deleteAll(ids)
+        meals.forEach { (name, meal) -> if (meal == null) deleteMeal(name) else upsertMeal(meal.toRow()) }
+    }
 
     @Query("DELETE FROM entries WHERE id IN (:ids)")
     suspend fun deleteAll(ids: List<String>)
@@ -179,5 +193,5 @@ class RoomJournalRepository(private val dao: EntryDao) : JournalRepository {
 
     override suspend fun delete(id: String) = dao.delete(id)
 
-    override suspend fun deleteAll(ids: List<String>) = dao.deleteAll(ids)
+    override suspend fun undoSave(ids: List<String>, meals: MealsBefore) = dao.undoSave(ids, meals)
 }

@@ -48,10 +48,10 @@
     <string name="pattern_caution">以下只是一起出現的次數，不代表原因。天數越少，越可能只是巧合。上面的次數包含今天；下面的比較只算有記錄餐點的日子，今天還沒過完，先不算。</string>
     <string name="pattern_meals">吃過和沒吃的日子</string>
     <string name="pattern_meals_few">同一道有名稱的餐點，吃過和沒吃都滿 %1$d 天才會列出比較；同一種食物的克數不同也算同一道。</string>
-    <string name="pattern_meals_rule">比較當天有沒有不舒服，不分吃之前或之後；凌晨 5 點前的不舒服算前一天。差別大的排在前面。</string>
+    <string name="pattern_meals_rule">比較當天有沒有不舒服，不分吃之前或之後；凌晨 5 點前吃的和不舒服都算前一天。差別大的排在前面。</string>
     <string name="pattern_same_day">看當天</string>
     <string name="pattern_next_day">看隔天</string>
-    <string name="pattern_meals_rule_next">比較吃過之後的隔天有沒有不舒服；凌晨 5 點前的不舒服算前一天。差別大的排在前面。</string>
+    <string name="pattern_meals_rule_next">比較吃過之後的隔天有沒有不舒服；凌晨 5 點前吃的和不舒服都算前一天。差別大的排在前面。</string>
     <string name="pattern_days_next">%1$d 天中有 %2$d 天隔天不舒服</string>
     <string name="pattern_sleep_next">不舒服前一晚的睡眠</string>
     <string name="pattern_energy_next">不舒服前一天的熱量</string>

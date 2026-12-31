@@ -20,7 +20,7 @@ data class MealSet(val meals: List<SavedMeal>) {
 }
 
 fun usualSets(entries: List<Entry>, saved: List<SavedMeal>, slot: MealSlot, limit: Int): List<MealSet> {
-    val savedByName = saved.associateBy(SavedMeal::name)
+    val savedByName = saved.bySearchableName()
     return sittings(entries)
         .groupBy { sitting -> sitting.map(NamedEntry::name).toSet() }
         .filter { (names, sittings) -> names.size > 1 && sittings.size >= MIN_TIMES_TOGETHER }
@@ -43,7 +43,7 @@ private fun sittings(entries: List<Entry>): List<List<NamedEntry>> = entries
     .mapNotNull { entry ->
         (entry.detail as? EntryDetail.Meal)
             ?.takeIf { it.name.isNotBlank() }
-            ?.let { NamedEntry(it.name.trim(), it.slot, entry.occurredAt) }
+            ?.let { NamedEntry(searchable(it.name), it.slot, entry.occurredAt) }
     }
     .sortedWith(compareBy(NamedEntry::at, NamedEntry::name))
     .fold(mutableListOf<MutableList<NamedEntry>>()) { found, meal ->

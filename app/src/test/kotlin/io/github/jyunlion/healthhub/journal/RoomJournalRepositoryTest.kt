@@ -147,11 +147,42 @@ class RoomJournalRepositoryTest {
     fun `several entries are saved and removed together`() = runTest {
         repository.save(entry("kept", EntryDetail.Hunger()))
         val meals = listOf("便當", "豆漿").map { entry(it, EntryDetail.Meal(MealSlot.LUNCH, it)) }
-        repository.saveAll(meals)
-        assertEquals(3, repository.recentDays(1).first().size)
+        val before = repository.saveAll(meals + entry("again", meals.first().detail))
+        assertEquals(4, repository.recentDays(1).first().size)
         assertEquals(setOf("便當", "豆漿"), repository.savedMeals().first().map { it.name }.toSet())
-        repository.deleteAll(meals.map { it.id })
+        repository.undoSave(meals.map { it.id } + "again", before)
         assertEquals("kept", repository.recentDays(1).first().single().id)
+        assertEquals(0, repository.savedMeals().first().size)
+    }
+
+    @Test
+    fun `undoing a save puts the library and its barcodes back`() = runTest {
+        val code = "4006381333931"
+        fun product(id: String, name: String, kcal: Int) =
+            entry(id, EntryDetail.Meal(MealSlot.LUNCH, name, Energy(kcal, EnergyBasis.LABEL)), noon.plusSeconds(kcal.toLong()))
+        repository.saveProduct(product("1", "餅乾", 135), code)
+        repository.save(product("2", "便當", 700))
+        val library = repository.savedMeals().first()
+        val typo = repository.save(product("3", "便當", 7_000))
+        repository.undoSave(listOf("3"), typo)
+        assertEquals(library, repository.savedMeals().first())
+        val relinked = repository.saveProduct(product("4", "便當", 800), code)
+        assertEquals("便當", repository.mealWithBarcode(code)?.name)
+        repository.undoSave(listOf("4"), relinked)
+        assertEquals(library, repository.savedMeals().first())
+        assertEquals(2, repository.recentDays(1).first().size)
+    }
+
+    @Test
+    fun `a name in another case or width is the same saved meal`() = runTest {
+        fun latte(id: String, name: String, kcal: Int) =
+            entry(id, EntryDetail.Meal(MealSlot.LUNCH, name, Energy(kcal, EnergyBasis.LABEL)), noon.plusSeconds(kcal.toLong()))
+        repository.save(latte("1", "Latte", 100))
+        repository.save(latte("2", "ｌatte", 120))
+        repository.saveProduct(latte("3", "LATTE", 130), "4006381333931")
+        val saved = repository.savedMeals().first().single()
+        assertEquals("Latte" to 130, saved.name to saved.energy?.kcal)
+        assertEquals("4006381333931", saved.barcode)
     }
 
     @Test

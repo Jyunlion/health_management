@@ -184,6 +184,7 @@ class JournalViewModel(
     private val historyFilter = MutableStateFlow<HistoryFilter?>(null)
     private val historySearch = MutableStateFlow(MealSearch())
     private var lastLogged: Entry? = null
+    private var mealsBeforeLog: MealsBefore = emptyMap()
 
     private val _editor = MutableStateFlow<EditorState?>(null)
     val editor: StateFlow<EditorState?> = _editor.asStateFlow()
@@ -289,7 +290,7 @@ class JournalViewModel(
         lastLogged = null
         refreshDate()
         write(JournalMessage.LoggedMeals(entries, isToday = entries.all { it.date == currentDate() })) {
-            repository.saveAll(entries)
+            mealsBeforeLog = repository.saveAll(entries)
         }
     }
 
@@ -374,7 +375,9 @@ class JournalViewModel(
         if (EntryRules.isAccidentalRepeat(lastLogged, entry)) return
         lastLogged = entry
         refreshDate()
-        write(JournalMessage.Logged(entry, isToday = entry.date == currentDate()), onFailed = { lastLogged = null }) { repository.save(entry) }
+        write(JournalMessage.Logged(entry, isToday = entry.date == currentDate()), onFailed = { lastLogged = null }) {
+            mealsBeforeLog = repository.save(entry)
+        }
     }
 
     fun edit(entry: Entry) {
@@ -455,7 +458,7 @@ class JournalViewModel(
             JournalMessage.Saved(saved, isToday = saved.date == currentDate())
         }
         write(message, onSaved = { _editor.value = null }) {
-            if (editor.product == null) {
+            mealsBeforeLog = if (editor.product == null) {
                 repository.save(saved, editor.serving)
             } else {
                 repository.saveProduct(saved, editor.product.barcode, editor.serving)
@@ -481,9 +484,11 @@ class JournalViewModel(
         when (val message = _message.value) {
             is JournalMessage.Logged -> {
                 lastLogged = null
-                write(null) { repository.delete(message.entry.id) }
+                write(null) { repository.undoSave(listOf(message.entry.id), mealsBeforeLog) }
             }
-            is JournalMessage.LoggedMeals -> write(null) { repository.deleteAll(message.entries.map(Entry::id)) }
+            is JournalMessage.LoggedMeals -> write(null) {
+                repository.undoSave(message.entries.map(Entry::id), mealsBeforeLog)
+            }
             is JournalMessage.Deleted -> write(null) { repository.save(message.entry) }
             is JournalMessage.MealForgotten -> write(null) { repository.keepMeal(message.meal) }
             is JournalMessage.Discarded -> {

@@ -47,9 +47,9 @@ fun appetitePatterns(
     val episodes = entries
         .filter { it.detail.kind == appetite.kind }
         .sortedByDescending(Entry::occurredAt)
-        .map { entry -> AppetiteEpisode(entry, meals.filter { it.isShortlyBefore(entry) }, sleep[entry.feltDay]) }
-    val days = entries.map(Entry::feltDay).filter { it < today }.toSet()
-    val daysWith = episodes.map { it.entry.feltDay }.toSet()
+        .map { entry -> AppetiteEpisode(entry, meals.filter { it.isShortlyBefore(entry) }, sleep[entry.loggedDay]) }
+    val days = entries.map(Entry::loggedDay).filter { it < today }.toSet()
+    val daysWith = episodes.map { it.entry.loggedDay }.toSet()
     return AppetitePatterns(
         appetite = appetite,
         episodes = episodes,
