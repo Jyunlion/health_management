@@ -96,6 +96,10 @@ class FakeSyncedRepository : SyncedRepository {
         }
     }
 
+    override suspend fun clearErrors(source: Source) = statesOf(source).update { all ->
+        all.filterValues { it.lastSuccessAt != null }.mapValues { it.value.copy(error = null) }
+    }
+
     override suspend fun deleteAll(source: Source) {
         days.value = emptyMap()
         statesOf(source).value = emptyMap()

@@ -1,5 +1,6 @@
 package io.github.jyunlion.healthhub.healthconnect
 
+import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.synced.Connection
 import io.github.jyunlion.healthhub.synced.Dataset
 import io.github.jyunlion.healthhub.synced.FakeSyncedRepository
@@ -86,6 +87,17 @@ class HealthConnectSyncTest {
         sync.sync()
         assertEquals(0, reader.requests.size)
         assertEquals(Availability.NEEDS_UPDATE, sync.availability.value)
+    }
+
+    @Test
+    fun `a disconnected source keeps no problem`() = runTest {
+        reader.granted = setOf(HealthConnectPermissions.steps)
+        sync.connect()
+        sync.disconnect(deleteData = false)
+        assertEquals(mapOf<Dataset, SyncError?>(Dataset.ACTIVITY to null), errors())
+        repository.recordFailure(Source.HEALTH_CONNECT, Dataset.ACTIVITY, SyncError.SERVER, now)
+        sync.syncIfStale()
+        assertEquals(mapOf<Dataset, SyncError?>(Dataset.ACTIVITY to null), errors())
     }
 
     @Test

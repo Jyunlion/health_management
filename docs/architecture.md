@@ -82,6 +82,7 @@ docs/    專案文件
 ## 設定、錯誤與日誌
 - Garmin 與 Claude 金鑰各以 Android Keystore 加密，不進備份、匯出檔或日誌。
 - 日誌不得包含紀錄內容、健康數值或權杖。
+- 對外連線一律用 `remote/httpCall`；取消時立即關閉連線。
 
 ## 外部來源同步
 - 睡眠、活動、運動、體重各自同步並記錄結果（`sync_states`），其中一項失敗不影響其他項。
@@ -93,6 +94,7 @@ docs/    專案文件
 - 熱量目標只讀今天的 `/nutrition-service/food/logs/{date}`，只留最近一次；取 `dailyNutritionGoals.calories`，不取隨活動增加的 `adjustedCalories`。沒有設定目標或回應 404 視為沒有目標，不算失敗。
 - 上述欄位以 Garmin 官方 [Personal API 文件](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/)為準（2026-12-30 核對）。Health Connect 不讀消耗與目標。
 - 沒有授權的項目只在設定說明，不視為同步失敗。
+- 解除連結但保留資料時，清掉該來源的同步錯誤，首頁不再提示問題。金鑰暫時讀不到時只當作未連結，不清除推算的到期日。
 - 第一次讀取最近 90 天，之後從上次成功的日期往前重讀 7 天，以取得來源端的修改與刪除。
 - 開啟 APP 時，距上次嘗試超過 1 小時才自動同步；離線失敗則下次開啟就重試；金鑰被拒後不自動重試。
 - 回應缺少日期、編號等必要欄位時視為錯誤，不當成「沒有資料」。

@@ -27,13 +27,16 @@ class EncryptedApiKeyStoreTest {
         assertFalse(file.readBytes().toString(Charsets.ISO_8859_1).contains("synthetic-key"))
         assertEquals("synthetic-key", store.read())
         store.clear()
+        assertEquals(false, store.isStored())
         assertNull(store.read())
     }
 
     @Test
     fun `an unreadable file counts as no key`() = runTest {
         EncryptedApiKeyStore(file, "alias", ::newKey).write("synthetic-key")
-        assertNull(EncryptedApiKeyStore(file, "alias", ::newKey).read())
+        val other = EncryptedApiKeyStore(file, "alias", ::newKey)
+        assertNull(other.read())
+        assertEquals(true, other.isStored())
         file.writeBytes(byteArrayOf(1, 2))
         assertNull(EncryptedApiKeyStore(file, "alias", ::newKey).read())
     }

@@ -65,7 +65,7 @@ class HealthConnectSync(
     suspend fun disconnect(deleteData: Boolean) = mutex.withLock {
         link.connected = false
         refresh()
-        if (deleteData) repository.deleteAll(Source.HEALTH_CONNECT)
+        if (deleteData) repository.deleteAll(Source.HEALTH_CONNECT) else runner.clearErrors()
     }
 
     suspend fun sync() = mutex.withLock {
@@ -74,6 +74,7 @@ class HealthConnectSync(
 
     suspend fun syncIfStale() = mutex.withLock {
         if (refresh() && runner.isDue()) run()
+        if (!link.connected) runner.clearErrors()
     }
 
     private fun refresh(): Boolean {
