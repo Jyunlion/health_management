@@ -37,7 +37,11 @@ import io.github.jyunlion.healthhub.core.synced.Source
 import io.github.jyunlion.healthhub.core.synced.Sourced
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.synced.WeightReading
+import io.github.jyunlion.healthhub.core.weight.WeekWeight
 import io.github.jyunlion.healthhub.core.weight.Weight
+import io.github.jyunlion.healthhub.core.weight.dailyWeights
+import io.github.jyunlion.healthhub.core.weight.weekWeight
+import io.github.jyunlion.healthhub.core.weight.weightDates
 import io.github.jyunlion.healthhub.estimate.MealEstimate
 import io.github.jyunlion.healthhub.food.FoodTable
 import io.github.jyunlion.healthhub.garmin.isNearExpiry
@@ -95,6 +99,7 @@ data class TodayState(
     val synced: SyncedSummary?,
     val energyGoal: Sourced<EnergyGoal>? = null,
     val recent: PeriodFacts? = null,
+    val weekWeight: WeekWeight? = null,
 )
 
 data class HistoryDay(val date: LocalDate, val entries: List<Entry>, val weights: List<Weight>, val synced: SyncedDay?)
@@ -178,12 +183,12 @@ class JournalViewModel(
         .flatMapLatest { day ->
             combine(
                 repository.entriesOn(day),
-                latestWeight(),
+                shownWeights(day),
                 syncedSummary(day),
                 syncedRepository.energyGoal(),
                 recentFacts(day),
-            ) { entries, weight, synced, goal, recent ->
-                TodayState(day, entries, dayEnergy(entries), dayNutrients(entries), weight, synced, goal, recent)
+            ) { entries, (latest, week), synced, goal, recent ->
+                TodayState(day, entries, dayEnergy(entries), dayNutrients(entries), latest, synced, goal, recent, week)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
@@ -568,6 +573,13 @@ class JournalViewModel(
         val dates = recentDates(day)
         return combine(repository.entriesBetween(dates), syncedRepository.between(dates)) { entries, days ->
             periodFacts(dates, day, entries, days, emptyList())
+        }
+    }
+
+    private fun shownWeights(day: LocalDate): Flow<Pair<ShownWeight?, WeekWeight?>> {
+        val dates = weightDates(day)
+        return combine(latestWeight(), weightRepository.between(dates), syncedRepository.between(dates)) { latest, manual, days ->
+            latest to weekWeight(day, dailyWeights(manual, days.mapNotNull(SyncedDay::weight)))
         }
     }
 

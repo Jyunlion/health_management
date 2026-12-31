@@ -50,6 +50,7 @@ import io.github.jyunlion.healthhub.R
 import io.github.jyunlion.healthhub.core.journal.Entry
 import io.github.jyunlion.healthhub.core.journal.EntryDetail
 import io.github.jyunlion.healthhub.core.journal.EntryKind
+import io.github.jyunlion.healthhub.ui.Fact
 import io.github.jyunlion.healthhub.ui.FactCards
 import io.github.jyunlion.healthhub.ui.columnsForFont
 import io.github.jyunlion.healthhub.ui.skyScene
@@ -80,8 +81,11 @@ fun LogScreen(
     val sides = Modifier.padding(horizontal = SIDE)
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 24.dp)) {
-            item(key = "sky") { SkyHeader(entries, time, padding.calculateTopPadding()) }
+            item(key = "sky") { SkyHeader(state, numbers, time, padding.calculateTopPadding()) }
             item {
+                if (numbers.energy) {
+                    Heading(stringResource(R.string.log_title), sides.padding(bottom = 10.dp))
+                }
                 KindButtons(onLog, sides)
                 MealButtons(onEstimatePhoto, onScan, onFindMeal, sides)
                 if (meals.isNotEmpty()) MealShortcuts(meals, onLogAgain, sides)
@@ -107,40 +111,65 @@ fun LogScreen(
 }
 
 @Composable
-private fun SkyHeader(entries: List<Entry>, time: LocalTime, statusBar: Dp) {
+private fun SkyHeader(state: TodayState?, numbers: HomeNumbers, time: LocalTime, statusBar: Dp) {
     Column {
         Box(
             Modifier
                 .fillMaxWidth()
                 .skyScene(time, MaterialTheme.colorScheme.background, SIDE, ARC),
         ) {
-            Text(
-                text = stringResource(R.string.log_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier
-                    .padding(start = SIDE, end = SIDE, top = statusBar + 12.dp, bottom = ARC)
-                    .semantics { heading() },
-            )
+            val place = Modifier.padding(start = SIDE, end = SIDE, top = statusBar + 12.dp, bottom = ARC)
+            if (numbers.energy) {
+                EnergyInSky(mainEnergyFacts(state, numbers), place)
+            } else {
+                Text(
+                    text = stringResource(R.string.log_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = place.semantics { heading() },
+                )
+            }
         }
-        DayStrip(entries, Modifier.padding(horizontal = SIDE))
+        DayStrip(state?.entries.orEmpty(), Modifier.padding(horizontal = SIDE))
         Spacer(Modifier.height(12.dp))
     }
 }
 
 @Composable
+private fun EnergyInSky(facts: List<Fact>, modifier: Modifier) {
+    Column(modifier) {
+        Heading(stringResource(R.string.energy_today))
+        Spacer(Modifier.height(8.dp))
+        facts.chunked(columnsForFont()).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                row.forEach { fact ->
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .semantics(mergeDescendants = true) {},
+                    ) {
+                        Text(fact.label, style = MaterialTheme.typography.bodyMedium)
+                        Text(fact.value, style = MaterialTheme.typography.headlineSmall)
+                        fact.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Heading(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = modifier.semantics { heading() })
+}
+
+@Composable
 private fun Today(state: TodayState, numbers: HomeNumbers, onAddWeight: () -> Unit, modifier: Modifier) {
     Column(modifier) {
-        Text(
-            text = state.date.dateText(),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier
-                .padding(bottom = 10.dp)
-                .semantics { heading() },
-        )
+        Heading(state.date.dateText(), Modifier.padding(bottom = 10.dp))
         FactCards(
             listOfNotNull(
+                if (numbers.weight) weightFact(state, onAddWeight) else null,
                 *(if (numbers.energy) energyFacts(state, numbers) else emptyList()).toTypedArray(),
-                if (numbers.weight) latestWeightFact(state.weight, state.date, onAddWeight) else null,
                 *state.synced?.let { syncedFacts(it) }.orEmpty().toTypedArray(),
             ),
         )
