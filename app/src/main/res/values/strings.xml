@@ -170,6 +170,13 @@
     <string name="meals_log_chosen">記下這 %1$d 樣</string>
     <string name="meals_time_now">時間：現在</string>
     <string name="meals_together">常一起吃，點一下全部記下</string>
+    <string name="preview_with_this">加上這份</string>
+    <string name="preview_with_these">加上這些</string>
+    <string name="preview_after_saving">儲存後</string>
+    <string name="preview_today">今天</string>
+    <string name="preview_total">%1$s，%2$s合計 %3$s</string>
+    <string name="preview_reference">參考 %1$s</string>
+    <string name="meals_this_time">這次 %1$s</string>
     <string name="meals_total">合計 %1$s</string>
     <string name="meals_choose_named">一起記「%1$s」</string>
     <string name="meals_log_named">只記下「%1$s」</string>

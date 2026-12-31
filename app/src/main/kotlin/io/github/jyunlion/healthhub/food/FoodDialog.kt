@@ -38,6 +38,7 @@ import io.github.jyunlion.healthhub.core.food.Food
 import io.github.jyunlion.healthhub.core.food.FoodState
 import io.github.jyunlion.healthhub.core.food.GRAMS_RANGE
 import io.github.jyunlion.healthhub.core.food.Measure
+import io.github.jyunlion.healthhub.core.journal.Energy
 import io.github.jyunlion.healthhub.core.journal.MealSlot
 import io.github.jyunlion.healthhub.journal.amountsText
 import kotlin.math.roundToInt
@@ -56,6 +57,7 @@ fun FoodDialog(
     onClose: () -> Unit,
     canConfirm: Boolean = true,
     onAdd: ((String, Int) -> Unit)? = null,
+    preview: (@Composable (String, Energy?) -> Unit)? = null,
 ) {
     val measure = food.measure ?: food.unitGrams?.let { Measure(stringResource(R.string.food_piece), it) }
     val usual = food.unitGrams?.takeIf { food.measure == null && it <= MAX_USUAL_GRAMS }
@@ -90,6 +92,7 @@ fun FoodDialog(
                     text = grams?.let { food.eaten(it, MealSlot.SNACK).amountsText() }.orEmpty(),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
+                if (preview != null && name != null) preview(name, food.eaten(grams, MealSlot.SNACK).energy)
                 if (food.state == FoodState.RAW) Text(stringResource(R.string.food_raw))
                 Text(
                     text = stringResource(R.string.food_source),

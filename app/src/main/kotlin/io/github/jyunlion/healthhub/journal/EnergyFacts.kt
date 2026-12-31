@@ -44,12 +44,14 @@ private fun nutrientsFact(nutrients: DayNutrients): Fact = Fact(
     isWide = true,
 )
 
+fun TodayState.referenceKcal(own: Int?): Int? = own ?: energyGoal?.value?.kcal
+
 @Composable
 private fun referenceFact(state: TodayState?, own: Int?): Fact {
     val label = stringResource(R.string.energy_reference_label)
     if (state == null) return Fact(label, "")
     val goal = state.energyGoal
-    val kcal = own ?: goal?.value?.kcal
+    val kcal = state.referenceKcal(own)
         ?: return Fact(label, stringResource(R.string.energy_reference_none), stringResource(R.string.energy_reference_how))
     val note = if (own != null || goal == null) {
         stringResource(R.string.energy_reference_own)

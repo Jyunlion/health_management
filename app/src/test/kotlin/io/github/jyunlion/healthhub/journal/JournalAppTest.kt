@@ -863,6 +863,39 @@ class JournalAppTest {
     }
 
     @Test
+    fun `the day total is shown before a meal is saved and counts an edited meal once`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        fun meal(name: String, kcal: Int?) = EntryDetail.Meal(MealSlot.LUNCH, name, kcal?.let { Energy(it, EnergyBasis.LABEL) })
+        runBlocking {
+            repository.save(EntryRules.entryNow("a", meal("便當", 700), now, zone))
+            repository.save(EntryRules.entryNow("b", meal("湯", null), now, zone))
+            repository.save(EntryRules.entryNow("c", meal("麵", 500), now.minusSeconds(86_400), zone))
+        }
+        synced.goal.value = Sourced(Source.GARMIN, EnergyGoal(LocalDate.of(2026, 3, 10), 1_000))
+        launch()
+        journal.edit(repository.stored.value.getValue("b"))
+        compose.waitForIdle()
+        compose.onNodeWithText("今天合計", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("熱量（大卡）").performScrollTo().performTextInput("120")
+        compose.onNode(hasText("儲存後，今天合計 約 820 大卡") and hasText("參考 1,000 大卡")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("熱量（大卡）").performTextReplacement("400")
+        compose.onNodeWithText("儲存後，今天合計 約 1,100 大卡").assertExists()
+        listOf("超", "剩").forEach { compose.onAllNodesWithText(it, substring = true).assertCountEquals(0) }
+
+        compose.runOnIdle { home.showComparison(false) }
+        compose.onNodeWithText("參考 1,000 大卡").assertDoesNotExist()
+        compose.runOnIdle { home.showEnergy(false) }
+        compose.onNodeWithText("今天合計", substring = true).assertDoesNotExist()
+        compose.runOnIdle { home.reset() }
+
+        compose.runOnIdle { journal.edit(repository.stored.value.getValue("c")) }
+        compose.onNodeWithText("儲存後，3 月 9 日（一）合計 500 大卡").assertExists()
+        compose.onNodeWithText("參考 1,000 大卡").assertDoesNotExist()
+        compose.runOnIdle { journal.edit(repository.stored.value.getValue("a")) }
+        compose.onNode(hasText("儲存後，今天合計 700 大卡") and hasText("1 樣沒填熱量，實際吃的可能更多")).assertExists()
+    }
+
+    @Test
     fun `several saved meals are logged and undone together`() {
         val zone = ZoneId.of("Asia/Taipei")
         runBlocking {
@@ -876,7 +909,8 @@ class JournalAppTest {
         compose.onNodeWithContentDescription("一起記「便當」").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("豆漿")
         compose.onNodeWithContentDescription("一起記「豆漿」").performClick()
-        compose.onNodeWithText("合計 830 大卡").assertExists()
+        compose.onNodeWithText("這次 830 大卡").assertExists()
+        compose.onNodeWithText("加上這些，今天合計 830 大卡").assertIsDisplayed()
         tap("記下這 2 樣")
         compose.waitForIdle()
         val added = repository.stored.value.values.filter { it.occurredAt == now }.map { it.detail as EntryDetail.Meal }
@@ -960,6 +994,7 @@ class JournalAppTest {
         compose.waitForIdle()
         compose.onNode(hasText("半份") and isSelectable()).performClick()
         compose.onNodeWithText("338 大卡；蛋白質 5 克", substring = true).assertExists()
+        compose.onNodeWithText("加上這份，今天合計 1,013 大卡").assertExists()
         tap("記下")
         compose.waitForIdle()
         assertEquals(listOf(675, 338), loggedMeals().map { it.energy?.kcal })
@@ -1011,7 +1046,7 @@ class JournalAppTest {
         compose.onNodeWithText("記下").assertIsNotEnabled()
         compose.onNodeWithText("這是生的數字", substring = true).assertExists()
         compose.onNode(hasSetTextAction() and hasText("吃了幾克")).performTextReplacement("150")
-        compose.onNodeWithText("180 大卡", substring = true).assertExists()
+        compose.onNodeWithText("加上這份，今天合計 約 180 大卡").assertExists()
         tap("記下")
         compose.waitForIdle()
         val logged = loggedMeals().single()
@@ -1054,13 +1089,13 @@ class JournalAppTest {
         tap("1 碗")
         tap("加入這一餐，再找別樣")
         compose.waitForIdle()
-        compose.onNodeWithText("合計 約 366 大卡").assertExists()
+        compose.onNodeWithText("這次 約 366 大卡").assertExists()
         compose.onNode(hasSetTextAction()).performTextReplacement("水煮蛋")
         compose.waitForIdle()
         compose.onNodeWithText("每 100 克約 144 大卡").performClick()
         tap("加入這一餐")
         compose.waitForIdle()
-        compose.onNodeWithText("合計 約 445 大卡").assertExists()
+        compose.onNodeWithText("這次 約 445 大卡").assertExists()
         tap("記下這 2 樣")
         compose.waitForIdle()
         assertEquals(setOf("白飯（200 克）" to 366, "雞水煮蛋（55 克）" to 79), loggedMeals().map { it.name to it.energy?.kcal }.toSet())

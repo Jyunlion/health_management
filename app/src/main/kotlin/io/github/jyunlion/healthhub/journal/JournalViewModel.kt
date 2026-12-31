@@ -285,6 +285,8 @@ class JournalViewModel(
     fun logNamed(name: String, at: Instant? = null) =
         log(mealAt(at) { EntryDetail.Meal(it, name.trim().take(EntryRules.MAX_NAME_LENGTH)) })
 
+    fun entriesOn(date: LocalDate): Flow<List<Entry>> = repository.entriesOn(date)
+
     fun clock(): ZonedDateTime = now().atZone(zone())
 
     private fun mealAt(at: Instant?, detail: (MealSlot) -> EntryDetail.Meal): Entry {

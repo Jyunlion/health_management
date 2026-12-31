@@ -17,3 +17,9 @@ fun totalEnergy(meals: List<Energy?>): DayEnergy {
         mealsWithoutEnergy = meals.size - known.size,
     )
 }
+
+fun dayEnergyAfter(entries: List<Entry>, added: List<Energy?>, replacing: String? = null): DayEnergy? {
+    if (added.all { it == null }) return null
+    val kept = entries.filterNot { it.id == replacing }.mapNotNull { it.detail as? EntryDetail.Meal }
+    return totalEnergy(kept.map(EntryDetail.Meal::energy) + added)
+}

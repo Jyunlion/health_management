@@ -39,6 +39,8 @@ import io.github.jyunlion.healthhub.core.journal.PORTIONS
 import io.github.jyunlion.healthhub.core.journal.SavedMeal
 import io.github.jyunlion.healthhub.core.journal.eaten
 import io.github.jyunlion.healthhub.journal.ChipField
+import io.github.jyunlion.healthhub.journal.PlannedMeals
+import io.github.jyunlion.healthhub.journal.TotalPreview
 import io.github.jyunlion.healthhub.journal.amountsText
 import io.github.jyunlion.healthhub.journal.portionText
 
@@ -63,6 +65,7 @@ fun ScanDialog(
     onPickLabel: (ScanStep.Missing) -> Unit,
     onFillIn: (ScanStep.Missing) -> Unit,
     onLog: (SavedMeal, Double) -> Unit,
+    preview: TotalPreview,
     onChange: (ScanStep.Known) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -92,13 +95,19 @@ fun ScanDialog(
             confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) } },
         )
         is ScanStep.Missing -> MissingDialog(step, canReadLabel, onRetry, onTakeLabel, onPickLabel, onFillIn, onClose)
-        is ScanStep.Known -> KnownDialog(step.meal, onLog = { onLog(step.meal, it) }, onChange = { onChange(step) }, onClose)
+        is ScanStep.Known -> KnownDialog(step.meal, preview, onLog = { onLog(step.meal, it) }, onChange = { onChange(step) }, onClose)
         is ScanStep.Done -> Unit
     }
 }
 
 @Composable
-private fun KnownDialog(meal: SavedMeal, onLog: (Double) -> Unit, onChange: () -> Unit, onClose: () -> Unit) {
+private fun KnownDialog(
+    meal: SavedMeal,
+    preview: TotalPreview,
+    onLog: (Double) -> Unit,
+    onChange: () -> Unit,
+    onClose: () -> Unit,
+) {
     var portion by rememberSaveable { mutableDoubleStateOf(1.0) }
     val eaten = meal.toDetail(MealSlot.SNACK).copy(portion = portion).eaten()
     AlertDialog(
@@ -111,6 +120,7 @@ private fun KnownDialog(meal: SavedMeal, onLog: (Double) -> Unit, onChange: () -
             ) {
                 ChipField(R.string.scan_known_portion, PORTIONS, { portionText(it) }, { it == portion }) { portion = it }
                 Text(eaten.amountsText(), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                preview(PlannedMeals(listOf(eaten.energy)))
             }
         },
         confirmButton = { Button(onClick = { onLog(portion) }) { Text(stringResource(R.string.scan_log)) } },

@@ -85,6 +85,7 @@ fun EntryEditor(
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
     onRefine: ((String) -> Unit)?,
+    preview: TotalPreview,
     onChange: (Entry) -> Unit,
     onServing: (EntryDetail.Meal) -> Unit,
     onSave: () -> Unit,
@@ -98,7 +99,7 @@ fun EntryEditor(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        EntryForm(state, meals, savedMeals, foods, saveFailed, onEstimate, onRefine, onChange, onServing, onSave, onDelete)
+        EntryForm(state, meals, savedMeals, foods, saveFailed, onEstimate, onRefine, preview, onChange, onServing, onSave, onDelete)
     }
 }
 
@@ -111,6 +112,7 @@ fun EntryForm(
     saveFailed: Boolean,
     onEstimate: ((String) -> Unit)?,
     onRefine: ((String) -> Unit)?,
+    preview: TotalPreview,
     onChange: (Entry) -> Unit,
     onServing: (EntryDetail.Meal) -> Unit,
     onSave: () -> Unit,
@@ -174,6 +176,9 @@ fun EntryForm(
             },
             modifier = Modifier.fillMaxWidth(),
         )
+        (draft.detail as? EntryDetail.Meal)?.let { meal ->
+            preview(PlannedMeals(listOf(meal.energy), draft.occurredAt, draft.id.takeUnless { state.isNew }))
+        }
         if (saveFailed) {
             Text(stringResource(R.string.message_failed), color = MaterialTheme.colorScheme.error)
         }
