@@ -2,7 +2,7 @@
 
 - 日期：2026-12-31
 - 狀態：完成
-- PR：待補
+- PR：[#51](https://github.com/Jyunlion/health_management/pull/51)
 
 ## 目標
 修正 0.29.0 畫面檢查列出的 11 項問題，讓小螢幕與放大字級也好讀、好按。
