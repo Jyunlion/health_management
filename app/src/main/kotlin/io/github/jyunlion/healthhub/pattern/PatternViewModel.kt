@@ -3,8 +3,11 @@ package io.github.jyunlion.healthhub.pattern
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jyunlion.healthhub.core.journal.Symptom
+import io.github.jyunlion.healthhub.core.pattern.Appetite
+import io.github.jyunlion.healthhub.core.pattern.AppetitePatterns
 import io.github.jyunlion.healthhub.core.pattern.DiscomfortPatterns
 import io.github.jyunlion.healthhub.core.pattern.Onset
+import io.github.jyunlion.healthhub.core.pattern.appetitePatterns
 import io.github.jyunlion.healthhub.core.pattern.discomfortPatterns
 import io.github.jyunlion.healthhub.core.synced.SyncedDay
 import io.github.jyunlion.healthhub.core.trend.TrendPeriod
@@ -24,6 +27,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
+data class AppetiteState(val today: LocalDate, val period: TrendPeriod, val patterns: AppetitePatterns)
+
 data class PatternState(val today: LocalDate, val period: TrendPeriod, val onset: Onset, val patterns: DiscomfortPatterns)
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,6 +41,7 @@ class PatternViewModel(
     private val shown = MutableStateFlow(today() to TrendPeriod.QUARTER)
     private val symptom = MutableStateFlow<Symptom?>(null)
     private val onset = MutableStateFlow(Onset.SAME_DAY)
+    private val appetite = MutableStateFlow(Appetite.HUNGER)
 
     val state: StateFlow<PatternState?> = shown
         .flatMapLatest { (day, period) ->
@@ -46,6 +52,20 @@ class PatternViewModel(
         }
         .flowOn(dispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
+
+    val appetites: StateFlow<AppetiteState?> = shown
+        .flatMapLatest { (day, period) ->
+            val dates = trendDates(period, day)
+            combine(journal.entriesBetween(dates), synced.between(dates), appetite) { entries, days, chosen ->
+                AppetiteState(day, period, appetitePatterns(entries, sleepOf(days), day, chosen))
+            }
+        }
+        .flowOn(dispatcher)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
+
+    fun choose(wanted: Appetite) {
+        appetite.value = wanted
+    }
 
     fun choose(wanted: Symptom?) {
         symptom.value = wanted

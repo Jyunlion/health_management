@@ -184,7 +184,7 @@ class JournalAppTest {
         scrollTo(hasText("有資料沒更新成功", substring = true)).assertIsDisplayed()
 
         tap("歷史")
-        compose.onNodeWithText("跑步　5.2 公里　32 分").assertIsDisplayed()
+        scrollTo(hasText("跑步　5.2 公里　32 分")).assertIsDisplayed()
     }
 
     @Test
@@ -651,6 +651,35 @@ class JournalAppTest {
         compose.onNode(hasText("奶茶") and hasClickAction()).assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNode(hasText("3 月 9 日（一） 14:00")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `hunger and cravings are listed with their usual times, meals and sleep before`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        val today = LocalDate.of(2026, 3, 10)
+        runBlocking {
+            (1L..6).forEach { n ->
+                val noon = now.minusSeconds(n * 86_400)
+                repository.save(EntryRules.entryNow("meal$n", EntryDetail.Meal(MealSlot.LUNCH, "便當"), noon, zone))
+                if (n <= 3) repository.save(EntryRules.entryNow("hungry$n", EntryDetail.Hunger(4), noon.plusSeconds(10_800), zone))
+            }
+        }
+        synced.days.value = (1L..6).associate { today.minusDays(it) to sampleDay(today.minusDays(it)) }
+        launch()
+        tap("歷史")
+        tap("肚子餓與嘴饞")
+        compose.waitForIdle()
+        compose.onNodeWithText("最近 3 個月記了 3 次").assertIsDisplayed()
+        compose.onNode(hasText("下午（14–17 點）") and hasText("3 次")).assertIsDisplayed()
+        compose.onNode(hasText("2 到 4 小時") and hasText("3 次")).assertIsDisplayed()
+        compose.onNode(hasText("肚子餓") and hasText("平均睡 7 小時 12 分（3 晚）")).assertExists()
+        scrollTo(hasText("3 月 9 日（一） 15:00") and hasText("吃了 便當 12:00") and hasText("前一晚睡 7 小時 12 分")).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("便當") and hasClickAction()).assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+        scrollTo(hasText("嘴饞") and isSelectable()).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("最近 3 個月沒有嘴饞的紀錄").assertIsDisplayed()
     }
 
     @Test
