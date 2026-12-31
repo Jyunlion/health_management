@@ -20,8 +20,8 @@ android {
         applicationId = "io.github.jyunlion.healthhub"
         minSdk = 31
         targetSdk = 37
-        versionCode = 29
-        versionName = "0.27.0"
+        versionCode = 30
+        versionName = "0.27.1"
     }
 
     buildTypes {
@@ -100,6 +100,11 @@ dependencies {
     constraints {
         implementation(libs.fragment)
         implementation(libs.play.services.base)
+        implementation(libs.guava)
+        ksp(libs.guava)
+        listOf(libs.guava, libs.bouncycastle.provider, libs.bouncycastle.pkix, libs.commons.lang, libs.httpclient).forEach {
+            "androidLintTool"(it)
+        }
     }
 
     debugImplementation(libs.compose.ui.test.manifest)
