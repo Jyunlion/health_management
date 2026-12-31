@@ -63,7 +63,7 @@ internal fun MealNumberFields(
         supportingText = errorText(energyInvalid) {
             stringResource(R.string.problem_energy, EntryRules.ENERGY_RANGE.first, EntryRules.ENERGY_RANGE.last)
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().shownWhenWrong(EntryProblem.ENERGY_OUT_OF_RANGE),
     )
     energy?.let { known ->
         ChipField(
@@ -112,7 +112,7 @@ private fun NutrientFields(nutrients: Nutrients, outOfRange: Boolean, onChange: 
         TextButton(onClick = { opened = true }) { Text(stringResource(R.string.nutrients_add)) }
         return
     }
-    Column {
+    Column(Modifier.shownWhenWrong(EntryProblem.NUTRIENT_OUT_OF_RANGE)) {
         FieldLabel(R.string.nutrients_label)
         val fields: List<@Composable (Modifier) -> Unit> = listOf(
             { GramsField(R.string.nutrient_protein, nutrients.protein, outOfRange, it) { value ->

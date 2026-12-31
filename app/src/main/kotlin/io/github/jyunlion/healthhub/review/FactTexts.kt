@@ -28,17 +28,56 @@ internal fun PeriodFacts.countText(kind: EntryKind): String =
 internal fun UsualWeek.countText(kind: EntryKind): String =
     count(kind).takeIf { it > 0 }?.let { stringResource(R.string.week_usual_times, it) } ?: stringResource(R.string.week_nothing)
 
-@Composable
-internal fun PeriodFacts.sleepText(): String =
-    sleepMinutes.averageText { Duration.ofMinutes(it.roundToLong()).text() }
+internal data class Headline(val value: String, val basis: String? = null)
 
 @Composable
-internal fun PeriodFacts.stepsText(): String =
-    steps.averageText { stringResource(R.string.steps_value, it.roundToInt()) }
+private fun sleepValue(minutes: Double): String = Duration.ofMinutes(minutes.roundToLong()).text()
 
 @Composable
-internal fun PeriodFacts.burnedText(): String =
-    burned.averageText { stringResource(R.string.energy_value_estimate, it.roundToInt()) }
+private fun stepsValue(steps: Double): String = stringResource(R.string.steps_value, steps.roundToInt())
+
+@Composable
+private fun burnedValue(kcal: Double): String = stringResource(R.string.energy_value_estimate, kcal.roundToInt())
+
+@Composable
+internal fun PeriodFacts.sleepText(): String = sleepMinutes.averageText { sleepValue(it) }
+
+@Composable
+internal fun PeriodFacts.stepsText(): String = steps.averageText { stepsValue(it) }
+
+@Composable
+internal fun PeriodFacts.burnedText(): String = burned.averageText { burnedValue(it) }
+
+@Composable
+internal fun PeriodFacts.sleepHeadline(): Headline? = sleepMinutes.headline { sleepValue(it) }
+
+@Composable
+internal fun PeriodFacts.stepsHeadline(): Headline? = steps.headline { stepsValue(it) }
+
+@Composable
+internal fun PeriodFacts.burnedHeadline(): Headline? = burned.headline { burnedValue(it) }
+
+@Composable
+internal fun PeriodFacts.energyHeadline(): Headline? = energy?.let {
+    val basis = stringResource(R.string.week_basis_energy, it.days)
+    Headline(
+        value = energyText(it.value.roundToInt(), energyIsEstimate),
+        basis = if (mealsWithoutEnergy == 0) {
+            basis
+        } else {
+            stringResource(R.string.week_with_missing, basis, stringResource(R.string.trend_missing, mealsWithoutEnergy))
+        },
+    )
+}
+
+@Composable
+internal fun PeriodFacts.weightHeadline(today: LocalDate): Headline? = lastWeight?.let {
+    Headline(stringResource(R.string.weight_value, it.kilograms), it.date.dateText(today))
+}
+
+@Composable
+private fun DayAverage?.headline(value: @Composable (Double) -> String): Headline? =
+    this?.let { Headline(value(it.value), stringResource(R.string.week_basis, it.days)) }
 
 @Composable
 internal fun PeriodFacts.energyAverageText(): String {

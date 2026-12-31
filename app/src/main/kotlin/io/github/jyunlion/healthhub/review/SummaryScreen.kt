@@ -38,8 +38,10 @@ import io.github.jyunlion.healthhub.journal.dateText
 import io.github.jyunlion.healthhub.journal.label
 import io.github.jyunlion.healthhub.journal.summary
 import io.github.jyunlion.healthhub.journal.timeText
+import io.github.jyunlion.healthhub.trend.label
 import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.PageTitle
+import io.github.jyunlion.healthhub.ui.Segments
 import java.time.LocalDate
 
 private enum class Topic(@get:StringRes val label: Int) {
@@ -64,7 +66,7 @@ fun SummaryScreen(viewModel: ReviewViewModel, onBack: () -> Unit, modifier: Modi
         val shown = state ?: return@Column
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Muted(stringResource(R.string.summary_intro))
-            PeriodChoice(shown.period, viewModel::choose)
+            Segments(listOf(TrendPeriod.MONTH, TrendPeriod.QUARTER), shown.period, { it.label }, viewModel::choose)
             TopicChoice(topics) { topic -> topics = if (topic in topics) topics - topic else topics + topic }
             if (topics.isEmpty()) {
                 Muted(stringResource(R.string.summary_no_topic))
@@ -80,15 +82,6 @@ fun SummaryScreen(viewModel: ReviewViewModel, onBack: () -> Unit, modifier: Modi
             }
             Muted(stringResource(R.string.summary_caution))
             Button(onClick = { share(context, text) }) { Text(stringResource(R.string.summary_share)) }
-        }
-    }
-}
-
-@Composable
-private fun PeriodChoice(chosen: TrendPeriod, onChoose: (TrendPeriod) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(TrendPeriod.MONTH to R.string.trend_month, TrendPeriod.QUARTER to R.string.trend_quarter).forEach { (period, label) ->
-            FilterChip(period == chosen, { onChoose(period) }, { Text(stringResource(label)) })
         }
     }
 }

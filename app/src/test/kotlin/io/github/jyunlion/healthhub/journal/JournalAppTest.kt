@@ -139,7 +139,7 @@ class JournalAppTest {
         tap("補充")
         compose.onNodeWithText("吃了什麼").performTextInput("便當")
         compose.onNodeWithText("熱量（大卡）").performTextInput("700")
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
 
         scrollTo(hasText("便當") and hasText("午餐、約 700 大卡")).assertIsDisplayed()
@@ -219,11 +219,11 @@ class JournalAppTest {
         compose.onNode(hasText("60.5 公斤") and hasText("自己記錄")).assertIsDisplayed()
 
         tap("歷史")
-        tap("60.5 公斤")
+        tap("60.5 公斤、自己記錄")
         compose.onNodeWithText("體重（公斤）").performTextReplacement("61")
         tap("儲存")
         compose.waitForIdle()
-        tap("61.0 公斤")
+        tap("61.0 公斤、自己記錄")
         tap("刪除")
         compose.waitForIdle()
         assertEquals(0, weights.stored.value.size)
@@ -319,6 +319,37 @@ class JournalAppTest {
     }
 
     @Test
+    fun `an energy that cannot be saved leaves the total out and saving shows the wrong field`() {
+        launch()
+        tap("吃了東西")
+        tap("補充")
+        compose.onNodeWithText("熱量（大卡）").performScrollTo().performTextInput("700")
+        compose.onNode(hasText("儲存後，今天合計 約 700 大卡")).assertIsDisplayed()
+        compose.onNodeWithText("700").performTextReplacement("99999")
+        compose.onNodeWithText("儲存後，今天合計", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("吃了什麼").performScrollTo().performTextInput("長".repeat(81))
+        compose.onNodeWithText("備註").performScrollTo()
+        tap("儲存")
+        compose.waitForIdle()
+        compose.onNodeWithText("最多 80 個字", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `history lists a weight among the entries by time`() {
+        val zone = ZoneId.of("Asia/Taipei")
+        runBlocking {
+            repository.save(EntryRules.quickEntry("early", EntryKind.HUNGER, now.minusSeconds(7_200), zone))
+            weights.save(weightAt(now.minusSeconds(3_600), 60.5))
+            repository.save(EntryRules.quickEntry("late", EntryKind.CRAVING, now, zone))
+        }
+        launch()
+        tap("歷史")
+        fun top(text: String) = compose.onNode(hasText(text) and hasClickAction() and !isSelectable()).fetchSemanticsNode().boundsInRoot.top
+        assertTrue(top("嘴饞") < top("60.5 公斤、自己記錄"))
+        assertTrue(top("60.5 公斤、自己記錄") < top("肚子餓"))
+    }
+
+    @Test
     fun `hidden numbers stay off home but remain in history`() {
         HomeDisplay(ApplicationProvider.getApplicationContext()).apply {
             showWeight(false)
@@ -367,11 +398,11 @@ class JournalAppTest {
         tap("加上蛋白質、脂肪、碳水")
         compose.onNodeWithText("蛋白質").performScrollTo().performTextInput("12.5")
         compose.onNodeWithText("脂肪").performTextInput("2000")
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("請輸入 0 到 1000 克之間的數字").assertExists()
         compose.onNodeWithText("脂肪").performTextReplacement("")
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
         val meal = repository.stored.value.values.single().detail as EntryDetail.Meal
         assertEquals(Nutrients(protein = 12.5), meal.nutrients)
@@ -389,13 +420,13 @@ class JournalAppTest {
         compose.waitForIdle()
         assertEquals("一碗牛肉麵", estimator.inputs.single().text)
         compose.onNodeWithText("AI 估計：大約 500 到 800 大卡").assertIsDisplayed()
-        compose.onNode(hasText("不儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("不儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(0, repository.stored.value.size)
 
         compose.runOnIdle { estimates.estimatePhoto(Uri.parse("content://photos/ok")) }
         compose.waitForIdle()
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(
             EntryDetail.Meal(MealSlot.LUNCH, "牛肉麵", Energy(650, EnergyBasis.AI), sampleEstimate.nutrients),
@@ -420,7 +451,7 @@ class JournalAppTest {
         tap("再試一次")
         compose.waitForIdle()
         compose.onNodeWithText("650").performScrollTo().performTextReplacement("700")
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(
             EntryDetail.Meal(
@@ -451,7 +482,7 @@ class JournalAppTest {
         launch()
         tap("找餐點")
         compose.onNode(hasSetTextAction()).performTextInput("牛肉")
-        compose.onNodeWithText("約 650 大卡、蛋白質 30 克").assertExists()
+        compose.onNodeWithText("約 650 大卡\n蛋白質 30 克").assertExists()
         tap("紅燒牛肉麵")
         compose.waitForIdle()
         assertEquals(eaten, repository.stored.value.values.single { it.id != "old" }.detail)
@@ -497,7 +528,7 @@ class JournalAppTest {
         tap("補充")
         compose.onNodeWithText("吃了什麼").performTextInput("牛")
         compose.onAllNodes(hasText("紅燒牛肉麵") and hasClickAction()).onLast().performScrollTo().performClick()
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("已儲存").assertIsDisplayed()
         assertEquals(
@@ -516,7 +547,7 @@ class JournalAppTest {
         tap("便當")
         tap("補充")
         compose.onNode(hasText("半份") and hasClickAction()).performScrollTo().performClick()
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("午餐、350 大卡、半份"))
         compose.onNodeWithText("午餐、350 大卡、半份").assertExists()
@@ -551,11 +582,11 @@ class JournalAppTest {
         tap("找餐點")
         compose.onNodeWithContentDescription("修改餐點庫的「便當」").performClick()
         compose.onNodeWithText("吃了什麼").performTextReplacement("牛肉麵")
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.onNodeWithText("餐點庫已經有同名的餐點").assertExists()
         compose.onNodeWithText("吃了什麼").performTextReplacement("雞腿便當")
         compose.onNodeWithText("熱量（大卡）").performTextReplacement("820")
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("餐點庫已存好「雞腿便當」").assertIsDisplayed()
         assertEquals(setOf("雞腿便當", "牛肉麵"), repository.meals.value.keys)
@@ -568,11 +599,11 @@ class JournalAppTest {
         launch()
         tap("找餐點")
         tap("新增到餐點庫")
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.onNodeWithText("請填餐點名稱").assertExists()
         compose.onNodeWithText("吃了什麼").performTextInput("豆漿")
         compose.onNodeWithText("熱量（大卡）").performTextInput("150")
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(150, repository.meals.value.getValue("豆漿").energy?.kcal)
         assertEquals(0, repository.stored.value.size)
@@ -593,7 +624,7 @@ class JournalAppTest {
         tap("歷史")
         tap("長期變化")
         tap("熱量")
-        compose.onNodeWithText("平均每天 1,200 大卡").assertIsDisplayed()
+        compose.onNodeWithText("平均每天 約 1,200 大卡").assertIsDisplayed()
         compose.onNodeWithText("記錄的 3 樣中有 2 樣填了數字", substring = true).assertIsDisplayed()
         compose.onNodeWithText("數字包含估計值", substring = true).assertIsDisplayed()
         tap("蛋白質")
@@ -748,7 +779,7 @@ class JournalAppTest {
         compose.onNodeWithText("便當").assertDoesNotExist()
         tap("晚餐")
         compose.onNodeWithText("熱量（大卡）").performTextInput("500")
-        compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("儲存") and hasClickAction()).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("沒有符合的紀錄，或都已經填了熱量").assertIsDisplayed()
     }
@@ -807,8 +838,8 @@ class JournalAppTest {
         compose.onNodeWithContentDescription("3 月 10 日（二），沒有記錄").assertExists()
         compose.onNodeWithContentDescription("3 月 11 日（三），還沒到").assertExists()
         compose.onNode(hasText("嘴饞") and hasText("沒有記錄") and hasText("前一週：1 次")).assertIsDisplayed()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("平均每天 700 大卡（只算每一樣都有填的 1 天）"))
-        compose.onNode(hasText("熱量") and hasText("平均每天 700 大卡（只算每一樣都有填的 1 天）") and hasText("前一週：沒有資料")).assertIsDisplayed()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("平均每天，只算每一樣都有填的 1 天", substring = true))
+        compose.onNode(hasText("熱量") and hasText("700 大卡") and hasText("平均每天，只算每一樣都有填的 1 天\n前一週：沒有資料")).assertIsDisplayed()
     }
 
     @Test
@@ -906,7 +937,7 @@ class JournalAppTest {
         compose.waitForIdle()
         compose.onNodeWithText("今天合計", substring = true).assertDoesNotExist()
         compose.onNodeWithText("熱量（大卡）").performScrollTo().performTextInput("120")
-        compose.onNode(hasText("儲存後，今天合計 約 820 大卡") and hasText("參考 1,000 大卡")).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("儲存後，今天合計 約 820 大卡") and hasText("參考 1,000 大卡")).assertIsDisplayed()
         compose.onNodeWithText("熱量（大卡）").performTextReplacement("400")
         compose.onNodeWithText("儲存後，今天合計 約 1,100 大卡").assertExists()
         listOf("超", "剩").forEach { compose.onAllNodesWithText(it, substring = true).assertCountEquals(0) }
@@ -999,7 +1030,7 @@ class JournalAppTest {
         compose.onNodeWithText("記下了 2 樣餐點，存到 3 月 9 日（一）").assertIsDisplayed()
     }
 
-    private fun save() = compose.onNode(hasText("儲存") and hasClickAction()).performScrollTo().performClick()
+    private fun save() = compose.onNode(hasText("儲存") and hasClickAction()).performClick()
 
     private fun loggedMeals() = repository.stored.value.values.map { it.detail as EntryDetail.Meal }
 
@@ -1183,7 +1214,7 @@ class JournalAppTest {
         compose.onNodeWithText("吃了什麼").performTextInput("燕麥棒")
         compose.onNode(hasText("2 份") and isSelectable()).performScrollTo().performClick()
         compose.onNodeWithText("熱量（大卡）").performScrollTo().performTextInput("150")
-        tap("加上蛋白質、脂肪、碳水")
+        compose.onNodeWithText("加上蛋白質、脂肪、碳水").performScrollTo().performClick()
         compose.onNodeWithText("蛋白質").performScrollTo().performTextInput("3")
         compose.onNodeWithText("脂肪").performTextInput("6")
         compose.onNodeWithText("碳水").performTextInput("21")

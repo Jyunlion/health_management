@@ -85,6 +85,8 @@
     <string name="week_nothing">沒有記錄</string>
     <string name="week_average">平均每天 %1$s（%2$d 天有資料）</string>
     <string name="week_energy">平均每天 %1$s（只算每一樣都有填的 %2$d 天）</string>
+    <string name="week_basis">平均每天，%1$d 天有資料</string>
+    <string name="week_basis_energy">平均每天，只算每一樣都有填的 %1$d 天</string>
     <string name="week_energy_incomplete">沒有每一樣都填的日子</string>
     <string name="week_with_missing">%1$s，%2$s</string>
     <string name="week_weight">%1$s（%2$s）</string>

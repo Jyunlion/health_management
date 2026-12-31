@@ -42,9 +42,11 @@ import io.github.jyunlion.healthhub.core.trend.TrendPeriod
 import io.github.jyunlion.healthhub.core.trend.TrendPoint
 import io.github.jyunlion.healthhub.journal.color
 import io.github.jyunlion.healthhub.journal.dateText
+import io.github.jyunlion.healthhub.journal.energyText
 import io.github.jyunlion.healthhub.journal.label
 import io.github.jyunlion.healthhub.ui.Muted
 import io.github.jyunlion.healthhub.ui.PageTitle
+import io.github.jyunlion.healthhub.ui.Segments
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -87,7 +89,7 @@ internal val TrendPeriod.label: Int
     }
 
 @Composable
-private fun TrendMetric.valueText(value: Double): String = when (this) {
+private fun TrendMetric.valueText(value: Double, isEstimate: Boolean = false): String = when (this) {
     TrendMetric.SLEEP, TrendMetric.WORKOUT -> {
         val minutes = value.roundToInt()
         if (minutes >= MINUTES_PER_HOUR) {
@@ -98,7 +100,7 @@ private fun TrendMetric.valueText(value: Double): String = when (this) {
     }
     TrendMetric.STEPS -> stringResource(R.string.steps_value, value.roundToInt())
     TrendMetric.WEIGHT -> stringResource(R.string.weight_value, value)
-    TrendMetric.ENERGY -> stringResource(R.string.energy_value, value.roundToInt())
+    TrendMetric.ENERGY -> energyText(value.roundToInt(), isEstimate)
     TrendMetric.PROTEIN -> stringResource(R.string.grams_value, value.roundToInt())
     else -> stringResource(R.string.trend_times, value.roundToInt())
 }
@@ -127,7 +129,7 @@ fun TrendScreen(
         item {
             PageTitle(stringResource(R.string.trend_title), onBack)
             Chips(TrendMetric.entries, choice.metric, { it.label }, viewModel::choose)
-            Chips(TrendPeriod.entries, choice.period, { it.label }, viewModel::choose)
+            Segments(TrendPeriod.entries, choice.period, { it.label }, viewModel::choose, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         val shown = state
         if (shown != null && shown.trend.metric == choice.metric && shown.trend.period == choice.period) {
@@ -177,8 +179,9 @@ private fun Summary(state: TrendState, today: LocalDate) {
             Text(stringResource(R.string.trend_empty), style = MaterialTheme.typography.bodyLarge)
             return@Column
         }
+        val isEstimate = state.finished?.includesEstimate == true
         val complete = state.complete?.takeIf { it.summary != null && it.daysWithData < trend.daysWithData }
-        val value = metric.valueText(complete?.summary ?: total)
+        val value = metric.valueText(complete?.summary ?: total, isEstimate)
         val summaryText = when {
             metric.isTotal -> R.string.trend_total
             state.amounts != null -> R.string.trend_average_day
@@ -199,13 +202,13 @@ private fun Summary(state: TrendState, today: LocalDate) {
         Text(summary, style = MaterialTheme.typography.titleMedium)
         Muted(coverage)
         if (complete != null) {
-            Muted(stringResource(R.string.trend_complete_days, complete.daysWithData, metric.valueText(total)))
+            Muted(stringResource(R.string.trend_complete_days, complete.daysWithData, metric.valueText(total, isEstimate)))
         }
         trend.change?.let { Muted(it.text(today), Modifier.padding(top = 8.dp)) }
         val point = selected?.let(trend.points::getOrNull)
         Text(
             text = point?.let {
-                listOfNotNull("${it.dateText(today)}　${it.valueText(metric)}", it.note(state, today)).joinToString("\n")
+                listOfNotNull("${it.dateText(today)}　${it.valueText(state)}", it.note(state, today)).joinToString("\n")
             }
                 ?: stringResource(R.string.trend_hint),
             style = MaterialTheme.typography.bodyMedium,
@@ -235,8 +238,8 @@ private fun Summary(state: TrendState, today: LocalDate) {
 }
 
 @Composable
-private fun TrendPoint.valueText(metric: TrendMetric): String =
-    value?.let { metric.valueText(it) } ?: stringResource(R.string.no_data)
+private fun TrendPoint.valueText(state: TrendState): String =
+    value?.let { state.trend.metric.valueText(it, state.amounts?.estimated.orEmpty().any(dates::contains)) } ?: stringResource(R.string.no_data)
 
 @Composable
 private fun TrendPoint.note(state: TrendState, today: LocalDate): String? {
@@ -320,7 +323,7 @@ private fun PointLine(
             if (note != null) Muted(note)
         }
         Text(
-            text = point.valueText(state.trend.metric),
+            text = point.valueText(state),
             style = MaterialTheme.typography.bodyLarge,
             color = if (point.value == null) {
                 MaterialTheme.colorScheme.onSurfaceVariant

@@ -27,9 +27,9 @@ enum class HistoryPage(@get:StringRes val title: Int?) {
     LIST(null),
     WEEK(R.string.week_title),
     TRENDS(R.string.trend_title),
+    SUMMARY(R.string.summary_title),
     PATTERNS(R.string.pattern_title),
     APPETITE(R.string.appetite_title),
-    SUMMARY(R.string.summary_title),
 }
 
 @Composable

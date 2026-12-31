@@ -1,15 +1,13 @@
 package io.github.jyunlion.healthhub.journal
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,7 +45,6 @@ import io.github.jyunlion.healthhub.core.journal.EntryKind
 import io.github.jyunlion.healthhub.core.journal.dayEnergy
 import io.github.jyunlion.healthhub.core.weight.Weight
 import io.github.jyunlion.healthhub.ui.PageTitle
-import io.github.jyunlion.healthhub.ui.columnsForFont
 import java.time.LocalDate
 import kotlinx.coroutines.flow.drop
 
@@ -124,40 +121,35 @@ fun HistoryScreen(
 
 @Composable
 private fun PageLinks(onOpenPage: (HistoryPage) -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        HistoryPage.entries.filter { it.title != null }.chunked(columnsForFont()).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
-                row.forEach { page -> PageLink(page, Modifier.weight(1f).fillMaxHeight()) { onOpenPage(page) } }
-            }
-        }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp),
+    ) {
+        HistoryPage.entries.forEach { page -> page.title?.let { PageLink(it) { onOpenPage(page) } } }
     }
 }
 
 @Composable
-private fun PageLink(page: HistoryPage, modifier: Modifier, onClick: () -> Unit) {
+private fun PageLink(@StringRes title: Int, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(18.dp),
-        modifier = modifier.semantics { role = Role.Button },
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.semantics { role = Role.Button },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .heightIn(min = 60.dp)
-                .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                .heightIn(min = 48.dp)
+                .padding(start = 12.dp, end = 6.dp),
         ) {
-            Text(
-                text = page.title?.let { stringResource(it) }.orEmpty(),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
-            )
+            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             Icon(
                 painter = painterResource(R.drawable.ic_chevron),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
     }
@@ -175,8 +167,12 @@ private fun LazyListScope.historyDay(
             if (onlyWeight) SyncedWeightLine(day.synced, lines) else SyncedDayLines(day.synced, lines)
         }
     }
-    items(day.weights, key = Weight::id) { ManualWeightLine(it, onOpenWeight) }
-    items(day.entries, key = Entry::id) { EntryLine(it, onOpen) }
+    items(day.records, key = HistoryRecord::id) { record ->
+        when (record) {
+            is HistoryRecord.Logged -> EntryLine(record.entry, onOpen)
+            is HistoryRecord.Weighed -> ManualWeightLine(record.weight, onOpenWeight)
+        }
+    }
 }
 
 @Composable
